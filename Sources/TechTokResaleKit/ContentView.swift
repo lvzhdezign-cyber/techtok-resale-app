@@ -36,11 +36,11 @@ public enum BuyCategory: String, CaseIterable, Codable, Sendable {
 
     var shortHint: String {
         switch self {
-        case .phones: return "iPhone, Galaxy, Pixel — история и тест"
-        case .computers: return "Ноутбуки и ПК — память, экран, охлаждение"
-        case .consoles: return "PS5, Xbox, портативки — геймпады и привод"
-        case .cars: return "Авто с пробегом — кузов, мотор, торг"
-        case .vacuums: return "Dyson, роботы, моющие — тяга и фильтры"
+        case .phones: return "Смартфоны — история владельцев, экран, батарея и тест"
+        case .computers: return "Ноутбуки и ПК — память, охлаждение, дисплей и скорость"
+        case .consoles: return "Игровые консоли — геймпады, привод и тишина кулеров"
+        case .cars: return "Машины — кузов, мотор, торг и быстрый оборот"
+        case .vacuums: return "Пылесосы — тяга, фильтры, роботы и бытовая чистота"
         }
     }
 }
@@ -186,6 +186,17 @@ public enum NegotiatorStyle: String, CaseIterable, Codable, Sendable {
     case hurrier = "Торопыга"
     case collector = "Коллекционер"
     case scammer = "Резкий скамер"
+}
+
+public struct BusinessBranch: Identifiable, Codable, Sendable {
+    public var id: UUID = UUID()
+    public let name: String
+    public let districtName: String
+    public var level: Int
+    public var staffCount: Int
+    public var dailyIncome: Int
+    public var pendingCash: Int
+    public var isOpen: Bool
 }
 
 public struct CatalogLotItem: Identifiable, Codable, Sendable {
@@ -374,6 +385,7 @@ struct SaveSnapshot: Codable {
     var selectedStreet: String
     var selectedBranch: String
     var bannedNicknames: [String]
+    var businessBranches: [BusinessBranch]
     var inventory: [InventoryLot]
     var chats: [ChatSession]
     var dealsHistory: [DealRecord]
@@ -555,7 +567,7 @@ struct RealisticPhotoView: View {
 
 @MainActor
 public final class LvzhShopViewModel: ObservableObject {
-    private let saveKey = "lvzh_shop_save_v2"
+    private let saveKey = "lvzh_shop_save_v3"
 
     @Published public var themeMode: AppThemeMode = .light { didSet { saveState() } }
     @Published public var accentPreset: CartoonAccentPreset = .mintPop { didSet { saveState() } }
@@ -578,7 +590,7 @@ public final class LvzhShopViewModel: ObservableObject {
     @Published public var selectedStreet: String = "ул. Саксаганского, 42" { didSet { saveState() } }
     @Published public var selectedBranch: String = "Отделение №14 • lvzh_shop (350 грн)" { didSet { saveState() } }
 
-    @Published public var balance: Int = 55000 { didSet { saveState() } }
+    @Published public var balance: Int = 60000 { didSet { saveState() } }
     @Published public var safeVault: Int = 0 { didSet { saveState() } }
     @Published public var debtAmount: Int = 0 { didSet { saveState() } }
     @Published public var totalProfit: Int = 0 { didSet { saveState() } }
@@ -596,6 +608,7 @@ public final class LvzhShopViewModel: ObservableObject {
     @Published public var searchText: String = ""
     @Published public var bannedNicknames: [String] = [] { didSet { saveState() } }
 
+    @Published public var businessBranches: [BusinessBranch] = [] { didSet { saveState() } }
     @Published public var listings: [MarketListing] = []
     @Published public var auctionLots: [AuctionLot] = []
     @Published public var inventory: [InventoryLot] = [] { didSet { saveState() } }
@@ -617,10 +630,10 @@ public final class LvzhShopViewModel: ObservableObject {
     public var levelTitle: String {
         switch level {
         case 1: return "Новичок lvzh_shop"
-        case 2: return "Районный перекуп"
-        case 3: return "Мастер торга"
-        case 4: return "Акула рынка"
-        default: return "Легенда lvzh_shop"
+        case 2: return "Районный предприниматель"
+        case 3: return "Мастер торга и бизнеса"
+        case 4: return "Акула lvzh_shop"
+        default: return "Магнат мира lvzh_shop"
         }
     }
 
@@ -634,22 +647,30 @@ public final class LvzhShopViewModel: ObservableObject {
         return max(100, Int(Double(baseFee) * (1.0 - discount) / 50) * 50)
     }
 
+    public var businessPendingTotal: Int {
+        businessBranches.filter { $0.isOpen }.reduce(0) { $0 + $1.pendingCash }
+    }
+
+    public var businessValuation: Int {
+        businessBranches.filter { $0.isOpen }.reduce(0) { $0 + ($1.level * 18000) }
+    }
+
     public var stockEstimatedValue: Int {
         inventory.reduce(0) { $0 + $1.currentValue }
     }
 
     public var netWorth: Int {
-        balance + safeVault + stockEstimatedValue - debtAmount
+        balance + safeVault + stockEstimatedValue + businessValuation + businessPendingTotal - debtAmount
     }
 
     public var leaderboard: [LeaderboardEntry] {
         let rivals: [(String, String, Int, Int)] = [
-            ("lvzh_prime", "Создатель мира", 145000 + worldDay * 4500, 14 + worldDay),
-            ("kira_pro", "Королева гаджетов", 92000 + worldDay * 2800, 9 + worldDay),
-            ("auto_max", "Авто-магнат", 118000 + worldDay * 3200, 7 + worldDay),
-            ("pupsik_torg", "Душа района", 54000 + worldDay * 1600, 5 + worldDay),
-            ("clean_boss", "Мастер чистоты", 41000 + worldDay * 1200, 4 + worldDay),
-            ("denis_start", "Искатель находок", 28000 + worldDay * 800, 2 + worldDay)
+            ("lvzh_prime", "Создатель империи", 165000 + worldDay * 5000, 15 + worldDay),
+            ("kira_pro", "Сеть гаджетов", 104000 + worldDay * 3200, 10 + worldDay),
+            ("auto_max", "Авто-бизнес", 128000 + worldDay * 3600, 8 + worldDay),
+            ("pupsik_torg", "Точка у парка", 58000 + worldDay * 1800, 6 + worldDay),
+            ("clean_boss", "Сервис чистоты", 44000 + worldDay * 1400, 5 + worldDay),
+            ("denis_start", "Первый ларёк", 30000 + worldDay * 900, 3 + worldDay)
         ]
 
         var all: [(String, String, Int, Int, Bool)] = rivals.map { ($0.0, $0.1, $0.2, $0.3, false) }
@@ -700,33 +721,31 @@ public final class LvzhShopViewModel: ObservableObject {
     }
 
     public let catalog: [CatalogLotItem] = [
-        // Телефоны с подробными историями
         CatalogLotItem(
             category: .phones, brand: "Apple", title: "iPhone 13 Pro", spec: "256 ГБ • 120Hz", marketPrice: 27500,
             colorHex: "indigo", symbolName: "iphone", isPhoneShape: true,
-            phoneStory: "История: парень обновился на новый айфон и сдал этот 13 Pro. Корпус в чехле с первого дня, True Tone и Face ID работают чётко, камеры снимают чисто.",
+            phoneStory: "История: владелец обновился на новый айфон и сдал этот 13 Pro. Корпус в чехле с первого дня, True Tone и Face ID работают чётко, камеры снимают чисто.",
             quickCheckNote: "Проверка: экран без выгораний, микрофоны и динамики громкие."
         ),
         CatalogLotItem(
             category: .phones, brand: "Apple", title: "iPhone 12", spec: "128 ГБ • OLED", marketPrice: 16500,
             colorHex: "blue", symbolName: "iphone", isPhoneShape: true,
-            phoneStory: "История: телефон работал как второй аппарат для мессенджеров и навигатора. Пару раз скользил по столу, но iCloud чистый, связь ловит отлично.",
+            phoneStory: "История: телефон работал как второй аппарат для звонков и навигатора. Пару раз скользил по столу, но iCloud чистый, связь ловит отлично.",
             quickCheckNote: "Проверка: сеть, Wi-Fi, Face ID и кнопки в норме."
         ),
         CatalogLotItem(
             category: .phones, brand: "Samsung", title: "Galaxy S23 Ultra", spec: "256 ГБ • S-Pen", marketPrice: 34000,
             colorHex: "teal", symbolName: "apps.iphone", isPhoneShape: true,
-            phoneStory: "История: привезён с витрины/обмена, стилус на месте, зум-камеры шикарные. Отличный вариант под перепродажу в Техно-квартале.",
+            phoneStory: "История: привезён с обмена, стилус на месте, зум-камеры шикарные. Отличный вариант под перепродажу в Техно-квартале.",
             quickCheckNote: "Проверка: S-Pen пишет, сканер отпечатка быстрый."
         ),
         CatalogLotItem(
             category: .phones, brand: "Google", title: "Pixel 7 Pro", spec: "128 ГБ • 50MP", marketPrice: 21500,
             colorHex: "purple", symbolName: "iphone", isPhoneShape: true,
-            phoneStory: "История: владелец брал ради ночной съёмки и чистого Android. Аппарат шустрый, но требует бережного обращения с разъёмом зарядки.",
+            phoneStory: "История: хозяин брал ради ночной съёмки и чистого Android. Аппарат шустрый, но требует бережного обращения с разъёмом зарядки.",
             quickCheckNote: "Проверка: камера, экран и плавность системы проверены."
         ),
 
-        // Компьютеры
         CatalogLotItem(
             category: .computers, brand: "Apple", title: "MacBook Air M2", spec: "16/256 ГБ • Retina", marketPrice: 39000,
             colorHex: "blue", symbolName: "laptopcomputer", isPhoneShape: false,
@@ -746,7 +765,6 @@ public final class LvzhShopViewModel: ObservableObject {
             quickCheckNote: "Проверка: петли крышки тугие, зарядка идёт стабильно."
         ),
 
-        // Консоли
         CatalogLotItem(
             category: .consoles, brand: "Sony", title: "PlayStation 5 Slim", spec: "1 ТБ • Диск", marketPrice: 22000,
             colorHex: "blue", symbolName: "gamecontroller.fill", isPhoneShape: false,
@@ -760,7 +778,6 @@ public final class LvzhShopViewModel: ObservableObject {
             quickCheckNote: "Проверка: кнопки, тачпады и слот карты памяти работают."
         ),
 
-        // Машины
         CatalogLotItem(
             category: .cars, brand: "BMW", title: "BMW E46 320i", spec: "2.2 • Механика", marketPrice: 185000,
             colorHex: "blue", symbolName: "car.fill", isPhoneShape: false,
@@ -774,7 +791,6 @@ public final class LvzhShopViewModel: ObservableObject {
             quickCheckNote: "Проверка: гибридная установка и коробка переключают плавно."
         ),
 
-        // Пылесосы
         CatalogLotItem(
             category: .vacuums, brand: "Dyson", title: "Dyson V11 Detect", spec: "Беспроводной", marketPrice: 18500,
             colorHex: "purple", symbolName: "wind", isPhoneShape: false,
@@ -842,12 +858,103 @@ public final class LvzhShopViewModel: ObservableObject {
 
     public init() {
         if !loadState() {
+            setupDefaultBusiness()
             setupContracts()
             refreshWorld(showBanner: false)
             saveState()
-        } else if listings.isEmpty {
-            refreshWorld(showBanner: false)
+        } else {
+            if businessBranches.isEmpty { setupDefaultBusiness() }
+            if listings.isEmpty { refreshWorld(showBanner: false) }
         }
+    }
+
+    private func setupDefaultBusiness() {
+        businessBranches = [
+            BusinessBranch(
+                name: "Шоурум lvzh_shop #1",
+                districtName: "Техно-квартал",
+                level: 1,
+                staffCount: 1,
+                dailyIncome: 2400,
+                pendingCash: 2400,
+                isOpen: true
+            ),
+            BusinessBranch(
+                name: "Авто-точка lvzh #2",
+                districtName: "Авто-площадка",
+                level: 1,
+                staffCount: 0,
+                dailyIncome: 3200,
+                pendingCash: 0,
+                isOpen: false
+            ),
+            BusinessBranch(
+                name: "Чистый сервис lvzh #3",
+                districtName: "Домашний район",
+                level: 1,
+                staffCount: 0,
+                dailyIncome: 2100,
+                pendingCash: 0,
+                isOpen: false
+            )
+        ]
+    }
+
+    public func openBusinessBranch(_ branchId: UUID) {
+        guard let idx = businessBranches.firstIndex(where: { $0.id == branchId }), !businessBranches[idx].isOpen else { return }
+        let openCost = 15000
+        guard balance >= openCost else {
+            bannerMessage = "Нужно \(openCost) грн на открытие точки"
+            return
+        }
+        balance -= openCost
+        businessBranches[idx].isOpen = true
+        businessBranches[idx].pendingCash = businessBranches[idx].dailyIncome
+        xp += 45
+        bannerMessage = "Открыта точка «\(businessBranches[idx].name)»!"
+    }
+
+    public func upgradeBusinessBranch(_ branchId: UUID) {
+        guard let idx = businessBranches.firstIndex(where: { $0.id == branchId }), businessBranches[idx].isOpen else { return }
+        let cost = businessBranches[idx].level * 8000
+        guard balance >= cost else {
+            bannerMessage = "Нужно \(cost) грн на развитие точки"
+            return
+        }
+        balance -= cost
+        businessBranches[idx].level += 1
+        businessBranches[idx].dailyIncome += 1600
+        xp += 35
+        bannerMessage = "Точка «\(businessBranches[idx].name)» прокачана до ур. \(businessBranches[idx].level)!"
+    }
+
+    public func hireBranchStaff(_ branchId: UUID) {
+        guard let idx = businessBranches.firstIndex(where: { $0.id == branchId }), businessBranches[idx].isOpen else { return }
+        let cost = 4000
+        guard balance >= cost else {
+            bannerMessage = "Нужно \(cost) грн на найм сотрудника"
+            return
+        }
+        balance -= cost
+        businessBranches[idx].staffCount += 1
+        businessBranches[idx].dailyIncome += 900
+        xp += 25
+        bannerMessage = "Нанят сотрудник в «\(businessBranches[idx].name)» (+900/день)"
+    }
+
+    public func collectBusinessCash() {
+        let total = businessPendingTotal
+        guard total > 0 else {
+            bannerMessage = "В кассах точек пока 0 грн"
+            return
+        }
+        balance += total
+        totalProfit += total
+        for i in businessBranches.indices {
+            businessBranches[i].pendingCash = 0
+        }
+        xp += 25
+        bannerMessage = "Собрана выручка с бизнеса: +\(total) грн!"
     }
 
     private func setupContracts() {
@@ -890,13 +997,13 @@ public final class LvzhShopViewModel: ObservableObject {
         switch kind {
         case "eye":
             perkEye += 1
-            bannerMessage = "Навык «Глаз-алмаз» ур. \(perkEye)!"
+            bannerMessage = "Навык «Осмотр» ур. \(perkEye)!"
         case "talk":
             perkTalk += 1
             bannerMessage = "Навык «Торг» ур. \(perkTalk)!"
         default:
             perkRadar += 1
-            bannerMessage = "Навык «Доставка и радар» ур. \(perkRadar)!"
+            bannerMessage = "Навык «Логистика» ур. \(perkRadar)!"
         }
     }
 
@@ -992,6 +1099,10 @@ public final class LvzhShopViewModel: ObservableObject {
 
     public func refreshWorld(showBanner: Bool = true) {
         worldDay += 1
+        for i in businessBranches.indices where businessBranches[i].isOpen {
+            businessBranches[i].pendingCash += businessBranches[i].dailyIncome
+        }
+
         if Bool.random() {
             let all = MarketEvent.allCases
             if let idx = all.firstIndex(of: marketEvent) {
@@ -1009,7 +1120,6 @@ public final class LvzhShopViewModel: ObservableObject {
             for item in pool {
                 let isNew = Bool.random()
                 let cond: LotCondition = isNew ? .good : LotCondition.allCases.randomElement()!
-                // Скамеры появляются редко (~16% случаев)
                 let useScammer = !scamSellers.isEmpty && (Int.random(in: 1...100) <= 16)
                 let seller = useScammer ? scamSellers.randomElement()! : fallbackClean.randomElement()!
                 let isHot = Bool.random()
@@ -1037,7 +1147,7 @@ public final class LvzhShopViewModel: ObservableObject {
         }
 
         if showBanner {
-            bannerMessage = "День \(worldDay) в мире lvzh_shop — витрина обновлена!"
+            bannerMessage = "День \(worldDay) в мире lvzh_shop — кассы точек пополнились!"
         }
     }
 
@@ -1585,6 +1695,7 @@ public final class LvzhShopViewModel: ObservableObject {
             selectedStreet: selectedStreet,
             selectedBranch: selectedBranch,
             bannedNicknames: bannedNicknames,
+            businessBranches: businessBranches,
             inventory: inventory,
             chats: chats,
             dealsHistory: dealsHistory,
@@ -1626,6 +1737,7 @@ public final class LvzhShopViewModel: ObservableObject {
         selectedStreet = snap.selectedStreet
         selectedBranch = snap.selectedBranch
         bannedNicknames = snap.bannedNicknames
+        businessBranches = snap.businessBranches
         inventory = snap.inventory
         chats = snap.chats
         dealsHistory = snap.dealsHistory
@@ -1635,7 +1747,7 @@ public final class LvzhShopViewModel: ObservableObject {
 
     public func resetGame() {
         UserDefaults.standard.removeObject(forKey: saveKey)
-        balance = 55000
+        balance = 60000
         safeVault = 0
         debtAmount = 0
         totalProfit = 0
@@ -1653,6 +1765,7 @@ public final class LvzhShopViewModel: ObservableObject {
         inventory.removeAll()
         chats.removeAll()
         dealsHistory.removeAll()
+        setupDefaultBusiness()
         setupContracts()
         refreshWorld(showBanner: false)
         saveState()
@@ -1692,8 +1805,8 @@ public struct ContentView: View {
                 ChatsTabView(vm: vm, palette: palette)
                     .tabItem { Label("Чаты", systemImage: "bubble.left.and.bubble.right.fill") }
 
-                LeaderboardWorldTabView(vm: vm, palette: palette)
-                    .tabItem { Label("Лидеры", systemImage: "trophy.fill") }
+                BusinessAndLeadersTabView(vm: vm, palette: palette)
+                    .tabItem { Label("Бизнес и топ", systemImage: "building.2.fill") }
 
                 SettingsTabView(vm: vm, palette: palette)
                     .tabItem { Label("Настройки", systemImage: "gearshape.fill") }
@@ -1816,7 +1929,6 @@ struct MarketTabView: View {
                 .padding(.vertical, 12)
                 .background(LinearGradient(colors: [palette.headerTop, palette.headerBottom], startPoint: .topLeading, endPoint: .bottomTrailing))
 
-                // Понятный выбор: что именно покупаем
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Что покупаем сейчас:")
                         .font(.caption.weight(.black))
@@ -1856,7 +1968,6 @@ struct MarketTabView: View {
                 .padding(.top, 8)
                 .background(palette.bg)
 
-                // Быстрые фильтры и сортировка
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 6) {
                         Button {
@@ -2469,7 +2580,7 @@ struct ChatRoomView: View {
     }
 }
 
-struct LeaderboardWorldTabView: View {
+struct BusinessAndLeadersTabView: View {
     @ObservedObject var vm: LvzhShopViewModel
     let palette: ThemePalette
 
@@ -2477,47 +2588,102 @@ struct LeaderboardWorldTabView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 12) {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("Таблица лидеров lvzh_shop")
-                            .font(.headline.weight(.bold)).foregroundColor(.white)
-                        Text("Место зависит от капитала (\(vm.netWorth) грн) и покупок (\(vm.purchasesCount) шт.)")
-                            .font(.caption).foregroundColor(palette.mint)
-                    }
-                    .padding(14).frame(maxWidth: .infinity, alignment: .leading)
-                    .background(LinearGradient(colors: [palette.headerTop, palette.headerBottom], startPoint: .leading, endPoint: .trailing))
-                    .cornerRadius(16)
-
-                    ForEach(vm.leaderboard) { entry in
-                        HStack(spacing: 10) {
-                            Text("#\(entry.rank)")
-                                .font(.headline.weight(.black))
-                                .foregroundColor(entry.rank <= 3 ? palette.gold : palette.textSecondary)
-                                .frame(width: 34)
-
+                    // Блок своего бизнеса lvzh_shop
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(entry.nickname)
-                                    .font(.subheadline.weight(.black))
-                                    .foregroundColor(entry.isPlayer ? palette.accent : palette.textPrimary)
-                                Text("\(entry.roleTitle) • Покупок: \(entry.purchasesCount)")
-                                    .font(.caption2).foregroundColor(palette.textSecondary)
+                                Text("Мой бизнес lvzh_shop").font(.headline.weight(.black)).foregroundColor(.white)
+                                Text("В кассах: \(vm.businessPendingTotal) грн • Оценка сети: \(vm.businessValuation) грн").font(.caption).foregroundColor(palette.mint)
                             }
-
                             Spacer()
-
-                            VStack(alignment: .trailing, spacing: 2) {
-                                Text("\(entry.capital) грн")
-                                    .font(.subheadline.weight(.black))
-                                    .foregroundColor(palette.textPrimary)
-                                Text("Рейтинг: \(entry.score)")
-                                    .font(.caption2).foregroundColor(palette.textSecondary)
+                            Button {
+                                vm.collectBusinessCash()
+                            } label: {
+                                Text("Забрать \(vm.businessPendingTotal)")
+                                    .font(.caption.weight(.black))
+                                    .padding(.horizontal, 10).padding(.vertical, 8)
+                                    .background(palette.gold).foregroundColor(.black).cornerRadius(10)
                             }
                         }
-                        .padding(12)
-                        .background(entry.isPlayer ? palette.accent.opacity(0.14) : palette.card)
-                        .overlay(RoundedRectangle(cornerRadius: 14).stroke(entry.isPlayer ? palette.accent : palette.border, lineWidth: 1.5))
-                        .cornerRadius(14)
-                    }
 
+                        ForEach(vm.businessBranches) { branch in
+                            VStack(alignment: .leading, spacing: 6) {
+                                HStack {
+                                    Text(branch.name).font(.subheadline.weight(.bold)).foregroundColor(palette.textPrimary)
+                                    Spacer()
+                                    Text(branch.isOpen ? "Ур. \(branch.level) • +\(branch.dailyIncome)/день" : "Закрыто")
+                                        .font(.caption2.weight(.black))
+                                        .foregroundColor(branch.isOpen ? palette.accent : palette.textSecondary)
+                                }
+                                Text("\(branch.districtName) • Персонал: \(branch.staffCount) чел. • В кассе: \(branch.pendingCash) грн")
+                                    .font(.caption2).foregroundColor(palette.textSecondary)
+
+                                if branch.isOpen {
+                                    HStack(spacing: 8) {
+                                        Button { vm.upgradeBusinessBranch(branch.id) } label: {
+                                            Text("Апгрейд (\(branch.level * 8000))")
+                                                .font(.caption2.weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 7)
+                                                .background(palette.accent).foregroundColor(.white).cornerRadius(8)
+                                        }
+                                        Button { vm.hireBranchStaff(branch.id) } label: {
+                                            Text("Нанять (4000)")
+                                                .font(.caption2.weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 7)
+                                                .background(palette.mint).foregroundColor(.black).cornerRadius(8)
+                                        }
+                                    }
+                                } else {
+                                    Button { vm.openBusinessBranch(branch.id) } label: {
+                                        Text("Открыть точку (15 000 грн)")
+                                            .font(.caption.weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 8)
+                                            .background(palette.gold).foregroundColor(.black).cornerRadius(8)
+                                    }
+                                }
+                            }
+                            .padding(10).background(palette.card).cornerRadius(12)
+                        }
+                    }
+                    .padding(14)
+                    .background(LinearGradient(colors: [palette.headerTop, palette.headerBottom], startPoint: .topLeading, endPoint: .bottomTrailing))
+                    .cornerRadius(16)
+
+                    // Динамическая таблица лидеров
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Таблица лидеров lvzh_shop").font(.headline.weight(.bold)).foregroundColor(palette.textPrimary)
+                        Text("Капитал: \(vm.netWorth) грн • Покупок: \(vm.purchasesCount) шт.")
+                            .font(.caption).foregroundColor(palette.textSecondary)
+
+                        ForEach(vm.leaderboard) { entry in
+                            HStack(spacing: 10) {
+                                Text("#\(entry.rank)")
+                                    .font(.headline.weight(.black))
+                                    .foregroundColor(entry.rank <= 3 ? palette.gold : palette.textSecondary)
+                                    .frame(width: 32)
+
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(entry.nickname)
+                                        .font(.subheadline.weight(.black))
+                                        .foregroundColor(entry.isPlayer ? palette.accent : palette.textPrimary)
+                                    Text("\(entry.roleTitle) • Покупок: \(entry.purchasesCount)")
+                                        .font(.caption2).foregroundColor(palette.textSecondary)
+                                }
+
+                                Spacer()
+
+                                VStack(alignment: .trailing, spacing: 2) {
+                                    Text("\(entry.capital) грн")
+                                        .font(.caption.weight(.black)).foregroundColor(palette.textPrimary)
+                                    Text("Очки: \(entry.score)")
+                                        .font(.caption2).foregroundColor(palette.textSecondary)
+                                }
+                            }
+                            .padding(10)
+                            .background(entry.isPlayer ? palette.accent.opacity(0.14) : palette.bg)
+                            .cornerRadius(12)
+                        }
+                    }
+                    .padding(14).background(palette.card).cornerRadius(16)
+
+                    // Сейф, займы и навыки
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Сейф, займы и навыки").font(.headline.weight(.bold)).foregroundColor(palette.textPrimary)
                         Text("Сейф: \(vm.safeVault) грн • Долг: \(vm.debtAmount) грн").font(.caption).foregroundColor(palette.textSecondary)
@@ -2553,25 +2719,9 @@ struct LeaderboardWorldTabView: View {
                     }
                     .padding(14).background(palette.card).cornerRadius(16)
 
+                    // Контракты и аукцион
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Аукцион и контракты").font(.headline.weight(.bold)).foregroundColor(palette.textPrimary)
-                        ForEach(vm.auctionLots) { lot in
-                            HStack {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text("\(lot.item.title) • \(lot.condition.rawValue)").font(.caption.weight(.bold)).foregroundColor(palette.textPrimary)
-                                    Text("Ставка: \(lot.currentBid) грн • Блиц: \(lot.buyNowPrice) грн").font(.caption2).foregroundColor(palette.accent)
-                                }
-                                Spacer()
-                                if !lot.isClaimed {
-                                    Button("Блиц") { vm.placeAuctionBid(lot.id, amount: lot.buyNowPrice) }
-                                        .font(.caption2.weight(.black)).padding(.horizontal, 10).padding(.vertical, 6).background(palette.gold).foregroundColor(.black).cornerRadius(8)
-                                } else {
-                                    Text("Взято ✓").font(.caption2.weight(.bold)).foregroundColor(palette.textSecondary)
-                                }
-                            }
-                            .padding(8).background(palette.bg).cornerRadius(10)
-                        }
-
+                        Text("Контракты и аукцион").font(.headline.weight(.bold)).foregroundColor(palette.textPrimary)
                         ForEach(vm.contracts) { task in
                             HStack {
                                 VStack(alignment: .leading, spacing: 2) {
@@ -2589,7 +2739,7 @@ struct LeaderboardWorldTabView: View {
                 .padding(14).padding(.bottom, 24)
             }
             .background(palette.bg)
-            .navigationTitle("Лидеры мира")
+            .navigationTitle("Бизнес и лидеры")
         }
     }
 }
