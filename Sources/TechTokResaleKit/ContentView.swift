@@ -12,21 +12,43 @@ public enum CartoonAccentPreset: String, CaseIterable, Codable, Sendable {
 }
 
 public enum DesignStyleMode: String, CaseIterable, Codable, Sendable {
-    case realisticStudio = "Реализм-студия"
+    case realisticStudio = "Фото-студия"
     case neonCyber = "Неон-кибер"
-    case cleanGlass = "Чистый минимал"
+    case cleanGlass = "Чистый стиль"
+}
+
+public enum BuyCategory: String, CaseIterable, Codable, Sendable {
+    case phones = "Телефоны"
+    case computers = "Компьютеры"
+    case consoles = "Консоли"
+    case cars = "Машины"
+    case vacuums = "Пылесосы"
+
+    var icon: String {
+        switch self {
+        case .phones: return "iphone"
+        case .computers: return "laptopcomputer"
+        case .consoles: return "gamecontroller.fill"
+        case .cars: return "car.fill"
+        case .vacuums: return "wind"
+        }
+    }
+
+    var shortHint: String {
+        switch self {
+        case .phones: return "iPhone, Galaxy, Pixel — история и тест"
+        case .computers: return "Ноутбуки и ПК — память, экран, охлаждение"
+        case .consoles: return "PS5, Xbox, портативки — геймпады и привод"
+        case .cars: return "Авто с пробегом — кузов, мотор, торг"
+        case .vacuums: return "Dyson, роботы, моющие — тяга и фильтры"
+        }
+    }
 }
 
 public enum ItemConditionState: String, CaseIterable, Codable, Sendable {
     case all = "Все"
     case used = "Б/у"
     case newItem = "Новый"
-}
-
-public enum ItemCategory: String, CaseIterable, Codable, Sendable {
-    case tech = "Техника"
-    case cars = "Машины"
-    case vacuums = "Пылесосы"
 }
 
 public enum WorldDistrict: String, CaseIterable, Codable, Sendable {
@@ -36,9 +58,9 @@ public enum WorldDistrict: String, CaseIterable, Codable, Sendable {
 
     var tagline: String {
         switch self {
-        case .techHub: return "Смартфоны, консоли и ноутбуки • быстрый спрос"
-        case .autoYard: return "Тачки с пробегом и авто-торг • высокий чек"
-        case .homeDistrict: return "Пылесосы и техника для дома • уютный район"
+        case .techHub: return "Смартфоны, компы и консоли • высокий оборот"
+        case .autoYard: return "Машины и авто-торг • крупные суммы"
+        case .homeDistrict: return "Пылесосы и бытовая техника • стабильный спрос"
         }
     }
 }
@@ -50,10 +72,11 @@ public enum FeedSortMode: String, CaseIterable, Codable, Sendable {
 }
 
 public enum MarketEvent: String, CaseIterable, Codable, Sendable {
-    case techBoom = "Бум на технику (+12%)"
-    case autoWave = "Ажиотаж на машины (+10%)"
-    case cleanSeason = "Сезон чистоты: пылесосы в топе"
-    case calmWorld = "Спокойный день в lvzh_shop"
+    case phoneRush = "Ажиотаж на телефоны (+12%)"
+    case pcBoom = "Бум на компы и консоли (+11%)"
+    case autoWave = "Движ на машины (+10%)"
+    case cleanSeason = "Сезон чистоты: пылесосы (+12%)"
+    case calmWorld = "Ровный день в lvzh_shop"
 }
 
 struct ThemePalette {
@@ -111,7 +134,7 @@ struct ThemePalette {
 
 public enum LotCondition: String, CaseIterable, Codable, Sendable {
     case broken = "Битый / Ремонт"
-    case weakPart = "Слабый узел"
+    case weakPart = "Села батарея / Узел"
     case dirtyBug = "Грязный / Сбой"
     case good = "Хорошее"
     case refurbished = "После ребилда"
@@ -145,23 +168,13 @@ public enum LotCondition: String, CaseIterable, Codable, Sendable {
         }
     }
 
-    var wearPercent: Int {
+    var healthPercent: Int {
         switch self {
-        case .broken: return 42
-        case .weakPart: return 64
-        case .dirtyBug: return 76
-        case .good: return 93
+        case .broken: return 44
+        case .weakPart: return 68
+        case .dirtyBug: return 79
+        case .good: return 94
         case .refurbished: return 100
-        }
-    }
-
-    var diagnosticsText: String {
-        switch self {
-        case .broken: return "Требуется серьёзный ремонт узла или экрана/кузова"
-        case .weakPart: return "Изношен ключевой элемент, под нагрузкой проседает"
-        case .dirtyBug: return "Загрязнения и сбои ПО/настроек, нужна чистка"
-        case .good: return "Рабочий экземпляр без критичных дефектов"
-        case .refurbished: return "Полный ребилд: чистка, тест модулей и настройка"
         }
     }
 }
@@ -171,31 +184,29 @@ public enum NegotiatorStyle: String, CaseIterable, Codable, Sendable {
     case friendlyPupsik = "Душевный пупсик"
     case pickyBuyer = "Дотошный клиент"
     case hurrier = "Торопыга"
+    case collector = "Коллекционер"
     case scammer = "Резкий скамер"
 }
 
 public struct CatalogLotItem: Identifiable, Codable, Sendable {
     public var id: UUID = UUID()
-    public let category: ItemCategory
+    public let category: BuyCategory
     public let brand: String
     public let title: String
     public let spec: String
     public let marketPrice: Int
-    public let demandLabel: String
     public let colorHex: String
     public let symbolName: String
     public let isPhoneShape: Bool
-    public let minLevel: Int
+    public let phoneStory: String
+    public let quickCheckNote: String
 
-    var accentColor: Color {
-        Color.fromHex(colorHex)
-    }
+    var accentColor: Color { Color.fromHex(colorHex) }
 }
 
 public struct SellerProfile: Codable, Sendable {
     public let nickname: String
     public let rating: Double
-    public let reviewsCount: Int
     public let salesCount: Int
     public let city: String
     public let isScammer: Bool
@@ -206,7 +217,7 @@ public struct DeliveryInfo: Codable, Sendable {
     public let streetAddress: String
     public let branchName: String
     public let deliveryFee: Int
-    public let etaLabel: String
+    public let statusText: String
 }
 
 public struct MarketListing: Identifiable, Codable, Sendable {
@@ -216,9 +227,8 @@ public struct MarketListing: Identifiable, Codable, Sendable {
     public var condition: LotCondition
     public var isNewItem: Bool
     let seller: SellerProfile
-    public var descriptionText: String
+    public var storyDetail: String
     public var isHotDeal: Bool = false
-    public var isMysteryBox: Bool = false
     public var isChecked: Bool = false
     public var isSold: Bool = false
 }
@@ -229,7 +239,6 @@ public struct AuctionLot: Identifiable, Codable, Sendable {
     public let condition: LotCondition
     public var currentBid: Int
     public let buyNowPrice: Int
-    public var bidsCount: Int
     public var isClaimed: Bool = false
 }
 
@@ -241,39 +250,45 @@ public struct InventoryLot: Identifiable, Codable, Sendable {
     public var condition: LotCondition
     public var isNewItem: Bool = false
     public var isPolished: Bool = false
+    public var hasBatterySwap: Bool = false
     public var hasGlassOrProtect: Bool = false
     public var hasExtraKit: Bool = false
     public var isBoosted: Bool = false
+    public var isInsured: Bool = false
     public var listedPrice: Int? = nil
     public var deliveryInfo: DeliveryInfo? = nil
 
     public var totalInvested: Int { buyPrice + spentOnPrep }
 
     public var currentValue: Int {
-        let newBonus = isNewItem ? 1.08 : 1.0
-        let bonus = 1.0
+        let newMult = isNewItem ? 1.08 : 1.0
+        let extras = 1.0
             + (isPolished ? 0.06 : 0.0)
+            + (hasBatterySwap ? 0.08 : 0.0)
             + (hasGlassOrProtect ? 0.04 : 0.0)
             + (hasExtraKit ? 0.05 : 0.0)
             + (isBoosted ? 0.04 : 0.0)
-        return Int(Double(item.marketPrice) * condition.priceMultiplier * bonus * newBonus)
+            + (isInsured ? 0.03 : 0.0)
+        return Int(Double(item.marketPrice) * condition.priceMultiplier * extras * newMult)
     }
 
     public var refurbishedValue: Int {
-        let newBonus = isNewItem ? 1.08 : 1.0
-        let bonus = 1.0
+        let newMult = isNewItem ? 1.08 : 1.0
+        let extras = 1.0
             + (isPolished ? 0.06 : 0.0)
+            + (hasBatterySwap ? 0.08 : 0.0)
             + (hasGlassOrProtect ? 0.04 : 0.0)
             + (hasExtraKit ? 0.05 : 0.0)
             + (isBoosted ? 0.04 : 0.0)
-        return Int(Double(item.marketPrice) * LotCondition.refurbished.priceMultiplier * bonus * newBonus)
+            + (isInsured ? 0.03 : 0.0)
+        return Int(Double(item.marketPrice) * LotCondition.refurbished.priceMultiplier * extras * newMult)
     }
 }
 
 public struct DealRecord: Identifiable, Codable, Sendable {
     public var id: UUID = UUID()
     public let title: String
-    public let category: ItemCategory
+    public let category: BuyCategory
     public let buyPrice: Int
     public let sellPrice: Int
     public let netProfit: Int
@@ -287,6 +302,17 @@ public struct ContractTask: Identifiable, Codable, Sendable {
     public let rewardMoney: Int
     public let rewardXp: Int
     public var isCompleted: Bool = false
+}
+
+public struct LeaderboardEntry: Identifiable, Sendable {
+    public let id = UUID()
+    public let rank: Int
+    public let nickname: String
+    public let roleTitle: String
+    public let capital: Int
+    public let purchasesCount: Int
+    public let score: Int
+    public let isPlayer: Bool
 }
 
 public struct ChatMessage: Identifiable, Codable, Sendable {
@@ -305,8 +331,7 @@ public struct ChatSession: Identifiable, Codable, Sendable {
     public var id: UUID = UUID()
     public let kind: ChatKind
     public let title: String
-    public let category: ItemCategory
-    public let subtitle: String
+    public let category: BuyCategory
     public let partnerName: String
     public let partnerRating: Double
     public let isScammer: Bool
@@ -327,14 +352,18 @@ struct SaveSnapshot: Codable {
     var accentPreset: CartoonAccentPreset
     var designMode: DesignStyleMode
     var selectedDistrict: WorldDistrict
-    var selectedCategory: ItemCategory
+    var selectedCategory: BuyCategory
     var marketEvent: MarketEvent
     var balance: Int
     var safeVault: Int
     var debtAmount: Int
     var totalProfit: Int
     var bestDealProfit: Int
+    var purchasesCount: Int
     var workshopLevel: Int
+    var perkEye: Int
+    var perkTalk: Int
+    var perkRadar: Int
     var xp: Int
     var reputation: Double
     var worldDay: Int
@@ -368,13 +397,13 @@ extension Color {
     }
 }
 
-struct RealisticPhotoStage: View {
+struct RealisticPhotoView: View {
     let item: CatalogLotItem
     let condition: LotCondition
     let isNewItem: Bool
     let palette: ThemePalette
-    var width: CGFloat = 94
-    var height: CGFloat = 108
+    var width: CGFloat = 96
+    var height: CGFloat = 112
     var zoomed: Bool = false
 
     var body: some View {
@@ -384,7 +413,7 @@ struct RealisticPhotoStage: View {
                 .fill(
                     LinearGradient(
                         colors: [
-                            item.accentColor.opacity(palette.isDark ? 0.38 : 0.24),
+                            item.accentColor.opacity(palette.isDark ? 0.40 : 0.24),
                             palette.card,
                             palette.accent.opacity(0.18)
                         ],
@@ -403,11 +432,10 @@ struct RealisticPhotoStage: View {
                 )
                 .frame(width: width, height: height)
 
-            // Студийный блик света
             Path { p in
                 p.move(to: CGPoint(x: 0, y: 0))
-                p.addLine(to: CGPoint(x: width * 0.52, y: 0))
-                p.addLine(to: CGPoint(x: width * 0.24, y: height))
+                p.addLine(to: CGPoint(x: width * 0.50, y: 0))
+                p.addLine(to: CGPoint(x: width * 0.22, y: height))
                 p.addLine(to: CGPoint(x: 0, y: height))
                 p.closeSubpath()
             }
@@ -444,7 +472,6 @@ struct RealisticPhotoStage: View {
                         )
                         .frame(width: w - 6, height: h - 6)
 
-                    // Блок камер как на фото
                     HStack(spacing: 3) {
                         Circle().fill(Color.black).frame(width: 9, height: 9)
                             .overlay(Circle().stroke(Color.white.opacity(0.35), lineWidth: 1))
@@ -497,9 +524,9 @@ struct RealisticPhotoStage: View {
                     }
 
                     Text(item.spec)
-                        .font(.system(size: 8, weight: .semibold))
+                        .font(.system(size: 7.5, weight: .semibold))
                         .lineLimit(1)
-                        .padding(.horizontal, 6)
+                        .padding(.horizontal, 5)
                         .padding(.vertical, 2)
                         .background(Color.black.opacity(0.75))
                         .foregroundColor(.white)
@@ -528,14 +555,14 @@ struct RealisticPhotoStage: View {
 
 @MainActor
 public final class LvzhShopViewModel: ObservableObject {
-    private let saveKey = "lvzh_shop_save_v1"
+    private let saveKey = "lvzh_shop_save_v2"
 
     @Published public var themeMode: AppThemeMode = .light { didSet { saveState() } }
     @Published public var accentPreset: CartoonAccentPreset = .mintPop { didSet { saveState() } }
     @Published public var designMode: DesignStyleMode = .realisticStudio { didSet { saveState() } }
     @Published public var selectedDistrict: WorldDistrict = .techHub { didSet { saveState() } }
-    @Published public var selectedCategory: ItemCategory = .tech
-    @Published public var marketEvent: MarketEvent = .techBoom { didSet { saveState() } }
+    @Published public var selectedCategory: BuyCategory = .phones
+    @Published public var marketEvent: MarketEvent = .phoneRush { didSet { saveState() } }
 
     @Published public var sortMode: FeedSortMode = .smart
     @Published public var onlyProfitable: Bool = false
@@ -549,14 +576,18 @@ public final class LvzhShopViewModel: ObservableObject {
 
     @Published public var selectedCity: String = "Киев" { didSet { saveState() } }
     @Published public var selectedStreet: String = "ул. Саксаганского, 42" { didSet { saveState() } }
-    @Published public var selectedBranch: String = "Отделение №14 • lvzh_shop" { didSet { saveState() } }
+    @Published public var selectedBranch: String = "Отделение №14 • lvzh_shop (350 грн)" { didSet { saveState() } }
 
-    @Published public var balance: Int = 50000 { didSet { saveState() } }
+    @Published public var balance: Int = 55000 { didSet { saveState() } }
     @Published public var safeVault: Int = 0 { didSet { saveState() } }
     @Published public var debtAmount: Int = 0 { didSet { saveState() } }
     @Published public var totalProfit: Int = 0 { didSet { saveState() } }
     @Published public var bestDealProfit: Int = 0 { didSet { saveState() } }
+    @Published public var purchasesCount: Int = 0 { didSet { saveState() } }
     @Published public var workshopLevel: Int = 1 { didSet { saveState() } }
+    @Published public var perkEye: Int = 1 { didSet { saveState() } }
+    @Published public var perkTalk: Int = 1 { didSet { saveState() } }
+    @Published public var perkRadar: Int = 1 { didSet { saveState() } }
     @Published public var xp: Int = 0 { didSet { saveState() } }
     @Published public var reputation: Double = 4.9 { didSet { saveState() } }
     @Published public var worldDay: Int = 1 { didSet { saveState() } }
@@ -585,19 +616,22 @@ public final class LvzhShopViewModel: ObservableObject {
     public var level: Int { 1 + (xp / 150) }
     public var levelTitle: String {
         switch level {
-        case 1: return "Житель lvzh_shop"
-        case 2: return "Делец района"
+        case 1: return "Новичок lvzh_shop"
+        case 2: return "Районный перекуп"
         case 3: return "Мастер торга"
-        case 4: return "Король мастерской"
-        default: return "Босс мира lvzh_shop"
+        case 4: return "Акула рынка"
+        default: return "Легенда lvzh_shop"
         }
     }
 
     public var currentDeliveryFee: Int {
-        if selectedBranch.contains("600") { return 600 }
-        if selectedBranch.contains("350") { return 350 }
-        if selectedBranch.contains("250") { return 250 }
-        return 200
+        let baseFee: Int
+        if selectedBranch.contains("600") { baseFee = 600 }
+        else if selectedBranch.contains("350") { baseFee = 350 }
+        else if selectedBranch.contains("250") { baseFee = 250 }
+        else { baseFee = 200 }
+        let discount = min(0.5, Double(perkRadar - 1) * 0.12)
+        return max(100, Int(Double(baseFee) * (1.0 - discount) / 50) * 50)
     }
 
     public var stockEstimatedValue: Int {
@@ -608,14 +642,42 @@ public final class LvzhShopViewModel: ObservableObject {
         balance + safeVault + stockEstimatedValue - debtAmount
     }
 
-    public var avgDealProfit: Int {
-        guard !dealsHistory.isEmpty else { return 0 }
-        return totalProfit / dealsHistory.count
+    public var leaderboard: [LeaderboardEntry] {
+        let rivals: [(String, String, Int, Int)] = [
+            ("lvzh_prime", "Создатель мира", 145000 + worldDay * 4500, 14 + worldDay),
+            ("kira_pro", "Королева гаджетов", 92000 + worldDay * 2800, 9 + worldDay),
+            ("auto_max", "Авто-магнат", 118000 + worldDay * 3200, 7 + worldDay),
+            ("pupsik_torg", "Душа района", 54000 + worldDay * 1600, 5 + worldDay),
+            ("clean_boss", "Мастер чистоты", 41000 + worldDay * 1200, 4 + worldDay),
+            ("denis_start", "Искатель находок", 28000 + worldDay * 800, 2 + worldDay)
+        ]
+
+        var all: [(String, String, Int, Int, Bool)] = rivals.map { ($0.0, $0.1, $0.2, $0.3, false) }
+        all.append(("Вы (lvzh_shop)", levelTitle, netWorth, purchasesCount, true))
+
+        let sorted = all.sorted {
+            let s0 = $0.2 + ($0.3 * 4500)
+            let s1 = $1.2 + ($1.3 * 4500)
+            return s0 > s1
+        }
+
+        return sorted.enumerated().map { idx, row in
+            LeaderboardEntry(
+                rank: idx + 1,
+                nickname: row.0,
+                roleTitle: row.1,
+                capital: row.2,
+                purchasesCount: row.3,
+                score: row.2 + (row.3 * 4500),
+                isPlayer: row.4
+            )
+        }
     }
 
     private func eventMultiplier(for item: CatalogLotItem) -> Double {
         switch marketEvent {
-        case .techBoom: return item.category == .tech ? 1.12 : 1.0
+        case .phoneRush: return item.category == .phones ? 1.12 : 1.0
+        case .pcBoom: return (item.category == .computers || item.category == .consoles) ? 1.11 : 1.0
         case .autoWave: return item.category == .cars ? 1.10 : 1.0
         case .cleanSeason: return item.category == .vacuums ? 1.12 : 1.0
         case .calmWorld: return 1.0
@@ -628,7 +690,7 @@ public final class LvzhShopViewModel: ObservableObject {
 
     public func effectiveRepairCost(for condition: LotCondition) -> Int {
         guard condition.baseRepairCost > 0 else { return 0 }
-        let discount = max(0.55, 1.0 - Double(workshopLevel - 1) * 0.10)
+        let discount = max(0.50, 1.0 - Double(workshopLevel - 1) * 0.10)
         return max(250, Int(Double(condition.baseRepairCost) * discount / 50) * 50)
     }
 
@@ -638,42 +700,110 @@ public final class LvzhShopViewModel: ObservableObject {
     }
 
     public let catalog: [CatalogLotItem] = [
-        CatalogLotItem(category: .tech, brand: "Apple", title: "iPhone 11", spec: "128 ГБ • OLED", marketPrice: 12500, demandLabel: "Хит lvzh_shop", colorHex: "purple", symbolName: "iphone", isPhoneShape: true, minLevel: 1),
-        CatalogLotItem(category: .tech, brand: "Apple", title: "iPhone 12", spec: "128 ГБ • 5G", marketPrice: 16500, demandLabel: "Топ спрос", colorHex: "blue", symbolName: "iphone", isPhoneShape: true, minLevel: 1),
-        CatalogLotItem(category: .tech, brand: "Samsung", title: "Galaxy A54", spec: "128 ГБ • 120Hz", marketPrice: 10500, demandLabel: "Бодрый", colorHex: "teal", symbolName: "apps.iphone", isPhoneShape: true, minLevel: 1),
-        CatalogLotItem(category: .tech, brand: "Apple", title: "iPhone 14", spec: "128 ГБ • DualCam", marketPrice: 24000, demandLabel: "Хит продаж", colorHex: "pink", symbolName: "iphone", isPhoneShape: true, minLevel: 1),
-        CatalogLotItem(category: .tech, brand: "Apple", title: "MacBook Air M2", spec: "16/256 ГБ • Retina", marketPrice: 38000, demandLabel: "Флагман", colorHex: "indigo", symbolName: "laptopcomputer", isPhoneShape: false, minLevel: 1),
-        CatalogLotItem(category: .tech, brand: "Sony", title: "PlayStation 5 Slim", spec: "1 ТБ • 4K HDR", marketPrice: 21000, demandLabel: "Консоль", colorHex: "purple", symbolName: "gamecontroller.fill", isPhoneShape: false, minLevel: 1),
+        // Телефоны с подробными историями
+        CatalogLotItem(
+            category: .phones, brand: "Apple", title: "iPhone 13 Pro", spec: "256 ГБ • 120Hz", marketPrice: 27500,
+            colorHex: "indigo", symbolName: "iphone", isPhoneShape: true,
+            phoneStory: "История: парень обновился на новый айфон и сдал этот 13 Pro. Корпус в чехле с первого дня, True Tone и Face ID работают чётко, камеры снимают чисто.",
+            quickCheckNote: "Проверка: экран без выгораний, микрофоны и динамики громкие."
+        ),
+        CatalogLotItem(
+            category: .phones, brand: "Apple", title: "iPhone 12", spec: "128 ГБ • OLED", marketPrice: 16500,
+            colorHex: "blue", symbolName: "iphone", isPhoneShape: true,
+            phoneStory: "История: телефон работал как второй аппарат для мессенджеров и навигатора. Пару раз скользил по столу, но iCloud чистый, связь ловит отлично.",
+            quickCheckNote: "Проверка: сеть, Wi-Fi, Face ID и кнопки в норме."
+        ),
+        CatalogLotItem(
+            category: .phones, brand: "Samsung", title: "Galaxy S23 Ultra", spec: "256 ГБ • S-Pen", marketPrice: 34000,
+            colorHex: "teal", symbolName: "apps.iphone", isPhoneShape: true,
+            phoneStory: "История: привезён с витрины/обмена, стилус на месте, зум-камеры шикарные. Отличный вариант под перепродажу в Техно-квартале.",
+            quickCheckNote: "Проверка: S-Pen пишет, сканер отпечатка быстрый."
+        ),
+        CatalogLotItem(
+            category: .phones, brand: "Google", title: "Pixel 7 Pro", spec: "128 ГБ • 50MP", marketPrice: 21500,
+            colorHex: "purple", symbolName: "iphone", isPhoneShape: true,
+            phoneStory: "История: владелец брал ради ночной съёмки и чистого Android. Аппарат шустрый, но требует бережного обращения с разъёмом зарядки.",
+            quickCheckNote: "Проверка: камера, экран и плавность системы проверены."
+        ),
 
-        CatalogLotItem(category: .cars, brand: "BMW", title: "BMW E46 320i", spec: "2.2 • Механика", marketPrice: 185000, demandLabel: "Драйв", colorHex: "blue", symbolName: "car.fill", isPhoneShape: false, minLevel: 1),
-        CatalogLotItem(category: .cars, brand: "Volkswagen", title: "Golf Mk5 GTI", spec: "2.0 Turbo • DSG", marketPrice: 210000, demandLabel: "Хот-хэтч", colorHex: "red", symbolName: "car.side.fill", isPhoneShape: false, minLevel: 1),
-        CatalogLotItem(category: .cars, brand: "Toyota", title: "Prius Hybrid", spec: "1.8 • Автомат", marketPrice: 195000, demandLabel: "Надёжный", colorHex: "teal", symbolName: "car.2.fill", isPhoneShape: false, minLevel: 1),
-        CatalogLotItem(category: .cars, brand: "Audi", title: "A4 B7 Avant", spec: "2.0 TDI • Wagon", marketPrice: 165000, demandLabel: "Универсал", colorHex: "indigo", symbolName: "car.fill", isPhoneShape: false, minLevel: 1),
-        CatalogLotItem(category: .cars, brand: "Skoda", title: "Octavia A5", spec: "1.6 MPI • Седан", marketPrice: 150000, demandLabel: "Классика", colorHex: "green", symbolName: "car.side.fill", isPhoneShape: false, minLevel: 1),
+        // Компьютеры
+        CatalogLotItem(
+            category: .computers, brand: "Apple", title: "MacBook Air M2", spec: "16/256 ГБ • Retina", marketPrice: 39000,
+            colorHex: "blue", symbolName: "laptopcomputer", isPhoneShape: false,
+            phoneStory: "История: использовался для монтажа и учёбы. Тихий, холодный, батарея держит долго, на крышке лёгкий след от наклейки.",
+            quickCheckNote: "Проверка: клавиатура, трекпад и порты без сбоев."
+        ),
+        CatalogLotItem(
+            category: .computers, brand: "ASUS", title: "ROG Strix G16", spec: "RTX 4060 • 16 ГБ", marketPrice: 46000,
+            colorHex: "red", symbolName: "desktopcomputer", isPhoneShape: false,
+            phoneStory: "История: игровой ноут после активных каток — стоит продуть пыль и освежить термопасту, тогда вытянет максимум FPS.",
+            quickCheckNote: "Проверка: видеокарта и экран 165 Гц запускаются без артефактов."
+        ),
+        CatalogLotItem(
+            category: .computers, brand: "Lenovo", title: "ThinkPad X1 Carbon", spec: "i7 • 16/512 ГБ", marketPrice: 29000,
+            colorHex: "indigo", symbolName: "laptopcomputer", isPhoneShape: false,
+            phoneStory: "История: офисный бизнес-ультрабук из корпоративного парка. Лёгкий, прочный корпус, отлично уходит тем, кто ценит надёжность.",
+            quickCheckNote: "Проверка: петли крышки тугие, зарядка идёт стабильно."
+        ),
 
-        CatalogLotItem(category: .vacuums, brand: "Dyson", title: "Dyson V11 Detect", spec: "Беспроводной", marketPrice: 18500, demandLabel: "Топ чистка", colorHex: "purple", symbolName: "wind", isPhoneShape: false, minLevel: 1),
-        CatalogLotItem(category: .vacuums, brand: "Xiaomi", title: "Robot Vacuum X20", spec: "Робот + база", marketPrice: 16000, demandLabel: "Умный дом", colorHex: "cyan", symbolName: "circle.grid.cross.fill", isPhoneShape: false, minLevel: 1),
-        CatalogLotItem(category: .vacuums, brand: "Karcher", title: "WD 3 Wet & Dry", spec: "Сухой / Влажный", marketPrice: 6200, demandLabel: "Мощный", colorHex: "orange", symbolName: "sparkles", isPhoneShape: false, minLevel: 1),
-        CatalogLotItem(category: .vacuums, brand: "Dreame", title: "Dreame L20 Ultra", spec: "Лазер + мытьё", marketPrice: 24500, demandLabel: "Премиум", colorHex: "teal", symbolName: "tornado", isPhoneShape: false, minLevel: 1),
-        CatalogLotItem(category: .vacuums, brand: "Philips", title: "SpeedPro Max", spec: "Циклонный", marketPrice: 9800, demandLabel: "Лёгкий", colorHex: "blue", symbolName: "fanblades.fill", isPhoneShape: false, minLevel: 1)
+        // Консоли
+        CatalogLotItem(
+            category: .consoles, brand: "Sony", title: "PlayStation 5 Slim", spec: "1 ТБ • Диск", marketPrice: 22000,
+            colorHex: "blue", symbolName: "gamecontroller.fill", isPhoneShape: false,
+            phoneStory: "История: консоль из домашней коллекции, играли по вечерам. В комплекте геймпад, кулеры не воют при нагрузке.",
+            quickCheckNote: "Проверка: HDMI-выход, сеть и стики геймпада исправны."
+        ),
+        CatalogLotItem(
+            category: .consoles, brand: "Valve", title: "Steam Deck OLED", spec: "512 ГБ • HDR", marketPrice: 25500,
+            colorHex: "purple", symbolName: "gamecontroller", isPhoneShape: false,
+            phoneStory: "История: портативка для поездок. Яркий OLED-экран, игры запускаются бодро, на корпусе пару мелких потёртостей.",
+            quickCheckNote: "Проверка: кнопки, тачпады и слот карты памяти работают."
+        ),
+
+        // Машины
+        CatalogLotItem(
+            category: .cars, brand: "BMW", title: "BMW E46 320i", spec: "2.2 • Механика", marketPrice: 185000,
+            colorHex: "blue", symbolName: "car.fill", isPhoneShape: false,
+            phoneStory: "История: культовая тройка с живым звуком мотора. Любители марки охотно торгуются за ухоженный салон и бодрый разгон.",
+            quickCheckNote: "Проверка: двигатель запускается ровно, ходовая обслужена."
+        ),
+        CatalogLotItem(
+            category: .cars, brand: "Toyota", title: "Prius Hybrid", spec: "1.8 • Автомат", marketPrice: 195000,
+            colorHex: "teal", symbolName: "car.2.fill", isPhoneShape: false,
+            phoneStory: "История: машина с небольшим расходом топлива для города и доставки. Отлично подходит для быстрой перепродажи.",
+            quickCheckNote: "Проверка: гибридная установка и коробка переключают плавно."
+        ),
+
+        // Пылесосы
+        CatalogLotItem(
+            category: .vacuums, brand: "Dyson", title: "Dyson V11 Detect", spec: "Беспроводной", marketPrice: 18500,
+            colorHex: "purple", symbolName: "wind", isPhoneShape: false,
+            phoneStory: "История: мощный беспроводной пылесос с лазерной подсветкой пыли. После чистки фильтра тянет как новый.",
+            quickCheckNote: "Проверка: турбо-режим и насадки работают без провалов."
+        ),
+        CatalogLotItem(
+            category: .vacuums, brand: "Xiaomi", title: "Robot Vacuum X20", spec: "Робот + станция", marketPrice: 16000,
+            colorHex: "cyan", symbolName: "circle.grid.cross.fill", isPhoneShape: false,
+            phoneStory: "История: умный робот с базой самообслуживания. Хозяева переехали и выставили по хорошей цене.",
+            quickCheckNote: "Проверка: лидар строит карту, док-станция заряжает."
+        )
     ]
 
     private let sellers: [SellerProfile] = [
-        SellerProfile(nickname: "alex_lvzh", rating: 4.9, reviewsCount: 34, salesCount: 29, city: "Мир lvzh_shop • Центр", isScammer: false),
-        SellerProfile(nickname: "pupsik_99", rating: 4.8, reviewsCount: 21, salesCount: 18, city: "Мир lvzh_shop • Парк", isScammer: false),
-        SellerProfile(nickname: "scam_bazar", rating: 2.7, reviewsCount: 19, salesCount: 4, city: "Мир lvzh_shop • Тёмный угол", isScammer: true),
-        SellerProfile(nickname: "fake_pay_lvzh", rating: 3.1, reviewsCount: 12, salesCount: 3, city: "Мир lvzh_shop • Барахолка", isScammer: true),
-        SellerProfile(nickname: "clean_master", rating: 5.0, reviewsCount: 52, salesCount: 61, city: "Мир lvzh_shop • Дом-квартал", isScammer: false),
-        SellerProfile(nickname: "auto_boss", rating: 4.6, reviewsCount: 88, salesCount: 112, city: "Мир lvzh_shop • Автозона", isScammer: false)
+        SellerProfile(nickname: "alex_lvzh", rating: 4.9, salesCount: 29, city: "Мир lvzh_shop • Центр", isScammer: false),
+        SellerProfile(nickname: "pupsik_99", rating: 4.8, salesCount: 18, city: "Мир lvzh_shop • Парк", isScammer: false),
+        SellerProfile(nickname: "clean_master", rating: 5.0, salesCount: 61, city: "Мир lvzh_shop • Дом-квартал", isScammer: false),
+        SellerProfile(nickname: "auto_boss", rating: 4.7, salesCount: 84, city: "Мир lvzh_shop • Автозона", isScammer: false),
+        SellerProfile(nickname: "scam_bazar", rating: 2.6, salesCount: 3, city: "Мир lvzh_shop • Тёмный угол", isScammer: true),
+        SellerProfile(nickname: "fake_pay_lvzh", rating: 2.9, salesCount: 2, city: "Мир lvzh_shop • Барахолка", isScammer: true)
     ]
 
     private let buyerPool: [(name: String, scammer: Bool, rating: Double)] = [
         ("pupsik_buyer", false, 4.9),
         ("kira_lvzh", false, 4.8),
-        ("scam_kid_007", true, 2.5),
-        ("no_prepay_scam", true, 2.9),
         ("roman_torg", false, 4.7),
-        ("vika_plus", false, 5.0)
+        ("vika_plus", false, 5.0),
+        ("scam_kid_007", true, 2.5)
     ]
 
     public var filteredListings: [MarketListing] {
@@ -722,10 +852,10 @@ public final class LvzhShopViewModel: ObservableObject {
 
     private func setupContracts() {
         contracts = [
-            ContractTask(title: "Закрыть первую сделку в lvzh_shop", rewardMoney: 3000, rewardXp: 40),
-            ContractTask(title: "Забанить скамера по жалобе", rewardMoney: 3500, rewardXp: 45),
-            ContractTask(title: "Заработать +15 000 грн чистого профита", rewardMoney: 5000, rewardXp: 65),
-            ContractTask(title: "Прокачать мастерскую до 2 уровня", rewardMoney: 4000, rewardXp: 50)
+            ContractTask(title: "Совершить 2 покупки в lvzh_shop", rewardMoney: 3500, rewardXp: 40),
+            ContractTask(title: "Забанить скамера по жалобе", rewardMoney: 4000, rewardXp: 45),
+            ContractTask(title: "Заработать +20 000 грн чистого профита", rewardMoney: 6000, rewardXp: 70),
+            ContractTask(title: "Прокачать мастерскую до 2 уровня", rewardMoney: 4500, rewardXp: 50)
         ]
         refreshContracts()
     }
@@ -733,9 +863,9 @@ public final class LvzhShopViewModel: ObservableObject {
     public func refreshContracts() {
         for i in contracts.indices where !contracts[i].isCompleted {
             switch i {
-            case 0: if dealsHistory.count >= 1 { completeContract(at: i) }
+            case 0: if purchasesCount >= 2 { completeContract(at: i) }
             case 1: if bannedNicknames.count >= 1 { completeContract(at: i) }
-            case 2: if totalProfit >= 15000 { completeContract(at: i) }
+            case 2: if totalProfit >= 20000 { completeContract(at: i) }
             case 3: if workshopLevel >= 2 { completeContract(at: i) }
             default: break
             }
@@ -746,7 +876,28 @@ public final class LvzhShopViewModel: ObservableObject {
         contracts[idx].isCompleted = true
         balance += contracts[idx].rewardMoney
         xp += contracts[idx].rewardXp
-        bannerMessage = "Контракт готов: +\(contracts[idx].rewardMoney) грн и +\(contracts[idx].rewardXp) XP!"
+        bannerMessage = "Контракт выполнен: +\(contracts[idx].rewardMoney) грн и +\(contracts[idx].rewardXp) XP!"
+    }
+
+    public func upgradePerk(_ kind: String) {
+        let cost = 2500
+        guard balance >= cost else {
+            bannerMessage = "Нужно \(cost) грн на прокачку навыка"
+            return
+        }
+        balance -= cost
+        xp += 20
+        switch kind {
+        case "eye":
+            perkEye += 1
+            bannerMessage = "Навык «Глаз-алмаз» ур. \(perkEye)!"
+        case "talk":
+            perkTalk += 1
+            bannerMessage = "Навык «Торг» ур. \(perkTalk)!"
+        default:
+            perkRadar += 1
+            bannerMessage = "Навык «Доставка и радар» ур. \(perkRadar)!"
+        }
     }
 
     public func resetFilters() {
@@ -762,12 +913,12 @@ public final class LvzhShopViewModel: ObservableObject {
     public func switchDistrict(_ district: WorldDistrict) {
         selectedDistrict = district
         switch district {
-        case .techHub: selectedCategory = .tech
+        case .techHub: selectedCategory = .phones
         case .autoYard: selectedCategory = .cars
         case .homeDistrict: selectedCategory = .vacuums
         }
         refreshWorld(showBanner: false)
-        bannerMessage = "Локация мира: \(district.rawValue)"
+        bannerMessage = "Район мира: \(district.rawValue)"
     }
 
     public func cycleMarketEvent() {
@@ -780,13 +931,13 @@ public final class LvzhShopViewModel: ObservableObject {
 
     public func claimLvzhDrop() {
         guard !bonusClaimed else {
-            bannerMessage = "Бонус от lvzh уже получен"
+            bannerMessage = "Стартовый бонус от lvzh уже получен"
             return
         }
         bonusClaimed = true
-        balance += 6000
-        xp += 25
-        bannerMessage = "Бонус от lvzh: +6 000 грн на баланс!"
+        balance += 7000
+        xp += 30
+        bannerMessage = "Бонус от lvzh: +7 000 грн и +30 XP!"
     }
 
     public func moveToSafe(amount: Int) {
@@ -794,7 +945,7 @@ public final class LvzhShopViewModel: ObservableObject {
         guard safe > 0 else { return }
         balance -= safe
         safeVault += safe
-        bannerMessage = "В сейф отложено: \(safe) грн"
+        bannerMessage = "В сейф убрано: \(safe) грн"
     }
 
     public func withdrawFromSafe(amount: Int) {
@@ -805,19 +956,19 @@ public final class LvzhShopViewModel: ObservableObject {
         bannerMessage = "Снято из сейфа: \(take) грн"
     }
 
-    public func takeLoan(amount: Int = 10000) {
+    public func takeLoan(amount: Int = 12000) {
         guard debtAmount == 0 else {
             bannerMessage = "Сначала верни текущий займ (\(debtAmount) грн)"
             return
         }
         balance += amount
         debtAmount = Int(Double(amount) * 1.15)
-        bannerMessage = "Взят займ \(amount) грн (возврат \(debtAmount) грн)"
+        bannerMessage = "Взят займ \(amount) грн (к возврату \(debtAmount) грн)"
     }
 
     public func repayLoan() {
         guard debtAmount > 0, balance >= debtAmount else {
-            bannerMessage = "Недостаточно средств для возврата займа"
+            bannerMessage = "Не хватает средств для возврата займа"
             return
         }
         balance -= debtAmount
@@ -848,17 +999,19 @@ public final class LvzhShopViewModel: ObservableObject {
             }
         }
 
-        let availableSellers = sellers.filter { !bannedNicknames.contains($0.nickname) }
-        let poolSellers = availableSellers.isEmpty ? [sellers[0]] : availableSellers
+        let cleanSellers = sellers.filter { !$0.isScammer && !bannedNicknames.contains($0.nickname) }
+        let scamSellers = sellers.filter { $0.isScammer && !bannedNicknames.contains($0.nickname) }
+        let fallbackClean = cleanSellers.isEmpty ? [sellers[0]] : cleanSellers
 
         var generated: [MarketListing] = []
-        for cat in ItemCategory.allCases {
-            let pool = catalog.filter { $0.category == cat && $0.minLevel <= level + 1 }.shuffled()
-            for (index, item) in pool.prefix(5).enumerated() {
+        for cat in BuyCategory.allCases {
+            let pool = catalog.filter { $0.category == cat }.shuffled()
+            for item in pool {
                 let isNew = Bool.random()
-                let isMystery = (index == 4 && Bool.random())
-                let cond: LotCondition = isNew ? .good : (isMystery ? .dirtyBug : LotCondition.allCases.randomElement()!)
-                let seller = poolSellers.randomElement()!
+                let cond: LotCondition = isNew ? .good : LotCondition.allCases.randomElement()!
+                // Скамеры появляются редко (~16% случаев)
+                let useScammer = !scamSellers.isEmpty && (Int.random(in: 1...100) <= 16)
+                let seller = useScammer ? scamSellers.randomElement()! : fallbackClean.randomElement()!
                 let isHot = Bool.random()
                 let factor = isHot ? Double.random(in: 0.78...0.89) : Double.random(in: 0.86...1.02)
                 let newMult = isNew ? 1.08 : 1.0
@@ -869,11 +1022,8 @@ public final class LvzhShopViewModel: ObservableObject {
                     condition: cond,
                     isNewItem: isNew,
                     seller: seller,
-                    descriptionText: isMystery
-                        ? "Тайный лот lvzh_shop: \(item.brand) \(item.title) (\(item.spec)). Внутри может быть удача или косяк."
-                        : "\(item.brand) \(item.title) (\(item.spec)). \(isNew ? "Новый товар" : "Б/у товар"), состояние: \(cond.rawValue). Локация: \(seller.city).",
-                    isHotDeal: isHot,
-                    isMysteryBox: isMystery
+                    storyDetail: "\(item.phoneStory) \(item.quickCheckNote)",
+                    isHotDeal: isHot
                 ))
             }
         }
@@ -883,11 +1033,11 @@ public final class LvzhShopViewModel: ObservableObject {
             let cond: LotCondition = [.broken, .weakPart, .dirtyBug, .good].randomElement()!
             let startBid = max(1200, Int(Double(adjustedMarketPrice(for: item)) * cond.priceMultiplier * 0.72 / 100) * 100)
             let buyNow = max(startBid + 1500, Int(Double(adjustedMarketPrice(for: item)) * cond.priceMultiplier * 0.94 / 100) * 100)
-            return AuctionLot(item: item, condition: cond, currentBid: startBid, buyNowPrice: buyNow, bidsCount: Int.random(in: 1...5))
+            return AuctionLot(item: item, condition: cond, currentBid: startBid, buyNowPrice: buyNow)
         }
 
         if showBanner {
-            bannerMessage = "День \(worldDay) в мире lvzh_shop — новые лоты!"
+            bannerMessage = "День \(worldDay) в мире lvzh_shop — витрина обновлена!"
         }
     }
 
@@ -899,8 +1049,8 @@ public final class LvzhShopViewModel: ObservableObject {
             return
         }
         balance -= total
+        purchasesCount += 1
         auctionLots[idx].currentBid = amount
-        auctionLots[idx].bidsCount += 1
         auctionLots[idx].isClaimed = true
         xp += 35
         inventory.insert(
@@ -914,7 +1064,8 @@ public final class LvzhShopViewModel: ObservableObject {
             ),
             at: 0
         )
-        bannerMessage = "Лот \(auctionLots[idx].item.title) забран и едет в \(selectedBranch)!"
+        refreshContracts()
+        bannerMessage = "Лот \(auctionLots[idx].item.title) взят на аукционе!"
     }
 
     public func inspectListing(_ listingId: UUID) {
@@ -926,26 +1077,13 @@ public final class LvzhShopViewModel: ObservableObject {
         }
         balance -= cost
         listings[idx].isChecked = true
-
-        if listings[idx].isMysteryBox {
-            if Bool.random() {
-                listings[idx].condition = .good
-                listings[idx].descriptionText = "Удача! Внутри оказался живой \(listings[idx].item.title)!"
-                bannerMessage = "В тайном лоте оказался хороший экземпляр!"
-            } else {
-                listings[idx].condition = .broken
-                bannerMessage = "В тайном лоте найден серьёзный дефект"
-            }
-            return
-        }
-
-        if listings[idx].seller.rating < 4.5 && Bool.random() {
+        if listings[idx].seller.rating < 4.7 && Bool.random() {
             let extra: LotCondition = [.broken, .weakPart, .dirtyBug].randomElement()!
             listings[idx].condition = extra
-            listings[idx].descriptionText += " [Осмотр выявил: \(extra.rawValue.lowercased())]"
-            bannerMessage = "Нашли скрытый косяк: \(extra.rawValue)!"
+            listings[idx].storyDetail += " [Осмотр: выявлено состояние «\(extra.rawValue)»]"
+            bannerMessage = "Осмотр выявил нюанс: \(extra.rawValue)"
         } else {
-            bannerMessage = "Осмотр пройден: фото и состояние подтверждены"
+            bannerMessage = "Осмотр пройден: история и состояние подтверждены"
         }
     }
 
@@ -959,7 +1097,7 @@ public final class LvzhShopViewModel: ObservableObject {
         }
 
         let style: NegotiatorStyle = listing.seller.isScammer ? .scammer : NegotiatorStyle.allCases.filter { $0 != .scammer }.randomElement()!
-        let floorFactor: Double = (style == .bargainHunter) ? 0.85 : (style == .friendlyPupsik ? 0.89 : 0.91)
+        let floorFactor: Double = max(0.78, (style == .bargainHunter ? 0.85 : 0.90) - Double(perkTalk - 1) * 0.02)
         let floorPrice = max(1000, Int(Double(listing.askPrice) * floorFactor / 100) * 100)
         let startOffer = max(floorPrice, Int(Double(listing.askPrice) * 0.82 / 100) * 100)
 
@@ -967,7 +1105,6 @@ public final class LvzhShopViewModel: ObservableObject {
             kind: .buyingFromSeller(listingId: listing.id),
             title: listing.item.title,
             category: listing.item.category,
-            subtitle: "Покупка • \(listing.item.category.rawValue)",
             partnerName: listing.seller.nickname,
             partnerRating: listing.seller.rating,
             isScammer: listing.seller.isScammer,
@@ -976,19 +1113,19 @@ public final class LvzhShopViewModel: ObservableObject {
             currentOffer: startOffer,
             priceLimit: floorPrice,
             patience: (style == .hurrier) ? 2 : 4,
-            mood: listing.seller.isScammer ? "Мутный" : "Торгуется",
+            mood: listing.seller.isScammer ? "Мутный" : "На связи",
             safeEscrowEnabled: true,
             messages: [
                 ChatMessage(
                     isFromUser: true,
-                    text: "Привет! \(listing.item.title) актуально? Доставка в \(selectedCity), \(selectedBranch). Оффер: \(startOffer) грн.",
+                    text: "Привет! Расскажешь по \(listing.item.title)? Беру с доставкой в \(selectedCity) (\(selectedBranch)). Оффер: \(startOffer) грн.",
                     time: nowString()
                 ),
                 ChatMessage(
                     isFromUser: false,
                     text: listing.seller.isScammer
-                        ? "Здарова! Забирай за \(listing.askPrice) грн, только без всяких проверок, го сразу!"
-                        : "Здарова! Прошу \(listing.askPrice) грн, дешевле \(floorPrice) грн не отдам. Напиши, что думаешь!",
+                        ? "Здарова! Забирай \(listing.item.title) за \(listing.askPrice) грн, только без проверок и предоплат — го сразу!"
+                        : "Здарова! \(listing.item.phoneStory) Прошу \(listing.askPrice) грн, дешевле \(floorPrice) грн не отдам. Поторгуемся?",
                     time: nowString()
                 )
             ]
@@ -1005,6 +1142,7 @@ public final class LvzhShopViewModel: ObservableObject {
             return
         }
         balance -= totalCost
+        purchasesCount += 1
         listings[idx].isSold = true
         xp += 25
         inventory.insert(
@@ -1018,6 +1156,7 @@ public final class LvzhShopViewModel: ObservableObject {
             ),
             at: 0
         )
+        refreshContracts()
         bannerMessage = "Куплено \(listing.item.title)! Доставка в \(selectedBranch)"
     }
 
@@ -1025,7 +1164,7 @@ public final class LvzhShopViewModel: ObservableObject {
         guard let idx = inventory.firstIndex(where: { $0.id == lotId }) else { return }
         let cost = effectiveRepairCost(for: inventory[idx].condition)
         guard cost > 0 else {
-            bannerMessage = "Этот лот уже в хорошем состоянии"
+            bannerMessage = "Лот уже в хорошем состоянии"
             return
         }
         guard balance >= cost else {
@@ -1039,27 +1178,32 @@ public final class LvzhShopViewModel: ObservableObject {
         bannerMessage = "Отремонтировано за \(cost) грн (+35 XP)"
     }
 
+    public func swapBattery(_ lotId: UUID) {
+        guard let idx = inventory.firstIndex(where: { $0.id == lotId }), !inventory[idx].hasBatterySwap else { return }
+        let cost = 600
+        guard balance >= cost else { bannerMessage = "Нужно \(cost) грн на батарею"; return }
+        balance -= cost
+        inventory[idx].spentOnPrep += cost
+        inventory[idx].hasBatterySwap = true
+        xp += 20
+        bannerMessage = "Батарея заменена (+8% к оценке)"
+    }
+
     public func polishLot(_ lotId: UUID) {
         guard let idx = inventory.firstIndex(where: { $0.id == lotId }), !inventory[idx].isPolished else { return }
         let cost = 350
-        guard balance >= cost else {
-            bannerMessage = "Нужно \(cost) грн на чистку"
-            return
-        }
+        guard balance >= cost else { bannerMessage = "Нужно \(cost) грн на чистку"; return }
         balance -= cost
         inventory[idx].spentOnPrep += cost
         inventory[idx].isPolished = true
         xp += 15
-        bannerMessage = "Чистка готова (+6% к оценке)"
+        bannerMessage = "Чистка выполнена (+6% к оценке)"
     }
 
     public func addProtection(_ lotId: UUID) {
         guard let idx = inventory.firstIndex(where: { $0.id == lotId }), !inventory[idx].hasGlassOrProtect else { return }
         let cost = 250
-        guard balance >= cost else {
-            bannerMessage = "Нужно \(cost) грн на защиту"
-            return
-        }
+        guard balance >= cost else { bannerMessage = "Нужно \(cost) грн на защиту"; return }
         balance -= cost
         inventory[idx].spentOnPrep += cost
         inventory[idx].hasGlassOrProtect = true
@@ -1070,10 +1214,7 @@ public final class LvzhShopViewModel: ObservableObject {
     public func addKit(_ lotId: UUID) {
         guard let idx = inventory.firstIndex(where: { $0.id == lotId }), !inventory[idx].hasExtraKit else { return }
         let cost = 450
-        guard balance >= cost else {
-            bannerMessage = "Нужно \(cost) грн на комплект"
-            return
-        }
+        guard balance >= cost else { bannerMessage = "Нужно \(cost) грн на комплект"; return }
         balance -= cost
         inventory[idx].spentOnPrep += cost
         inventory[idx].hasExtraKit = true
@@ -1084,15 +1225,23 @@ public final class LvzhShopViewModel: ObservableObject {
     public func boostLot(_ lotId: UUID) {
         guard let idx = inventory.firstIndex(where: { $0.id == lotId }), !inventory[idx].isBoosted else { return }
         let cost = 500
-        guard balance >= cost else {
-            bannerMessage = "Нужно \(cost) грн на ТОП"
-            return
-        }
+        guard balance >= cost else { bannerMessage = "Нужно \(cost) грн на ТОП"; return }
         balance -= cost
         inventory[idx].spentOnPrep += cost
         inventory[idx].isBoosted = true
         xp += 15
-        bannerMessage = "Лот поднят в ТОП (+4% к оценке)"
+        bannerMessage = "Лот в ТОПе (+4% к оценке)"
+    }
+
+    public func insureLot(_ lotId: UUID) {
+        guard let idx = inventory.firstIndex(where: { $0.id == lotId }), !inventory[idx].isInsured else { return }
+        let cost = 300
+        guard balance >= cost else { bannerMessage = "Нужно \(cost) грн на страховку"; return }
+        balance -= cost
+        inventory[idx].spentOnPrep += cost
+        inventory[idx].isInsured = true
+        xp += 10
+        bannerMessage = "Страховка подключена (+3% к оценке)"
     }
 
     public func quickFlipLot(_ lotId: UUID) {
@@ -1118,7 +1267,7 @@ public final class LvzhShopViewModel: ObservableObject {
         )
         inventory.remove(at: idx)
         refreshContracts()
-        bannerMessage = "Оптовый сбыт за \(quickPrice) грн (\(profit >= 0 ? "+\(profit)" : "\(profit)") грн)"
+        bannerMessage = "Быстрый выкуп за \(quickPrice) грн (\(profit >= 0 ? "+\(profit)" : "\(profit)") грн)"
     }
 
     public func listLotForSale(_ lotId: UUID, price: Int) {
@@ -1126,18 +1275,19 @@ public final class LvzhShopViewModel: ObservableObject {
         inventory[idx].listedPrice = price
         let lot = inventory[idx]
 
-        let availableBuyers = buyerPool.filter { !bannedNicknames.contains($0.name) }
-        let buyer = (availableBuyers.isEmpty ? buyerPool[0] : availableBuyers.randomElement()!)
+        let cleanBuyers = buyerPool.filter { !$0.scammer && !bannedNicknames.contains($0.name) }
+        let scamBuyers = buyerPool.filter { $0.scammer && !bannedNicknames.contains($0.name) }
+        let useScammer = !scamBuyers.isEmpty && (Int.random(in: 1...100) <= 16)
+        let buyer = useScammer ? scamBuyers.randomElement()! : (cleanBuyers.isEmpty ? buyerPool[0] : cleanBuyers.randomElement()!)
         let style: NegotiatorStyle = buyer.scammer ? .scammer : NegotiatorStyle.allCases.filter { $0 != .scammer }.randomElement()!
-        let ceilingMult: Double = (style == .bargainHunter) ? 0.93 : 1.03
+        let ceilingMult: Double = (style == .bargainHunter) ? 0.94 : 1.04
         let ceiling = max(1200, Int(Double(price) * ceilingMult / 100) * 100)
-        let initial = max(1000, Int(Double(price) * 0.80 / 100) * 100)
+        let initial = max(1000, Int(Double(price) * 0.82 / 100) * 100)
 
         let session = ChatSession(
             kind: .sellingToBuyer(lotId: lot.id),
             title: lot.item.title,
             category: lot.item.category,
-            subtitle: "Продажа • \(lot.item.category.rawValue)",
             partnerName: buyer.name,
             partnerRating: buyer.rating,
             isScammer: buyer.scammer,
@@ -1146,13 +1296,13 @@ public final class LvzhShopViewModel: ObservableObject {
             currentOffer: initial,
             priceLimit: ceiling,
             patience: (style == .hurrier) ? 2 : 4,
-            mood: buyer.scammer ? "Давит на предоплату" : "Присматривается",
+            mood: buyer.scammer ? "Давит без оплаты" : "Интересуется",
             safeEscrowEnabled: true,
             messages: [
                 ChatMessage(
                     isFromUser: false,
                     text: buyer.scammer
-                        ? "Привет! Беру \(lot.item.title) за \(price) грн, но скинь сначала товар без оплаты, потом переведу!"
+                        ? "Привет! Возьму \(lot.item.title) за \(price) грн, только отправь первым без предоплаты, потом скину!"
                         : "Привет! Смотрю \(lot.item.title) за \(price) грн. Доставка в \(selectedCity), \(selectedBranch). Оффер: \(initial) грн.",
                     time: nowString()
                 )
@@ -1176,14 +1326,14 @@ public final class LvzhShopViewModel: ObservableObject {
         chats.removeAll { $0.partnerName == targetName && $0.id != chatId }
 
         if isRealScammer {
-            balance += 1500
-            xp += 40
+            balance += 1800
+            xp += 45
             reputation = min(5.0, (reputation + 0.1).rounded(toPlaces: 1))
-            chats[idx].messages.append(ChatMessage(isFromUser: false, text: "🚨 Система lvzh_shop забанила @\(targetName) за скам! Награда +1 500 грн.", time: nowString()))
-            bannerMessage = "Скамер @\(targetName) забанен! +1 500 грн и +40 XP"
+            chats[idx].messages.append(ChatMessage(isFromUser: false, text: "🚨 Скамер @\(targetName) забанен в lvzh_shop! Награда +1 800 грн.", time: nowString()))
+            bannerMessage = "Скамер @\(targetName) забанен! +1 800 грн и +45 XP"
         } else {
-            chats[idx].messages.append(ChatMessage(isFromUser: false, text: "Модерация lvzh_shop заблокировала аккаунт @\(targetName) по жалобе.", time: nowString()))
-            bannerMessage = "Аккаунт @\(targetName) заблокирован по жалобе"
+            chats[idx].messages.append(ChatMessage(isFromUser: false, text: "Жалоба отправлена, аккаунт @\(targetName) заблокирован.", time: nowString()))
+            bannerMessage = "Аккаунт @\(targetName) заблокирован"
         }
         refreshContracts()
     }
@@ -1217,7 +1367,7 @@ public final class LvzhShopViewModel: ObservableObject {
             let floor = session.priceLimit
             if proposed >= floor {
                 session.currentOffer = proposed
-                session.mood = "Доволен"
+                session.mood = "Согласен"
                 return "Красава, \(proposed) грн по рукам! Жми кнопку сделки, оформляем в \(selectedBranch)."
             } else {
                 session.patience -= 1
@@ -1226,7 +1376,6 @@ public final class LvzhShopViewModel: ObservableObject {
                     session.isClosed = true
                     session.isWalkedAway = true
                     session.mood = "Ушёл"
-                    reputation = max(1.0, (reputation - 0.1).rounded(toPlaces: 1))
                     return "Не, \(proposed) грн вообще не вариант. Я пас, удачи в поиске!"
                 }
                 let counter = max(floor, Int(Double(proposed + floor) / 2.0 / 100) * 100)
@@ -1238,16 +1387,15 @@ public final class LvzhShopViewModel: ObservableObject {
             let ceiling = session.priceLimit
             if proposed <= ceiling {
                 session.currentOffer = proposed
-                session.mood = "Готов брать"
+                session.mood = "Берёт"
                 return "Договорились! За \(proposed) грн забираю \(session.title). Жми кнопку сделки!"
             } else {
                 session.patience -= 1
-                session.mood = "Спор"
+                session.mood = "Торгуется"
                 if session.patience <= 0 {
                     session.isClosed = true
                     session.isWalkedAway = true
                     session.mood = "Ушёл"
-                    reputation = max(1.0, (reputation - 0.1).rounded(toPlaces: 1))
                     return "Слишком задираешь (\(proposed) грн). Пойду поищу другой вариант, пока!"
                 }
                 let counter = min(ceiling, Int(Double(proposed + session.currentOffer) / 2.0 / 100) * 100)
@@ -1265,7 +1413,7 @@ public final class LvzhShopViewModel: ObservableObject {
         }
 
         if session.isScammer && (lower.contains("предоплат") || lower.contains("оплат") || lower.contains("безопасн")) {
-            session.mood = "Паникует"
+            session.mood = "Нервничает"
             return "Э, зачем проверки и предоплаты?! Кидай так, я же свой чел из lvzh_shop!"
         }
         if lower.contains("пупсик") || lower.contains("как дела") || lower.contains("дела") {
@@ -1275,14 +1423,14 @@ public final class LvzhShopViewModel: ObservableObject {
         if lower.contains("привет") || lower.contains("здаров") || lower.contains("ку") || lower.contains("хай") {
             return "Привет! Рад, что написал. Обсуждаем \(session.title) — текущая цена \(session.currentOffer) грн. Как тебе?"
         }
+        if lower.contains("истор") || lower.contains("почему") || lower.contains("состоян") || lower.contains("батаре") {
+            return "По \(session.title): аппарат в разделе «\(session.category.rawValue)», сейчас держим \(session.currentOffer) грн. Предлагай свой вариант!"
+        }
         if lower.contains("дорого") || lower.contains("скин") || lower.contains("торг") {
             let step = isBuying(session) ? -400 : 400
             session.currentOffer = max(1000, session.currentOffer + step)
-            session.mood = "Торгуется"
+            session.mood = "Уступает"
             return "Ладно, поторгуемся! Сделаю \(session.currentOffer) грн за \(session.title). Идёт?"
-        }
-        if lower.contains("почему") || lower.contains("состоян") || lower.contains("как он") {
-            return "Лот \(session.title) в разделе «\(session.category.rawValue)». Сейчас держу \(session.currentOffer) грн — предлагай свой вариант!"
         }
         if lower.contains("ок") || lower.contains("соглас") || lower.contains("беру") || lower.contains("забирай") {
             return "Отлично, фиксируем \(session.currentOffer) грн! Жми кнопку сделки вверху чата."
@@ -1313,10 +1461,11 @@ public final class LvzhShopViewModel: ObservableObject {
         case .buyingFromSeller(let listingId):
             let total = price + currentDeliveryFee
             guard balance >= total else {
-                bannerMessage = "Нужно \(total) грн (с доставкой \(currentDeliveryFee) грн)"
+                bannerMessage = "Нужно \(total) грн (цена + доставка \(currentDeliveryFee) грн)"
                 return
             }
             balance -= total
+            purchasesCount += 1
             xp += 30
             if let lIdx = listings.firstIndex(where: { $0.id == listingId }) {
                 listings[lIdx].isSold = true
@@ -1339,10 +1488,11 @@ public final class LvzhShopViewModel: ObservableObject {
                     isFromUser: false,
                     text: isScammer && !chats[idx].safeEscrowEnabled
                         ? "Хаха, я тебя заскамил! В посылке вместо нормального товара битый хлам. Можешь кинуть жалобу!"
-                        : "Сделка закрыта за \(price) грн! Посылка едет в \(selectedBranch).",
+                        : "Сделка закрыта за \(price) грн! Посылка отправлена в \(selectedBranch).",
                     time: nowString()
                 )
             )
+            refreshContracts()
             bannerMessage = isScammer && !chats[idx].safeEscrowEnabled
                 ? "Внимание! @\(partner) заскамил — нажми «Жалоба»!"
                 : "Куплено за \(price) грн! Отправлено в \(selectedBranch)"
@@ -1403,7 +1553,7 @@ public final class LvzhShopViewModel: ObservableObject {
             streetAddress: selectedStreet,
             branchName: selectedBranch,
             deliveryFee: currentDeliveryFee,
-            etaLabel: "В пути • 1–2 дня"
+            statusText: "В пути • Отделение \(selectedCity)"
         )
     }
 
@@ -1420,7 +1570,11 @@ public final class LvzhShopViewModel: ObservableObject {
             debtAmount: debtAmount,
             totalProfit: totalProfit,
             bestDealProfit: bestDealProfit,
+            purchasesCount: purchasesCount,
             workshopLevel: workshopLevel,
+            perkEye: perkEye,
+            perkTalk: perkTalk,
+            perkRadar: perkRadar,
             xp: xp,
             reputation: reputation,
             worldDay: worldDay,
@@ -1457,7 +1611,11 @@ public final class LvzhShopViewModel: ObservableObject {
         debtAmount = snap.debtAmount
         totalProfit = snap.totalProfit
         bestDealProfit = snap.bestDealProfit
+        purchasesCount = snap.purchasesCount
         workshopLevel = snap.workshopLevel
+        perkEye = snap.perkEye
+        perkTalk = snap.perkTalk
+        perkRadar = snap.perkRadar
         xp = snap.xp
         reputation = snap.reputation
         worldDay = snap.worldDay
@@ -1477,12 +1635,16 @@ public final class LvzhShopViewModel: ObservableObject {
 
     public func resetGame() {
         UserDefaults.standard.removeObject(forKey: saveKey)
-        balance = 50000
+        balance = 55000
         safeVault = 0
         debtAmount = 0
         totalProfit = 0
         bestDealProfit = 0
+        purchasesCount = 0
         workshopLevel = 1
+        perkEye = 1
+        perkTalk = 1
+        perkRadar = 1
         xp = 0
         reputation = 4.9
         worldDay = 1
@@ -1522,7 +1684,7 @@ public struct ContentView: View {
         ZStack(alignment: .bottom) {
             TabView {
                 MarketTabView(vm: vm, palette: palette)
-                    .tabItem { Label("Мир", systemImage: "globe.europe.africa.fill") }
+                    .tabItem { Label("Покупки", systemImage: "bag.fill") }
 
                 StockTabView(vm: vm, palette: palette)
                     .tabItem { Label("Склад", systemImage: "wrench.and.screwdriver.fill") }
@@ -1530,8 +1692,8 @@ public struct ContentView: View {
                 ChatsTabView(vm: vm, palette: palette)
                     .tabItem { Label("Чаты", systemImage: "bubble.left.and.bubble.right.fill") }
 
-                AuctionContractsTabView(vm: vm, palette: palette)
-                    .tabItem { Label("Аукцион", systemImage: "flame.fill") }
+                LeaderboardWorldTabView(vm: vm, palette: palette)
+                    .tabItem { Label("Лидеры", systemImage: "trophy.fill") }
 
                 SettingsTabView(vm: vm, palette: palette)
                     .tabItem { Label("Настройки", systemImage: "gearshape.fill") }
@@ -1591,11 +1753,11 @@ struct MarketTabView: View {
                             .fixedSize()
 
                         VStack(alignment: .leading, spacing: 1) {
-                            Text(vm.selectedDistrict.rawValue)
+                            Text("Ур. \(vm.level) • \(vm.levelTitle)")
                                 .font(.caption2.weight(.bold))
                                 .foregroundColor(palette.mint)
                                 .lineLimit(1)
-                            Text("Ур. \(vm.level) • \(vm.levelTitle)")
+                            Text("Покупок: \(vm.purchasesCount) • \(vm.selectedDistrict.rawValue)")
                                 .font(.caption2)
                                 .foregroundColor(.white.opacity(0.85))
                                 .lineLimit(1)
@@ -1626,7 +1788,7 @@ struct MarketTabView: View {
 
                     HStack(spacing: 8) {
                         Image(systemName: "magnifyingglass").foregroundColor(palette.accent)
-                        TextField("Поиск в lvzh_shop...", text: $vm.searchText)
+                        TextField("Поиск по моделям и брендам...", text: $vm.searchText)
                             .foregroundColor(palette.textPrimary)
 
                         Button {
@@ -1654,49 +1816,53 @@ struct MarketTabView: View {
                 .padding(.vertical, 12)
                 .background(LinearGradient(colors: [palette.headerTop, palette.headerBottom], startPoint: .topLeading, endPoint: .bottomTrailing))
 
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(ItemCategory.allCases, id: \.self) { cat in
-                            let active = (vm.selectedCategory == cat)
-                            Button {
-                                vm.selectedCategory = cat
-                            } label: {
-                                Text(cat.rawValue)
+                // Понятный выбор: что именно покупаем
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Что покупаем сейчас:")
+                        .font(.caption.weight(.black))
+                        .foregroundColor(palette.textSecondary)
+                        .padding(.horizontal, 14)
+
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(BuyCategory.allCases, id: \.self) { cat in
+                                let active = (vm.selectedCategory == cat)
+                                Button {
+                                    vm.selectedCategory = cat
+                                } label: {
+                                    HStack(spacing: 6) {
+                                        Image(systemName: cat.icon)
+                                        Text(cat.rawValue)
+                                    }
                                     .font(.caption.weight(.black))
                                     .fixedSize()
-                                    .padding(.horizontal, 14)
+                                    .padding(.horizontal, 13)
                                     .padding(.vertical, 8)
                                     .background(active ? palette.accent : palette.card)
                                     .foregroundColor(active ? .white : palette.textPrimary)
-                                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.black.opacity(0.35), lineWidth: 1.5))
-                                    .cornerRadius(16)
+                                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(palette.border, lineWidth: 1.5))
+                                    .cornerRadius(14)
+                                }
                             }
                         }
-
-                        Button {
-                            vm.cycleMarketEvent()
-                        } label: {
-                            Text(vm.marketEvent.rawValue)
-                                .font(.caption2.weight(.black))
-                                .fixedSize()
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 7)
-                                .background(palette.gold)
-                                .foregroundColor(.black)
-                                .cornerRadius(14)
-                        }
+                        .padding(.horizontal, 14)
                     }
-                    .padding(.horizontal, 14)
-                    .padding(.top, 8)
+
+                    Text(vm.selectedCategory.shortHint)
+                        .font(.caption2)
+                        .foregroundColor(palette.textSecondary)
+                        .padding(.horizontal, 14)
                 }
+                .padding(.top, 8)
                 .background(palette.bg)
 
+                // Быстрые фильтры и сортировка
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 6) {
                         Button {
                             showFilterSheet = true
                         } label: {
-                            Text("Фильтр: \(vm.conditionFilter.rawValue)")
+                            Text("Цена / Б/у / Новый")
                                 .font(.caption2.weight(.black))
                                 .fixedSize()
                                 .padding(.horizontal, 10)
@@ -1747,7 +1913,7 @@ struct MarketTabView: View {
                                 selectedListing = listing
                             } label: {
                                 HStack(alignment: .top, spacing: 12) {
-                                    RealisticPhotoStage(
+                                    RealisticPhotoView(
                                         item: listing.item,
                                         condition: listing.condition,
                                         isNewItem: listing.isNewItem,
@@ -1760,7 +1926,7 @@ struct MarketTabView: View {
                                                 .foregroundColor(palette.textPrimary)
                                                 .lineLimit(1)
                                             if listing.isHotDeal {
-                                                Text("ТОП ЦЕНА")
+                                                Text("ВЫГОДА")
                                                     .font(.system(size: 8, weight: .black))
                                                     .padding(.horizontal, 5)
                                                     .padding(.vertical, 2)
@@ -1792,9 +1958,10 @@ struct MarketTabView: View {
                                             .font(.caption2.weight(.bold))
                                             .foregroundColor(listing.condition.badgeColor)
 
-                                        Text("@\(listing.seller.nickname) ★ \(String(format: "%.1f", listing.seller.rating))")
+                                        Text(listing.item.phoneStory)
                                             .font(.caption2)
                                             .foregroundColor(palette.textSecondary)
+                                            .lineLimit(2)
                                     }
                                     Spacer()
                                 }
@@ -1831,7 +1998,7 @@ struct FilterSheetView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    Text("Состояние товара").font(.subheadline.weight(.bold)).foregroundColor(palette.textPrimary)
+                    Text("Состояние: новый или б/у").font(.subheadline.weight(.bold)).foregroundColor(palette.textPrimary)
                     Picker("Состояние", selection: $vm.conditionFilter) {
                         ForEach(ItemConditionState.allCases, id: \.self) { st in
                             Text(st.rawValue).tag(st)
@@ -1841,12 +2008,12 @@ struct FilterSheetView: View {
 
                     Text("Цена от и до (грн)").font(.subheadline.weight(.bold)).foregroundColor(palette.textPrimary)
                     HStack(spacing: 10) {
-                        TextField("Цена от", text: $vm.minPriceFilterText)
+                        TextField("От какой цены", text: $vm.minPriceFilterText)
                             .foregroundColor(palette.textPrimary)
                             .padding(10)
                             .background(palette.card)
                             .cornerRadius(10)
-                        TextField("Цена до", text: $vm.maxPriceFilterText)
+                        TextField("До какой цены", text: $vm.maxPriceFilterText)
                             .foregroundColor(palette.textPrimary)
                             .padding(10)
                             .background(palette.card)
@@ -1854,9 +2021,9 @@ struct FilterSheetView: View {
                     }
 
                     HStack(spacing: 8) {
-                        Button("До 15 000") {
+                        Button("До 20 000") {
                             vm.minPriceFilterText = ""
-                            vm.maxPriceFilterText = "15000"
+                            vm.maxPriceFilterText = "20000"
                         }
                         .font(.caption.weight(.bold))
                         .padding(.horizontal, 10)
@@ -1864,9 +2031,9 @@ struct FilterSheetView: View {
                         .background(palette.card)
                         .cornerRadius(10)
 
-                        Button("15 000 – 45 000") {
-                            vm.minPriceFilterText = "15000"
-                            vm.maxPriceFilterText = "45000"
+                        Button("20 000 – 50 000") {
+                            vm.minPriceFilterText = "20000"
+                            vm.maxPriceFilterText = "50000"
                         }
                         .font(.caption.weight(.bold))
                         .padding(.horizontal, 10)
@@ -1874,8 +2041,8 @@ struct FilterSheetView: View {
                         .background(palette.card)
                         .cornerRadius(10)
 
-                        Button("От 45 000") {
-                            vm.minPriceFilterText = "45000"
+                        Button("От 50 000") {
+                            vm.minPriceFilterText = "50000"
                             vm.maxPriceFilterText = ""
                         }
                         .font(.caption.weight(.bold))
@@ -1886,30 +2053,26 @@ struct FilterSheetView: View {
                     }
 
                     HStack(spacing: 10) {
-                        Button("Сбросить") {
-                            vm.resetFilters()
-                        }
-                        .font(.subheadline.weight(.bold))
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 12)
-                        .background(palette.card)
-                        .cornerRadius(12)
+                        Button("Сбросить") { vm.resetFilters() }
+                            .font(.subheadline.weight(.bold))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 12)
+                            .background(palette.card)
+                            .cornerRadius(12)
 
-                        Button("Применить") {
-                            dismiss()
-                        }
-                        .font(.subheadline.weight(.black))
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 12)
-                        .background(palette.accent)
-                        .foregroundColor(.white)
-                        .cornerRadius(12)
+                        Button("Применить") { dismiss() }
+                            .font(.subheadline.weight(.black))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 12)
+                            .background(palette.accent)
+                            .foregroundColor(.white)
+                            .cornerRadius(12)
                     }
                 }
                 .padding(14)
             }
             .background(palette.bg)
-            .navigationTitle("Фильтры lvzh_shop")
+            .navigationTitle("Фильтр товаров")
             .navigationBarTitleDisplayMode(.inline)
         }
     }
@@ -1931,13 +2094,13 @@ struct ListingDetailSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     HStack(spacing: 14) {
-                        RealisticPhotoStage(
+                        RealisticPhotoView(
                             item: current.item,
                             condition: current.condition,
                             isNewItem: current.isNewItem,
                             palette: palette,
-                            width: 112,
-                            height: 128,
+                            width: 114,
+                            height: 130,
                             zoomed: zoomPhoto
                         )
                         VStack(alignment: .leading, spacing: 5) {
@@ -1953,7 +2116,7 @@ struct ListingDetailSheet: View {
                             Text("Доставка: +\(vm.currentDeliveryFee) грн")
                                 .font(.caption.weight(.semibold))
                                 .foregroundColor(palette.textSecondary)
-                            Button(zoomPhoto ? "Обычный ракурс" : "Приблизить фото") {
+                            Button(zoomPhoto ? "Обычный ракурс" : "Осмотреть крупно") {
                                 withAnimation { zoomPhoto.toggle() }
                             }
                             .font(.caption2.weight(.black))
@@ -1965,11 +2128,18 @@ struct ListingDetailSheet: View {
                     }
 
                     VStack(alignment: .leading, spacing: 6) {
+                        Text("История и проверка").font(.subheadline.weight(.bold)).foregroundColor(palette.textPrimary)
+                        Text(current.storyDetail).font(.caption).foregroundColor(palette.textPrimary)
+                        Text("• Состояние: \(current.condition.rawValue) • Исправность \(current.condition.healthPercent)%")
+                            .font(.caption.weight(.bold)).foregroundColor(current.condition.badgeColor)
+                    }
+                    .padding(12).frame(maxWidth: .infinity, alignment: .leading).background(palette.card).cornerRadius(14)
+
+                    VStack(alignment: .leading, spacing: 6) {
                         Text("Адрес и отделение доставки").font(.subheadline.weight(.bold)).foregroundColor(palette.textPrimary)
                         Picker("Город", selection: $vm.selectedCity) {
                             ForEach(vm.cities, id: \.self) { Text($0).tag($0) }
-                        }
-                        .pickerStyle(.segmented)
+                        }.pickerStyle(.segmented)
 
                         Picker("Улица", selection: $vm.selectedStreet) {
                             ForEach(vm.streets, id: \.self) { Text($0).tag($0) }
@@ -1980,18 +2150,6 @@ struct ListingDetailSheet: View {
                         }
                     }
                     .padding(12).background(palette.card).cornerRadius(14)
-
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text("Диагностика").font(.subheadline.weight(.bold)).foregroundColor(palette.textPrimary)
-                        Text("• Состояние: \(current.condition.rawValue)").font(.caption.weight(.bold)).foregroundColor(current.condition.badgeColor)
-                        Text("• Ресурс: \(current.condition.wearPercent)% • Ремонт: \(vm.effectiveRepairCost(for: current.condition)) грн").font(.caption).foregroundColor(palette.textPrimary)
-                        Text("• \(current.condition.diagnosticsText)").font(.caption).foregroundColor(palette.textSecondary)
-                    }
-                    .padding(12).frame(maxWidth: .infinity, alignment: .leading).background(palette.card).cornerRadius(14)
-
-                    Text(current.descriptionText)
-                        .font(.subheadline).foregroundColor(palette.textPrimary)
-                        .padding(12).frame(maxWidth: .infinity, alignment: .leading).background(palette.card).cornerRadius(14)
 
                     HStack(spacing: 10) {
                         Button {
@@ -2027,7 +2185,7 @@ struct ListingDetailSheet: View {
                 .padding(14)
             }
             .background(palette.bg)
-            .navigationTitle("Осмотр лота lvzh_shop")
+            .navigationTitle("Карточка товара")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Закрыть") { dismiss() } }
@@ -2066,7 +2224,7 @@ struct StockTabView: View {
                     .cornerRadius(16)
 
                     if vm.inventory.isEmpty {
-                        Text("На складе пока пусто. Купи лот во вкладке «Мир» или в «Аукционе».")
+                        Text("На складе пока пусто. Выбери товар во вкладке «Покупки» и оформи сделку.")
                             .font(.subheadline).foregroundColor(palette.textSecondary)
                             .padding(24).frame(maxWidth: .infinity).background(palette.card).cornerRadius(16)
                     } else {
@@ -2093,12 +2251,12 @@ struct StockLotCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 12) {
-                RealisticPhotoStage(item: lot.item, condition: lot.condition, isNewItem: lot.isNewItem, palette: palette, width: 80, height: 92)
+                RealisticPhotoView(item: lot.item, condition: lot.condition, isNewItem: lot.isNewItem, palette: palette, width: 80, height: 92)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(lot.item.title).font(.headline.weight(.bold)).foregroundColor(palette.textPrimary)
                     Text("\(lot.item.category.rawValue) • Вложено: \(lot.totalInvested) грн").font(.caption).foregroundColor(palette.textSecondary)
                     if let d = lot.deliveryInfo {
-                        Text("Доставка: \(d.city), \(d.branchName)").font(.caption2).foregroundColor(palette.textSecondary).lineLimit(1)
+                        Text("\(d.statusText) • \(d.branchName)").font(.caption2).foregroundColor(palette.textSecondary).lineLimit(1)
                     }
                     Text("Оценка: ~\(lot.currentValue) грн • Топ: ~\(lot.refurbishedValue) грн").font(.caption.weight(.bold)).foregroundColor(palette.accent)
                 }
@@ -2110,6 +2268,11 @@ struct StockLotCard: View {
                     if rep > 0 {
                         Button { vm.repairLot(lot.id) } label: {
                             Text("Ремонт (\(rep))").font(.caption2.weight(.black)).padding(.horizontal, 10).padding(.vertical, 8).background(Color.orange).foregroundColor(.white).cornerRadius(10)
+                        }
+                    }
+                    if !lot.hasBatterySwap {
+                        Button { vm.swapBattery(lot.id) } label: {
+                            Text("Батарея (600)").font(.caption2.weight(.black)).padding(.horizontal, 10).padding(.vertical, 8).background(palette.accent).foregroundColor(.white).cornerRadius(10)
                         }
                     }
                     if !lot.isPolished {
@@ -2132,8 +2295,13 @@ struct StockLotCard: View {
                             Text("ТОП (500)").font(.caption2.weight(.black)).padding(.horizontal, 10).padding(.vertical, 8).background(palette.gold).foregroundColor(.black).cornerRadius(10)
                         }
                     }
+                    if !lot.isInsured {
+                        Button { vm.insureLot(lot.id) } label: {
+                            Text("Страховка (300)").font(.caption2.weight(.black)).padding(.horizontal, 10).padding(.vertical, 8).background(palette.mint).foregroundColor(.black).cornerRadius(10)
+                        }
+                    }
                     Button { vm.quickFlipLot(lot.id) } label: {
-                        Text("Опт сбыт").font(.caption2.weight(.black)).padding(.horizontal, 10).padding(.vertical, 8).background(palette.gold).foregroundColor(.black).cornerRadius(10)
+                        Text("Экспресс-сбыт").font(.caption2.weight(.black)).padding(.horizontal, 10).padding(.vertical, 8).background(palette.gold).foregroundColor(.black).cornerRadius(10)
                     }
                 }
             }
@@ -2164,7 +2332,7 @@ struct ChatsTabView: View {
         NavigationStack {
             List {
                 if vm.chats.isEmpty {
-                    Text("Чатов пока нет. Напиши продавцу в «Мире» или выставь лот со «Склада».")
+                    Text("Чатов пока нет. Открой товар в «Покупках» для торга или выставь лот со «Склада».")
                         .foregroundColor(palette.textSecondary)
                 } else {
                     ForEach(vm.chats) { session in
@@ -2175,7 +2343,7 @@ struct ChatsTabView: View {
                                 HStack {
                                     Text("@\(session.partnerName)").font(.headline.weight(.bold))
                                     if session.isScammer {
-                                        Text("РИСК СКАМА")
+                                        Text("ПОДОЗРИТЕЛЬНЫЙ")
                                             .font(.system(size: 8, weight: .black))
                                             .padding(.horizontal, 5)
                                             .padding(.vertical, 2)
@@ -2230,18 +2398,16 @@ struct ChatRoomView: View {
                     }
 
                     if !chat.isClosed {
-                        HStack(spacing: 8) {
-                            Button {
-                                vm.reportScammer(in: chatId)
-                            } label: {
-                                Text("🚨 Жалоба на скам (бан)")
-                                    .font(.caption2.weight(.black))
-                                    .frame(maxWidth: .infinity)
-                                    .padding(.vertical, 6)
-                                    .background(Color.red.opacity(0.16))
-                                    .foregroundColor(.red)
-                                    .cornerRadius(8)
-                            }
+                        Button {
+                            vm.reportScammer(in: chatId)
+                        } label: {
+                            Text("🚨 Пожаловаться и забанить скамера")
+                                .font(.caption2.weight(.black))
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 6)
+                                .background(Color.red.opacity(0.16))
+                                .foregroundColor(.red)
+                                .cornerRadius(8)
                         }
                     }
                 }
@@ -2273,7 +2439,7 @@ struct ChatRoomView: View {
                                 ("-500 грн", { vm.adjustOffer(in: chatId, delta: -500) }),
                                 ("+500 грн", { vm.adjustOffer(in: chatId, delta: 500) }),
                                 ("Как дела пупсик?", { vm.sendMessage(in: chatId, text: "Как дела пупсик?") }),
-                                ("Согласен на твою", { vm.completeDeal(in: chatId) })
+                                ("Расскажи историю", { vm.sendMessage(in: chatId, text: "Расскажи поподробнее про историю?") })
                             ], id: \.0) { label, action in
                                 Button(action: action) {
                                     Text(label).font(.caption.weight(.black)).padding(.horizontal, 10).padding(.vertical, 7).background(palette.accent).foregroundColor(.white).cornerRadius(10)
@@ -2303,7 +2469,7 @@ struct ChatRoomView: View {
     }
 }
 
-struct AuctionContractsTabView: View {
+struct LeaderboardWorldTabView: View {
     @ObservedObject var vm: LvzhShopViewModel
     let palette: ThemePalette
 
@@ -2311,24 +2477,50 @@ struct AuctionContractsTabView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 12) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Локации мира lvzh_shop").font(.headline.weight(.bold)).foregroundColor(.white)
-                        Text(vm.selectedDistrict.tagline).font(.caption).foregroundColor(palette.mint)
-                        HStack(spacing: 6) {
-                            ForEach(WorldDistrict.allCases, id: \.self) { d in
-                                Button { vm.switchDistrict(d) } label: {
-                                    Text(d.rawValue).font(.caption2.weight(.black)).lineLimit(1).frame(maxWidth: .infinity).padding(.vertical, 8)
-                                        .background(vm.selectedDistrict == d ? palette.mint : palette.card)
-                                        .foregroundColor(vm.selectedDistrict == d ? .black : palette.textPrimary).cornerRadius(10)
-                                }
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Таблица лидеров lvzh_shop")
+                            .font(.headline.weight(.bold)).foregroundColor(.white)
+                        Text("Место зависит от капитала (\(vm.netWorth) грн) и покупок (\(vm.purchasesCount) шт.)")
+                            .font(.caption).foregroundColor(palette.mint)
+                    }
+                    .padding(14).frame(maxWidth: .infinity, alignment: .leading)
+                    .background(LinearGradient(colors: [palette.headerTop, palette.headerBottom], startPoint: .leading, endPoint: .trailing))
+                    .cornerRadius(16)
+
+                    ForEach(vm.leaderboard) { entry in
+                        HStack(spacing: 10) {
+                            Text("#\(entry.rank)")
+                                .font(.headline.weight(.black))
+                                .foregroundColor(entry.rank <= 3 ? palette.gold : palette.textSecondary)
+                                .frame(width: 34)
+
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(entry.nickname)
+                                    .font(.subheadline.weight(.black))
+                                    .foregroundColor(entry.isPlayer ? palette.accent : palette.textPrimary)
+                                Text("\(entry.roleTitle) • Покупок: \(entry.purchasesCount)")
+                                    .font(.caption2).foregroundColor(palette.textSecondary)
+                            }
+
+                            Spacer()
+
+                            VStack(alignment: .trailing, spacing: 2) {
+                                Text("\(entry.capital) грн")
+                                    .font(.subheadline.weight(.black))
+                                    .foregroundColor(palette.textPrimary)
+                                Text("Рейтинг: \(entry.score)")
+                                    .font(.caption2).foregroundColor(palette.textSecondary)
                             }
                         }
+                        .padding(12)
+                        .background(entry.isPlayer ? palette.accent.opacity(0.14) : palette.card)
+                        .overlay(RoundedRectangle(cornerRadius: 14).stroke(entry.isPlayer ? palette.accent : palette.border, lineWidth: 1.5))
+                        .cornerRadius(14)
                     }
-                    .padding(14).background(LinearGradient(colors: [palette.headerTop, palette.headerBottom], startPoint: .leading, endPoint: .trailing)).cornerRadius(16)
 
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Сейф и займы").font(.headline.weight(.bold)).foregroundColor(palette.textPrimary)
-                        Text("В сейфе: \(vm.safeVault) грн • Долг: \(vm.debtAmount) грн • Забанено скамеров: \(vm.bannedNicknames.count)").font(.caption).foregroundColor(palette.textSecondary)
+                        Text("Сейф, займы и навыки").font(.headline.weight(.bold)).foregroundColor(palette.textPrimary)
+                        Text("Сейф: \(vm.safeVault) грн • Долг: \(vm.debtAmount) грн").font(.caption).foregroundColor(palette.textSecondary)
                         HStack(spacing: 8) {
                             Button { vm.moveToSafe(amount: 5000) } label: {
                                 Text("В сейф 5 000").font(.caption.weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 9).background(palette.mint).foregroundColor(.black).cornerRadius(10)
@@ -2338,7 +2530,7 @@ struct AuctionContractsTabView: View {
                             }
                             if vm.debtAmount == 0 {
                                 Button { vm.takeLoan() } label: {
-                                    Text("Займ +10 000").font(.caption.weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 9).background(palette.gold).foregroundColor(.black).cornerRadius(10)
+                                    Text("Займ +12 000").font(.caption.weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 9).background(palette.gold).foregroundColor(.black).cornerRadius(10)
                                 }
                             } else {
                                 Button { vm.repayLoan() } label: {
@@ -2346,36 +2538,40 @@ struct AuctionContractsTabView: View {
                                 }
                             }
                         }
+
+                        HStack(spacing: 8) {
+                            Button { vm.upgradePerk("eye") } label: {
+                                Text("Осмотр ур.\(vm.perkEye)").font(.caption2.weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 8).background(palette.bg).cornerRadius(10)
+                            }
+                            Button { vm.upgradePerk("talk") } label: {
+                                Text("Торг ур.\(vm.perkTalk)").font(.caption2.weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 8).background(palette.bg).cornerRadius(10)
+                            }
+                            Button { vm.upgradePerk("radar") } label: {
+                                Text("Логистика ур.\(vm.perkRadar)").font(.caption2.weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 8).background(palette.bg).cornerRadius(10)
+                            }
+                        }
                     }
                     .padding(14).background(palette.card).cornerRadius(16)
 
-                    ForEach(vm.auctionLots) { lot in
-                        VStack(alignment: .leading, spacing: 8) {
-                            HStack(spacing: 12) {
-                                RealisticPhotoStage(item: lot.item, condition: lot.condition, isNewItem: false, palette: palette, width: 74, height: 86)
-                                VStack(alignment: .leading, spacing: 3) {
-                                    Text("\(lot.item.title) • \(lot.condition.rawValue)").font(.subheadline.weight(.bold)).foregroundColor(palette.textPrimary)
-                                    Text("Ставка: \(lot.currentBid) грн • Блиц: \(lot.buyNowPrice) грн").font(.caption.weight(.bold)).foregroundColor(palette.accent)
-                                }
-                            }
-                            if !lot.isClaimed {
-                                HStack(spacing: 8) {
-                                    Button { vm.placeAuctionBid(lot.id, amount: lot.currentBid + 500) } label: {
-                                        Text("Ставка \(lot.currentBid + 500)").font(.caption.weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 9).background(palette.accent).foregroundColor(.white).cornerRadius(10)
-                                    }
-                                    Button { vm.placeAuctionBid(lot.id, amount: lot.buyNowPrice) } label: {
-                                        Text("Блиц \(lot.buyNowPrice)").font(.caption.weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 9).background(palette.gold).foregroundColor(.black).cornerRadius(10)
-                                    }
-                                }
-                            } else {
-                                Text("Выкуплено ✓").font(.caption.weight(.bold)).foregroundColor(palette.textSecondary)
-                            }
-                        }
-                        .padding(12).background(palette.card).cornerRadius(16)
-                    }
-
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Контракты и журнал сделок").font(.headline.weight(.bold)).foregroundColor(palette.textPrimary)
+                        Text("Аукцион и контракты").font(.headline.weight(.bold)).foregroundColor(palette.textPrimary)
+                        ForEach(vm.auctionLots) { lot in
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("\(lot.item.title) • \(lot.condition.rawValue)").font(.caption.weight(.bold)).foregroundColor(palette.textPrimary)
+                                    Text("Ставка: \(lot.currentBid) грн • Блиц: \(lot.buyNowPrice) грн").font(.caption2).foregroundColor(palette.accent)
+                                }
+                                Spacer()
+                                if !lot.isClaimed {
+                                    Button("Блиц") { vm.placeAuctionBid(lot.id, amount: lot.buyNowPrice) }
+                                        .font(.caption2.weight(.black)).padding(.horizontal, 10).padding(.vertical, 6).background(palette.gold).foregroundColor(.black).cornerRadius(8)
+                                } else {
+                                    Text("Взято ✓").font(.caption2.weight(.bold)).foregroundColor(palette.textSecondary)
+                                }
+                            }
+                            .padding(8).background(palette.bg).cornerRadius(10)
+                        }
+
                         ForEach(vm.contracts) { task in
                             HStack {
                                 VStack(alignment: .leading, spacing: 2) {
@@ -2387,26 +2583,13 @@ struct AuctionContractsTabView: View {
                             }
                             .padding(8).background(palette.bg).cornerRadius(10)
                         }
-
-                        ForEach(vm.dealsHistory) { deal in
-                            HStack {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(deal.title).font(.caption.weight(.bold)).foregroundColor(palette.textPrimary)
-                                    Text("\(deal.deliveryBranch) • @\(deal.partnerName)").font(.caption2).foregroundColor(palette.textSecondary)
-                                }
-                                Spacer()
-                                Text(deal.netProfit >= 0 ? "+\(deal.netProfit) грн" : "\(deal.netProfit) грн")
-                                    .font(.caption.weight(.black)).foregroundColor(deal.netProfit >= 0 ? .green : .red)
-                            }
-                            .padding(8).background(palette.bg).cornerRadius(10)
-                        }
                     }
                     .padding(14).background(palette.card).cornerRadius(16)
                 }
                 .padding(14).padding(.bottom, 24)
             }
             .background(palette.bg)
-            .navigationTitle("Аукцион и мир")
+            .navigationTitle("Лидеры мира")
         }
     }
 }
@@ -2420,7 +2603,7 @@ struct SettingsTabView: View {
             ScrollView {
                 VStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 10) {
-                        Text("Режим дизайна и оформления").font(.headline.weight(.bold)).foregroundColor(palette.textPrimary)
+                        Text("Дизайн и оформление").font(.headline.weight(.bold)).foregroundColor(palette.textPrimary)
 
                         Picker("Режим дизайна", selection: $vm.designMode) {
                             ForEach(DesignStyleMode.allCases, id: \.self) { d in Text(d.rawValue).tag(d) }
@@ -2442,16 +2625,16 @@ struct SettingsTabView: View {
 
                         if !vm.bonusClaimed {
                             Button { vm.claimLvzhDrop() } label: {
-                                Text("Забрать бонус от lvzh (+6 000 грн)").font(.caption.weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 10).background(palette.gold).foregroundColor(.black).cornerRadius(12)
+                                Text("Забрать бонус от lvzh (+7 000 грн)").font(.caption.weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 10).background(palette.gold).foregroundColor(.black).cornerRadius(12)
                             }
                         }
                     }
                     .padding(14).background(palette.card).cornerRadius(16)
 
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("Адрес доставки по умолчанию").font(.headline.weight(.bold)).foregroundColor(palette.textPrimary)
-                        Picker("Город", selection: $vm.selectedCity) {
-                            ForEach(vm.cities, id: \.self) { Text($0).tag($0) }
+                        Text("Район и адрес доставки").font(.headline.weight(.bold)).foregroundColor(palette.textPrimary)
+                        Picker("Район мира", selection: $vm.selectedDistrict) {
+                            ForEach(WorldDistrict.allCases, id: \.self) { d in Text(d.rawValue).tag(d) }
                         }.pickerStyle(.segmented)
                         Text("\(vm.selectedCity), \(vm.selectedStreet)").font(.caption).foregroundColor(palette.textSecondary)
                         Text(vm.selectedBranch).font(.caption.weight(.bold)).foregroundColor(palette.accent)
@@ -2459,10 +2642,9 @@ struct SettingsTabView: View {
                     .padding(14).frame(maxWidth: .infinity, alignment: .leading).background(palette.card).cornerRadius(16)
 
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("Статистика и сохранение").font(.headline.weight(.bold)).foregroundColor(palette.textPrimary)
-                        Text("Автосохранение активно • Забанено скамеров: \(vm.bannedNicknames.count)").font(.caption).foregroundColor(palette.mint)
-                        Text("Капитал: \(vm.netWorth) грн • Профит: \(vm.totalProfit >= 0 ? "+\(vm.totalProfit)" : "\(vm.totalProfit)") грн").font(.caption).foregroundColor(palette.textSecondary)
-                        Text("Сделок: \(vm.dealsHistory.count) • Средний профит: \(vm.avgDealProfit) грн • Репутация: ★ \(String(format: "%.1f", vm.reputation))").font(.caption).foregroundColor(palette.textSecondary)
+                        Text("Сохранение и статистика").font(.headline.weight(.bold)).foregroundColor(palette.textPrimary)
+                        Text("Автосохранение включено • Забанено скамеров: \(vm.bannedNicknames.count)").font(.caption).foregroundColor(palette.mint)
+                        Text("Капитал: \(vm.netWorth) грн • Покупок: \(vm.purchasesCount) • Профит: \(vm.totalProfit >= 0 ? "+\(vm.totalProfit)" : "\(vm.totalProfit)") грн").font(.caption).foregroundColor(palette.textSecondary)
                     }
                     .padding(14).frame(maxWidth: .infinity, alignment: .leading).background(palette.card).cornerRadius(16)
 
