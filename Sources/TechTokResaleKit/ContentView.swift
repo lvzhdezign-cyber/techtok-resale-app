@@ -9,6 +9,7 @@ extension Color {
     static let olxBg = Color(red: 0.93, green: 0.95, blue: 0.97)
     static let olxCard = Color.white
     static let olxMuted = Color(red: 0.40, green: 0.46, blue: 0.49)
+    static let olxBronze = Color(red: 0.45, green: 0.25, blue: 0.12)
 }
 
 public enum PhoneCondition: String, CaseIterable, Codable, Sendable {
@@ -94,7 +95,7 @@ public struct MarketListing: Identifiable, Sendable {
     public var askPrice: Int
     public var condition: PhoneCondition
     let seller: SellerProfile
-    public let descriptionText: String
+    public var descriptionText: String
     public var isChecked: Bool = false
     public var isSold: Bool = false
 
@@ -304,7 +305,7 @@ public final class OlxResaleViewModel: ObservableObject {
         PhoneCatalogItem(brand: "Samsung", model: "Galaxy S22", storage: "128 ГБ", marketPrice: 14000, accentColor: .green, isApple: false, minLevel: 2),
         PhoneCatalogItem(brand: "Xiaomi", model: "13T", storage: "256 ГБ", marketPrice: 13500, accentColor: .orange, isApple: false, minLevel: 2),
         PhoneCatalogItem(brand: "Nothing", model: "Phone (2)", storage: "256 ГБ", marketPrice: 18500, accentColor: .indigo, isApple: false, minLevel: 2),
-        PhoneCatalogItem(brand: "Apple", model: "iPhone 15 Pro Max", storage: "256 ГБ", marketPrice: 44000, accentColor: .brown, isApple: true, minLevel: 3),
+        PhoneCatalogItem(brand: "Apple", model: "iPhone 15 Pro Max", storage: "256 ГБ", marketPrice: 44000, accentColor: .olxBronze, isApple: true, minLevel: 3),
         PhoneCatalogItem(brand: "Samsung", model: "Galaxy S24 Ultra", storage: "256 ГБ", marketPrice: 39000, accentColor: .cyan, isApple: false, minLevel: 3),
         PhoneCatalogItem(brand: "Google", model: "Pixel 8 Pro", storage: "256 ГБ", marketPrice: 26500, accentColor: .blue, isApple: false, minLevel: 3),
         PhoneCatalogItem(brand: "OnePlus", model: "12", storage: "256 ГБ", marketPrice: 25000, accentColor: .red, isApple: false, minLevel: 3)
@@ -1310,14 +1311,23 @@ struct ChatRoomView: View {
                 if !chat.isClosed {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
-                            Button("-500 грн") { vm.adjustOffer(in: chatId, delta: -500) }
-                            Button("+500 грн") { vm.adjustOffer(in: chatId, delta: 500) }
-                            Button("Забирай сегодня") { vm.sendMessage(in: chatId, text: "Забирай сегодня, договорились!") }
-                            Button("Состояние топ") { vm.sendMessage(in: chatId, text: "Аппарат живой, состояние топ.") }
+                            ForEach([
+                                ("-500 грн", { vm.adjustOffer(in: chatId, delta: -500) }),
+                                ("+500 грн", { vm.adjustOffer(in: chatId, delta: 500) }),
+                                ("Забирай сегодня", { vm.sendMessage(in: chatId, text: "Забирай сегодня, договорились!") }),
+                                ("Состояние топ", { vm.sendMessage(in: chatId, text: "Аппарат живой, состояние топ.") })
+                            ], id: \.0) { label, action in
+                                Button(action: action) {
+                                    Text(label)
+                                        .font(.caption.weight(.bold))
+                                        .padding(.horizontal, 10)
+                                        .padding(.vertical, 7)
+                                        .background(Color.olxTeal)
+                                        .foregroundColor(.white)
+                                        .cornerRadius(8)
+                                }
+                            }
                         }
-                        .font(.caption.weight(.bold))
-                        .buttonStyle(.borderedProminent)
-                        .tint(.olxTeal)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 6)
                     }
