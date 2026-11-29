@@ -1,6 +1,6 @@
 import SwiftUI
 
-// MARK: - 1. Enums & Cartoon Design System
+// MARK: - 1. Enums & Design Tokens
 
 public enum AppThemeMode: String, CaseIterable, Codable, Sendable {
     case light = "Светлый"
@@ -64,7 +64,7 @@ public enum CustomEditionBadge: String, CaseIterable, Codable, Sendable {
     case proVerified = "LVZH SEAL"
     case turboSticker = "TURBO +10%"
 
-    var hint: String { "Особая наклейка/гравировка, которая поднимает ценность товара" }
+    var hint: String { "Особая наклейка или гравировка, которая поднимает ценность товара" }
 }
 
 public enum BuyCategory: String, CaseIterable, Codable, Sendable {
@@ -92,7 +92,7 @@ public enum BuyCategory: String, CaseIterable, Codable, Sendable {
 
     var shortHint: String {
         switch self {
-        case .phones: return "Смартфоны — живая анимация экрана и камер, быстрый перепродаж"
+        case .phones: return "Смартфоны — живая анимация экрана и камер, быстрая перепродажа"
         case .computers: return "Ноутбуки и ПК — мощь, экран, охлаждение и высокий чек"
         case .consoles: return "Игровые приставки — стабильный спрос среди геймеров"
         case .cars: return "Автомобили — крупные сделки и сильный торг"
@@ -673,11 +673,11 @@ struct StudioProductArtworkView: View {
             }
             .frame(width: width, height: height)
         }
-        .onChange(of: phoneAnimationsEnabled) { _, enabled in
-            syncPhoneAnimation(enabled: enabled)
-        }
         .onAppear {
             syncPhoneAnimation(enabled: phoneAnimationsEnabled)
+        }
+        .onChange(of: phoneAnimationsEnabled) { enabled in
+            syncPhoneAnimation(enabled: enabled)
         }
     }
 
@@ -692,10 +692,8 @@ struct StudioProductArtworkView: View {
                 phoneGlintX = 42
             }
         } else {
-            withAnimation(.linear(duration: 0.15)) {
-                phoneGlow = false
-                phoneGlintX = -90
-            }
+            phoneGlow = false
+            phoneGlintX = -90
         }
     }
 
@@ -876,11 +874,11 @@ struct StudioProductArtworkView: View {
     }
 }
 
-// MARK: - 5. Main ViewModel (100+ Mechanics & Expanded Catalog)
+// MARK: - 5. Main ViewModel
 
 @MainActor
 public final class LvzhShopViewModel: ObservableObject {
-    private let saveKey = "lvzh_shop_mega_save_v10"
+    private let saveKey = "lvzh_shop_mega_save_v11"
 
     @Published public var googleAccount: GoogleAccountProfile = GoogleAccountProfile(
         isSignedIn: false,
@@ -1061,10 +1059,7 @@ public final class LvzhShopViewModel: ObservableObject {
         return topPrice - listing.askPrice - effectiveRepairCost(for: listing.condition) - currentDeliveryFee
     }
 
-    // MARK: - Expanded Catalog Across 8 Categories (36+ Items)
-
     public let catalog: [CatalogLotItem] = [
-        // Phones
         CatalogLotItem(category: .phones, brand: "Apple", title: "iPhone 16 Pro Max", spec: "256 ГБ • Титан", marketPrice: 54000, colorHex: "gold", secondaryHex: "graphite", artwork: .phonePro, phoneStory: "История: куплен в официальном магазине, титановая рамка в идеале, кнопка Camera Control чёткая.", quickCheckNote: "Проверка: экран 120 Гц, Face ID и батарея в норме.", releaseTag: "PRO MAX", uniqueCode: "LVZH-16PM-901"),
         CatalogLotItem(category: .phones, brand: "Apple", title: "iPhone 15 Pro", spec: "128 ГБ • Blue Titanium", marketPrice: 38500, colorHex: "indigo", secondaryHex: "cyan", artwork: .phonePro, phoneStory: "История: лёгкий титановый корпус, использовался в оригинальном чехле. iCloud чистый.", quickCheckNote: "Проверка: порт USB-C, True Tone и зум-камера протестированы.", releaseTag: "TITAN", uniqueCode: "LVZH-15P-412"),
         CatalogLotItem(category: .phones, brand: "Apple", title: "iPhone 14 Plus", spec: "256 ГБ • Midnight", marketPrice: 31000, colorHex: "blue", secondaryHex: "purple", artwork: .phonePro, phoneStory: "История: большой экран и живучая батарея на целый день активного использования.", quickCheckNote: "Проверка: камеры, Face ID и динамики проверены.", releaseTag: "BIG SCREEN", uniqueCode: "LVZH-14PL-339"),
@@ -1072,37 +1067,23 @@ public final class LvzhShopViewModel: ObservableObject {
         CatalogLotItem(category: .phones, brand: "Samsung", title: "Galaxy S24 Ultra", spec: "512 ГБ • S-Pen AI", marketPrice: 44000, colorHex: "teal", secondaryHex: "gold", artwork: .phonePro, phoneStory: "История: топовый флагман со встроенным пером S-Pen и антибликовым стеклом.", quickCheckNote: "Проверка: стилус, перископ 5x и сканер исправны.", releaseTag: "ULTRA", uniqueCode: "LVZH-S24U-619"),
         CatalogLotItem(category: .phones, brand: "Google", title: "Pixel 8 Pro", spec: "256 ГБ • Tensor G3", marketPrice: 26500, colorHex: "cyan", secondaryHex: "indigo", artwork: .phonePro, phoneStory: "История: камерафон с чистым Android и шикарной ночной съёмкой в цвете Bay.", quickCheckNote: "Проверка: термодатчик, экран LTPO и камеры проверены.", releaseTag: "PIXEL", uniqueCode: "LVZH-P8P-224"),
         CatalogLotItem(category: .phones, brand: "Xiaomi", title: "Xiaomi 14 Ultra", spec: "16/512 ГБ • Leica", marketPrice: 36000, colorHex: "graphite", secondaryHex: "orange", artwork: .phonePro, phoneStory: "История: фотофлагман с оптикой Leica и быстрой зарядкой.", quickCheckNote: "Проверка: переменная диафрагма и экран 3000 нит в идеале.", releaseTag: "LEICA", uniqueCode: "LVZH-X14U-550"),
-
-        // Computers
         CatalogLotItem(category: .computers, brand: "Apple", title: "MacBook Pro 14 M3", spec: "16/512 ГБ • Space Black", marketPrice: 64000, colorHex: "graphite", secondaryHex: "indigo", artwork: .laptopPro, phoneStory: "История: рабочий ноут дизайнера в цвете Space Black. Экран Liquid Retina XDR в идеале.", quickCheckNote: "Проверка: порты Thunderbolt, клавиатура и динамики в норме.", releaseTag: "M3 PRO", uniqueCode: "LVZH-MBP14-101"),
         CatalogLotItem(category: .computers, brand: "Apple", title: "MacBook Air M2", spec: "16/256 ГБ • Midnight", marketPrice: 39000, colorHex: "blue", secondaryHex: "cyan", artwork: .laptopPro, phoneStory: "История: использовался для монтажа и учёбы. Тихий, без кулеров.", quickCheckNote: "Проверка: клавиатура, трекпад и MagSafe стабильны.", releaseTag: "AIR M2", uniqueCode: "LVZH-MBA2-182"),
         CatalogLotItem(category: .computers, brand: "ASUS", title: "ROG Zephyrus G16", spec: "RTX 4070 • OLED 240Hz", marketPrice: 59000, colorHex: "red", secondaryHex: "purple", artwork: .laptopPro, phoneStory: "История: тонкий игровой ноут с OLED-матрицей и мощным охлаждением.", quickCheckNote: "Проверка: RTX 4070, RGB и кулеры в норме.", releaseTag: "ROG 4070", uniqueCode: "LVZH-ROG16-840"),
         CatalogLotItem(category: .computers, brand: "Lenovo", title: "Legion Pro 5", spec: "Ryzen 7 • RTX 4060", marketPrice: 45000, colorHex: "indigo", secondaryHex: "teal", artwork: .laptopPro, phoneStory: "История: надёжный геймерский ноутбук с быстрым SSD.", quickCheckNote: "Проверка: матрица 165 Гц без битых пикселей.", releaseTag: "LEGION", uniqueCode: "LVZH-LEG5-391"),
-
-        // Tablets
         CatalogLotItem(category: .tablets, brand: "Apple", title: "iPad Pro 13 M4", spec: "256 ГБ • Tandem OLED", marketPrice: 49500, colorHex: "purple", secondaryHex: "cyan", artwork: .tabletPro, phoneStory: "История: ультратонкий iPad Pro на чипе M4. Экран ярчайший.", quickCheckNote: "Проверка: Face ID, OLED и стилус работают чётко.", releaseTag: "M4 OLED", uniqueCode: "LVZH-IPD4-509"),
         CatalogLotItem(category: .tablets, brand: "Samsung", title: "Galaxy Tab S9 Ultra", spec: "14.6\" • S-Pen", marketPrice: 35500, colorHex: "teal", secondaryHex: "blue", artwork: .tabletPro, phoneStory: "История: огромный планшет с защитой от воды и стилусом.", quickCheckNote: "Проверка: AMOLED 120 Гц и динамики AKG в порядке.", releaseTag: "TAB S9", uniqueCode: "LVZH-TS9U-714"),
-
-        // Consoles
         CatalogLotItem(category: .consoles, brand: "Sony", title: "PlayStation 5 Pro", spec: "2 ТБ • PSSR 4K", marketPrice: 31500, colorHex: "blue", secondaryHex: "cyan", artwork: .consolePad, phoneStory: "История: обновлённая PS5 Pro на 2 ТБ из домашней коллекции.", quickCheckNote: "Проверка: HDMI 2.1, Wi-Fi 7 и тишина охлаждения.", releaseTag: "PS5 PRO", uniqueCode: "LVZH-PS5P-602"),
         CatalogLotItem(category: .consoles, brand: "Valve", title: "Steam Deck OLED", spec: "512 ГБ • HDR 90Hz", marketPrice: 25500, colorHex: "orange", secondaryHex: "purple", artwork: .consolePad, phoneStory: "История: портативный ПК для поездок с сочным OLED-экраном.", quickCheckNote: "Проверка: стики, курки и тачпады в порядке.", releaseTag: "OLED", uniqueCode: "LVZH-SD90-447"),
         CatalogLotItem(category: .consoles, brand: "Microsoft", title: "Xbox Series X", spec: "1 ТБ • 4K 120FPS", marketPrice: 19500, colorHex: "green", secondaryHex: "graphite", artwork: .consolePad, phoneStory: "История: мощная консоль с быстрым SSD и тихим верхним выдувом.", quickCheckNote: "Проверка: дисковод, сеть и геймпад протестированы.", releaseTag: "SERIES X", uniqueCode: "LVZH-XSX1-928"),
-
-        // Cars
         CatalogLotItem(category: .cars, brand: "BMW", title: "BMW M340i xDrive", spec: "3.0 TwinPower • Полный", marketPrice: 340000, colorHex: "blue", secondaryHex: "cyan", artwork: .sportCar, phoneStory: "История: заряженная тройка с мотором B58 и ухоженным салоном.", quickCheckNote: "Проверка: турбина, коробка ZF и полный привод чёткие.", releaseTag: "M-SPORT", uniqueCode: "LVZH-M340-001"),
         CatalogLotItem(category: .cars, brand: "Porsche", title: "Porsche Taycan 4S", spec: "Электро • 530 л.с.", marketPrice: 420000, colorHex: "red", secondaryHex: "gold", artwork: .sportCar, phoneStory: "История: электрический спорткар с мгновенным разгоном.", quickCheckNote: "Проверка: батарея 96% здоровья и пневма в норме.", releaseTag: "VIP AUTO", uniqueCode: "LVZH-TYC4-007"),
         CatalogLotItem(category: .cars, brand: "Toyota", title: "Prius Hybrid", spec: "1.8 • Автомат", marketPrice: 195000, colorHex: "teal", secondaryHex: "green", artwork: .sportCar, phoneStory: "История: экономичный гибрид для города и доставки.", quickCheckNote: "Проверка: гибридная установка в полном порядке.", releaseTag: "ГИБРИД", uniqueCode: "LVZH-PR18-311"),
-
-        // Vacuums
         CatalogLotItem(category: .vacuums, brand: "Dyson", title: "Dyson V15 Detect", spec: "Лазер • 240 AW", marketPrice: 24500, colorHex: "purple", secondaryHex: "gold", artwork: .vacuumJet, phoneStory: "История: флагманский пылесос с зелёным лазером подсветки пыли.", quickCheckNote: "Проверка: турбо-режим, HEPA и щётка проверены.", releaseTag: "LASER", uniqueCode: "LVZH-DV15-512"),
         CatalogLotItem(category: .vacuums, brand: "Roborock", title: "Roborock S8 MaxV", spec: "Станция мойки • AI", marketPrice: 27000, colorHex: "cyan", secondaryHex: "teal", artwork: .vacuumJet, phoneStory: "История: робот с выдвижной щёткой и базой самоочистки.", quickCheckNote: "Проверка: лидар строит карту квартиры без сбоев.", releaseTag: "AI РОБОТ", uniqueCode: "LVZH-RS8M-882"),
         CatalogLotItem(category: .vacuums, brand: "Xiaomi", title: "Robot Vacuum X20+", spec: "Робот + база", marketPrice: 16000, colorHex: "blue", secondaryHex: "cyan", artwork: .vacuumJet, phoneStory: "История: умный помощник со станцией сбора пыли.", quickCheckNote: "Проверка: навигация и док-станция исправны.", releaseTag: "УМНЫЙ ДОМ", uniqueCode: "LVZH-RX20-219"),
-
-        // Audio & Photo
         CatalogLotItem(category: .audio, brand: "Apple", title: "AirPods Max USB-C", spec: "ANC • Spatial Audio", marketPrice: 18500, colorHex: "pink", secondaryHex: "purple", artwork: .audioGear, phoneStory: "История: полноразмерные наушники с глубоким басом и шумоподавлением.", quickCheckNote: "Проверка: амбушюры, микрофоны и кнопка Digital Crown.", releaseTag: "ANC PRO", uniqueCode: "LVZH-APM-404"),
         CatalogLotItem(category: .audio, brand: "Sony", title: "WH-1000XM5", spec: "Hi-Res • 30ч работы", marketPrice: 12500, colorHex: "graphite", secondaryHex: "blue", artwork: .audioGear, phoneStory: "История: лёгкие наушники для путешествий и звонков.", quickCheckNote: "Проверка: датчики ношения и шумодав проверены.", releaseTag: "XM5", uniqueCode: "LVZH-XM5-119"),
-
-        // Wearables & Drones
         CatalogLotItem(category: .wearables, brand: "Apple", title: "Watch Ultra 2", spec: "49mm • Титан • GPS", marketPrice: 28000, colorHex: "orange", secondaryHex: "gold", artwork: .watchDrone, phoneStory: "История: защищённые часы с сапфировым стеклом и ярким дисплеем.", quickCheckNote: "Проверка: датчики пульса, кнопка Action и ремешок.", releaseTag: "ULTRA 2", uniqueCode: "LVZH-WU2-707"),
         CatalogLotItem(category: .wearables, brand: "DJI", title: "Mini 4 Pro Fly More", spec: "4K/60HDR • 3 АКБ", marketPrice: 33000, colorHex: "cyan", secondaryHex: "green", artwork: .watchDrone, phoneStory: "История: компактный дрон с тремя батареями и кейсом.", quickCheckNote: "Проверка: подвес камеры, моторы и пульт в норме.", releaseTag: "DRONE 4K", uniqueCode: "LVZH-DJI4-815")
     ]
@@ -1175,8 +1156,6 @@ public final class LvzhShopViewModel: ObservableObject {
         }
     }
 
-    // MARK: - Profile & Google Account Actions
-
     public func updateNickname(_ newNick: String) {
         let cleaned = newNick.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "@", with: "")
         guard !cleaned.isEmpty else { return }
@@ -1231,8 +1210,6 @@ public final class LvzhShopViewModel: ObservableObject {
         )
         bannerMessage = "Вы вышли из Google-аккаунта"
     }
-
-    // MARK: - Mini-Games, Mystery Box & Lucky Wheel
 
     public func playQuickFlipMiniGame(guessHigher: Bool) {
         let cost = 1500
@@ -1308,53 +1285,31 @@ public final class LvzhShopViewModel: ObservableObject {
         bannerMessage = "Цвет ценника изменён: \(nextTheme.rawValue)"
     }
 
-    // MARK: - Business Empire (Clear Explanations)
-
     private func setupDefaultBusiness() {
         businessBranches = [
             BusinessBranch(
                 name: "Шоурум lvzh_shop #1",
                 districtName: "Техно-квартал",
                 whatItDoes: "Главный витринный магазин: приносит ежедневную кассу, а за счёт уровня, команды и рекламы доход растёт.",
-                level: 1,
-                staffCount: 1,
-                adLevel: 1,
-                dailyIncome: 2800,
-                pendingCash: 2800,
-                isOpen: true
+                level: 1, staffCount: 1, adLevel: 1, dailyIncome: 2800, pendingCash: 2800, isOpen: true
             ),
             BusinessBranch(
                 name: "Авто-салон lvzh #2",
                 districtName: "Авто-площадка",
                 whatItDoes: "Точка по продаже и оформлению авто: высокий ежедневный доход после открытия.",
-                level: 1,
-                staffCount: 0,
-                adLevel: 0,
-                dailyIncome: 4200,
-                pendingCash: 0,
-                isOpen: false
+                level: 1, staffCount: 0, adLevel: 0, dailyIncome: 4200, pendingCash: 0, isOpen: false
             ),
             BusinessBranch(
                 name: "Чистый сервис lvzh #3",
                 districtName: "Домашний район",
                 whatItDoes: "Сервис чистки и настройки техники для дома — стабильная касса каждый игровой день.",
-                level: 1,
-                staffCount: 0,
-                adLevel: 0,
-                dailyIncome: 2500,
-                pendingCash: 0,
-                isOpen: false
+                level: 1, staffCount: 0, adLevel: 0, dailyIncome: 2500, pendingCash: 0, isOpen: false
             ),
             BusinessBranch(
                 name: "VIP-галерея lvzh #4",
                 districtName: "VIP-галерея",
                 whatItDoes: "Премиальный зал редких гаджетов с самым большим ежедневным доходом.",
-                level: 1,
-                staffCount: 0,
-                adLevel: 0,
-                dailyIncome: 5500,
-                pendingCash: 0,
-                isOpen: false
+                level: 1, staffCount: 0, adLevel: 0, dailyIncome: 5500, pendingCash: 0, isOpen: false
             )
         ]
     }
@@ -1420,8 +1375,6 @@ public final class LvzhShopViewModel: ObservableObject {
         bannerMessage = "Забрана выручка с бизнеса: +\(total) грн!"
     }
 
-    // MARK: - Contracts & Perks
-
     private func setupContracts() {
         contracts = [
             ContractTask(title: "Совершить 2 покупки в lvzh_shop", hint: "Купи любые 2 товара в каталоге или на аукционе", rewardMoney: 3500, rewardXp: 40),
@@ -1461,7 +1414,7 @@ public final class LvzhShopViewModel: ObservableObject {
         switch kind {
         case "eye": perkEye += 1; bannerMessage = "Навык «Осмотр» ур. \(perkEye)!"
         case "talk": perkTalk += 1; bannerMessage = "Навык «Торг» ур. \(perkTalk)!"
-        default: perkRadar += 1; bannerMessage = "Навык «Логистика» ур. \(perkRadar)!"
+        default: perkRadar += 1; bannerMessage = "Навык «Доставка» ур. \(perkRadar)!"
         }
     }
 
@@ -1524,8 +1477,6 @@ public final class LvzhShopViewModel: ObservableObject {
         refreshContracts()
         bannerMessage = "Мастерская ур. \(workshopLevel)!"
     }
-
-    // MARK: - World Refresh & Auctions
 
     public func refreshWorld(showBanner: Bool = true) {
         worldDay += 1
@@ -1620,8 +1571,6 @@ public final class LvzhShopViewModel: ObservableObject {
         }
     }
 
-    // MARK: - Chats & Any-Message AI Replies
-
     public func openSellerChat(for listing: MarketListing) {
         if let existing = chats.first(where: {
             if case .buyingFromSeller(let id) = $0.kind { return id == listing.id && !$0.isClosed }
@@ -1684,8 +1633,6 @@ public final class LvzhShopViewModel: ObservableObject {
         refreshContracts()
         bannerMessage = "Куплено \(listing.item.title)! Доставка в \(selectedBranch)"
     }
-
-    // MARK: - Workshop & Custom Badges
 
     public func applyEditionBadge(_ badge: CustomEditionBadge, to lotId: UUID) {
         guard let idx = inventory.firstIndex(where: { $0.id == lotId }) else { return }
@@ -2000,8 +1947,6 @@ public final class LvzhShopViewModel: ObservableObject {
     private func currentDeliveryInfo() -> DeliveryInfo {
         DeliveryInfo(city: selectedCity, streetAddress: selectedStreet, branchName: selectedBranch, deliveryFee: currentDeliveryFee, statusText: "В пути • \(selectedCity)")
     }
-
-    // MARK: - Persistence
 
     private func saveState() {
         let snapshot = SaveSnapshot(
@@ -2714,7 +2659,6 @@ struct StockLotCard: View {
                 }
             }
 
-            // Special Edition Badges
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
                     ForEach(CustomEditionBadge.allCases.filter { $0 != .none }, id: \.self) { badge in
@@ -2817,7 +2761,6 @@ struct ChatRoomView: View {
                         }
                     }
 
-                    // Rename partner nickname right in chat
                     HStack(spacing: 6) {
                         TextField("Сменить ник собеседника...", text: $partnerNickDraft)
                             .font(.system(.caption, design: .rounded)).foregroundColor(palette.textPrimary)
@@ -2906,7 +2849,7 @@ struct ChatRoomView: View {
     }
 }
 
-// MARK: - 11. Business & Leaders Tab (Clear Business Explanations)
+// MARK: - 11. Business & Leaders Tab
 
 struct BusinessAndLeadersTabView: View {
     @ObservedObject var vm: LvzhShopViewModel
@@ -3080,7 +3023,7 @@ struct BusinessAndLeadersTabView: View {
     }
 }
 
-// MARK: - 12. Settings Tab (Working Phone Animation Toggle + Explanations)
+// MARK: - 12. Settings Tab
 
 struct SettingsTabView: View {
     @ObservedObject var vm: LvzhShopViewModel
