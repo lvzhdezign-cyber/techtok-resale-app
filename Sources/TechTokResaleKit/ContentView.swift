@@ -1107,7 +1107,7 @@ struct StudioProductArtworkView: View {
 
 @MainActor
 public final class LvzhShopViewModel: ObservableObject {
-    private let saveKey = "lvzh_shop_clean_v22"
+    private let saveKey = "lvzh_shop_clean_v23"
 
     @Published public var googleAccount: GoogleAccountProfile = GoogleAccountProfile(
         isSignedIn: false,
@@ -1294,7 +1294,8 @@ public final class LvzhShopViewModel: ObservableObject {
     }
 
     private func buildFiftyPlusCatalog() -> [CatalogLotItem] {
-        let catSpecs: [(BuyCategory, VisualArtworkKind, [(String, String, Int, String, String)])] = [
+        // Fixed tuple signature: (brand, title, spec, marketPrice, colorHex, secondaryHex)
+        let catSpecs: [(BuyCategory, VisualArtworkKind, [(String, String, String, Int, String, String)])] = [
             (.phones, .phonePro, [
                 ("Apple", "iPhone 16 Pro Max", "256 ГБ • Титан", 54000, "gold", "graphite"),
                 ("Apple", "iPhone 15 Pro", "128 ГБ • Blue Titanium", 38500, "indigo", "cyan"),
@@ -1402,7 +1403,7 @@ public final class LvzhShopViewModel: ObservableObject {
                 let packNum = (idx / baseList.count) + 1
                 let suffix = packNum == 1 ? "" : " #\(packNum)"
                 let priceDelta = ((idx % 5) - 2) * 700
-                let finalPrice = max(3500, template.2 + priceDelta)
+                let finalPrice = max(3500, template.3 + priceDelta)
                 let ed = editions[idx % editions.count]
                 let code = "LVZH-\(cat.rawValue.prefix(2).uppercased())-\(100 + idx)"
                 let title = "\(template.1)\(suffix)"
@@ -1410,7 +1411,7 @@ public final class LvzhShopViewModel: ObservableObject {
                     category: cat,
                     brand: template.0,
                     title: title,
-                    spec: "\(template.3) • \(ed)",
+                    spec: "\(template.2) • \(ed)",
                     marketPrice: finalPrice,
                     colorHex: template.4,
                     secondaryHex: template.5,
@@ -1611,7 +1612,6 @@ public final class LvzhShopViewModel: ObservableObject {
         CartoonSoundEngine.shared.playSfx(.click)
     }
 
-    // 40% win / 60% loss
     public func playQuickFlipMiniGame(guessHigher: Bool) {
         _ = guessHigher
         let cost = 1500
@@ -1649,7 +1649,6 @@ public final class LvzhShopViewModel: ObservableObject {
         CartoonSoundEngine.shared.playSfx(.win)
     }
 
-    // 40% win / 60% loss on spin wheel
     @discardableResult
     public func spinLuckyWheel(extraBonus: Int = 0, labelPrefix: String = "Колесо удачи") -> (won: Bool, title: String, desc: String) {
         let cost = 2000
