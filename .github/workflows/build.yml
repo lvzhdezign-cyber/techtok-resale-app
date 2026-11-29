@@ -1,0 +1,80 @@
+name: Build TechTokResale IPA
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Create iOS App Wrapper and Build IPA
+        run: |
+          mkdir -p AppWrapper/Sources AppWrapper/Resources
+          cat << 'EOF' > AppWrapper/project.yml
+          name: TechTokResale
+          options:
+            bundleIdPrefix: com.techtok
+            deploymentTarget:
+              iOS: "16.0"
+          packages:
+            LocalPkg:
+              path: ..
+          targets:
+            TechTokResale:
+              type: application
+              platform: iOS
+              sources:
+                - path: Sources
+              dependencies:
+                - package: LocalPkg
+                  product: TechTokResaleKit
+              settings:
+                base:
+                  PRODUCT_BUNDLE_IDENTIFIER: com.techtok.resale
+                  INFOPLIST_KEY_CFBundleDisplayName: TechTokResale
+                  GENERATE_INFOPLIST_FILE: YES
+                  SWIFT_VERSION: "5.9"
+                  TARGETED_DEVICE_FAMILY: "1,2"
+          EOF
+
+          cat << 'EOF' > AppWrapper/Sources/AppEntry.swift
+          import SwiftUI
+          import TechTokResaleKit
+
+          @main
+          struct TechTokResaleApp: App {
+              var body: some Scene {
+                  WindowGroup {
+                      ContentView()
+                  }
+              }
+          }
+          EOF
+
+          brew install xcodegen
+          cd AppWrapper
+          xcodegen generate
+
+          xcodebuild \
+            -project TechTokResale.xcodeproj \
+            -scheme TechTokResale \
+            -configuration Debug \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO
+
+          mkdir -p Payload
+          cp -r build/Build/Products/Debug-iphoneos/TechTokResale.app Payload/
+          zip -r ../TechTokResale.ipa Payload
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TechTokResale-IPA
+          path: TechTokResale.ipa
