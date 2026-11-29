@@ -894,18 +894,7 @@ struct StudioProductArtworkView: View {
                 )
                 .frame(width: width, height: height)
 
-            Group {
-                switch item.artwork {
-                case .phonePro: phoneArtwork(scale: scale)
-                case .laptopPro: laptopArtwork(scale: scale)
-                case .consolePad: consoleArtwork(scale: scale)
-                case .sportCar: carArtwork(scale: scale)
-                case .vacuumJet: vacuumArtwork(scale: scale)
-                case .tabletPro: tabletArtwork(scale: scale)
-                case .audioGear: audioArtwork(scale: scale)
-                case .watchDrone: watchDroneArtwork(scale: scale)
-                }
-            }
+            artworkBody(scale: scale)
 
             if hasGlareWrap || editionBadge == .megaGlare || zoomed {
                 GlareHighlightOverlay(cornerRadius: palette.designMode == .cleanGlass ? 15 : 18, tint: palette.mint)
@@ -940,6 +929,20 @@ struct StudioProductArtworkView: View {
             .frame(width: width, height: height)
         }
         .transaction { $0.animation = nil }
+    }
+
+    @ViewBuilder
+    private func artworkBody(scale: CGFloat) -> some View {
+        switch item.artwork {
+        case .phonePro: phoneArtwork(scale: scale)
+        case .laptopPro: laptopArtwork(scale: scale)
+        case .consolePad: consoleArtwork(scale: scale)
+        case .sportCar: carArtwork(scale: scale)
+        case .vacuumJet: vacuumArtwork(scale: scale)
+        case .tabletPro: tabletArtwork(scale: scale)
+        case .audioGear: audioArtwork(scale: scale)
+        case .watchDrone: watchDroneArtwork(scale: scale)
+        }
     }
 
     @ViewBuilder
@@ -1100,11 +1103,11 @@ struct StudioProductArtworkView: View {
     }
 }
 
-// MARK: - 6. ViewModel (40% Win / 60% Loss Roulette, Bug-Free, 52+ Items Per Tab)
+// MARK: - 6. ViewModel (40% Win / 60% Loss Roulette, 52+ Items Per Tab)
 
 @MainActor
 public final class LvzhShopViewModel: ObservableObject {
-    private let saveKey = "lvzh_shop_clean_v21"
+    private let saveKey = "lvzh_shop_clean_v22"
 
     @Published public var googleAccount: GoogleAccountProfile = GoogleAccountProfile(
         isSignedIn: false,
@@ -1115,20 +1118,15 @@ public final class LvzhShopViewModel: ObservableObject {
         badgeColorHex: "blue",
         cloudSyncEnabled: true,
         isRealUserGoogle: false
-    ) { didSet { saveState() } }
+    )
 
-    @Published public var themeMode: AppThemeMode = .dark { didSet { saveState() } }
-    @Published public var accentPreset: CartoonAccentPreset = .mintPop { didSet { saveState() } }
-    @Published public var designMode: DesignStyleMode = .cartoonPop { didSet { saveState() } }
-    @Published public var musicTrack: MusicTrack = .cheerfulPop {
-        didSet {
-            CartoonSoundEngine.shared.switchTrack(musicTrack)
-            saveState()
-        }
-    }
-    @Published public var selectedDistrict: WorldDistrict = .techHub { didSet { saveState() } }
+    @Published public var themeMode: AppThemeMode = .dark
+    @Published public var accentPreset: CartoonAccentPreset = .mintPop
+    @Published public var designMode: DesignStyleMode = .cartoonPop
+    @Published public var musicTrack: MusicTrack = .cheerfulPop
+    @Published public var selectedDistrict: WorldDistrict = .techHub
     @Published public var selectedCategory: BuyCategory = .phones
-    @Published public var marketEvent: MarketEvent = .phoneRush { didSet { saveState() } }
+    @Published public var marketEvent: MarketEvent = .phoneRush
 
     @Published public var sortMode: FeedSortMode = .smart
     @Published public var onlyProfitable: Bool = false
@@ -1138,64 +1136,53 @@ public final class LvzhShopViewModel: ObservableObject {
     @Published public var minPriceFilterText: String = ""
     @Published public var maxPriceFilterText: String = ""
 
-    @Published public var aggressiveBargain: Bool = false { didSet { saveState() } }
-    @Published public var hapticsEnabled: Bool = true { didSet { saveState() } }
-    @Published public var phoneAnimationsEnabled: Bool = false { didSet { saveState() } }
-    @Published public var soundEffectsEnabled: Bool = true {
-        didSet {
-            CartoonSoundEngine.shared.soundEffectsEnabled = soundEffectsEnabled
-            saveState()
-        }
-    }
-    @Published public var musicEnabled: Bool = true {
-        didSet {
-            CartoonSoundEngine.shared.musicEnabled = musicEnabled
-            CartoonSoundEngine.shared.syncMusicState()
-            saveState()
-        }
-    }
+    @Published public var aggressiveBargain: Bool = false
+    @Published public var hapticsEnabled: Bool = true
+    @Published public var phoneAnimationsEnabled: Bool = false
+    @Published public var soundEffectsEnabled: Bool = true
+    @Published public var musicEnabled: Bool = true
 
-    @Published public var selectedCity: String = "Киев" { didSet { saveState() } }
-    @Published public var selectedStreet: String = "ул. Саксаганского, 42" { didSet { saveState() } }
-    @Published public var selectedBranch: String = "Отделение №14 • lvzh_shop (350 грн)" { didSet { saveState() } }
+    @Published public var selectedCity: String = "Киев"
+    @Published public var selectedStreet: String = "ул. Саксаганского, 42"
+    @Published public var selectedBranch: String = "Отделение №14 • lvzh_shop (350 грн)"
 
-    @Published public var balance: Int = 95000 { didSet { saveState() } }
-    @Published public var safeVault: Int = 0 { didSet { saveState() } }
-    @Published public var debtAmount: Int = 0 { didSet { saveState() } }
-    @Published public var totalProfit: Int = 0 { didSet { saveState() } }
-    @Published public var bestDealProfit: Int = 0 { didSet { saveState() } }
-    @Published public var purchasesCount: Int = 0 { didSet { saveState() } }
-    @Published public var spinsCount: Int = 0 { didSet { saveState() } }
-    @Published public var dailyRouletteClaimedDay: Int = 0 { didSet { saveState() } }
-    @Published public var rouletteStreak: Int = 0 { didSet { saveState() } }
-    @Published public var mysteryOpenedCount: Int = 0 { didSet { saveState() } }
-    @Published public var customBadgeCount: Int = 0 { didSet { saveState() } }
-    @Published public var miniGamesPlayed: Int = 0 { didSet { saveState() } }
-    @Published public var funActionsUsed: Int = 0 { didSet { saveState() } }
-    @Published public var workshopLevel: Int = 1 { didSet { saveState() } }
-    @Published public var perkEye: Int = 1 { didSet { saveState() } }
-    @Published public var perkTalk: Int = 1 { didSet { saveState() } }
-    @Published public var perkRadar: Int = 1 { didSet { saveState() } }
-    @Published public var xp: Int = 0 { didSet { saveState() } }
-    @Published public var reputation: Double = 4.9 { didSet { saveState() } }
-    @Published public var worldDay: Int = 1 { didSet { saveState() } }
-    @Published public var onlinePlayersCount: Int = 148 { didSet { saveState() } }
-    @Published public var bonusClaimed: Bool = false { didSet { saveState() } }
-    @Published public var googleBonusClaimed: Bool = false { didSet { saveState() } }
+    @Published public var balance: Int = 95000
+    @Published public var safeVault: Int = 0
+    @Published public var debtAmount: Int = 0
+    @Published public var totalProfit: Int = 0
+    @Published public var bestDealProfit: Int = 0
+    @Published public var purchasesCount: Int = 0
+    @Published public var spinsCount: Int = 0
+    @Published public var dailyRouletteClaimedDay: Int = 0
+    @Published public var rouletteStreak: Int = 0
+    @Published public var mysteryOpenedCount: Int = 0
+    @Published public var customBadgeCount: Int = 0
+    @Published public var miniGamesPlayed: Int = 0
+    @Published public var funActionsUsed: Int = 0
+    @Published public var workshopLevel: Int = 1
+    @Published public var perkEye: Int = 1
+    @Published public var perkTalk: Int = 1
+    @Published public var perkRadar: Int = 1
+    @Published public var xp: Int = 0
+    @Published public var reputation: Double = 4.9
+    @Published public var worldDay: Int = 1
+    @Published public var onlinePlayersCount: Int = 148
+    @Published public var bonusClaimed: Bool = false
+    @Published public var googleBonusClaimed: Bool = false
 
     @Published public var searchText: String = ""
-    @Published public var bannedNicknames: [String] = [] { didSet { saveState() } }
+    @Published public var bannedNicknames: [String] = []
 
-    @Published public var businessBranches: [BusinessBranch] = [] { didSet { saveState() } }
+    @Published public var businessBranches: [BusinessBranch] = []
     @Published public var catalog: [CatalogLotItem] = []
     @Published public var listings: [MarketListing] = []
     @Published public var auctionLots: [AuctionLot] = []
-    @Published public var inventory: [InventoryLot] = [] { didSet { saveState() } }
-    @Published public var chats: [ChatSession] = [] { didSet { saveState() } }
-    @Published public var dealsHistory: [DealRecord] = [] { didSet { saveState() } }
-    @Published public var contracts: [ContractTask] = [] { didSet { saveState() } }
-    @Published public var spinHistory: [SpinHistoryEntry] = [] { didSet { saveState() } }
-    @Published public var aiHistory: [AiChatEntry] = [] { didSet { saveState() } }
+    @Published public var inventory: [InventoryLot] = []
+    @Published public var chats: [ChatSession] = []
+    @Published public var dealsHistory: [DealRecord] = []
+    @Published public var contracts: [ContractTask] = []
+    @Published public var spinHistory: [SpinHistoryEntry] = []
+    @Published public var aiHistory: [AiChatEntry] = []
     @Published public var bannerMessage: String? = nil
 
     public let cities = ["Киев", "Львов", "Одесса", "Днепр", "Харьков"]
@@ -1496,7 +1483,7 @@ public final class LvzhShopViewModel: ObservableObject {
             setupContracts()
             setupDefaultAi()
             refreshWorld(showBanner: false)
-            saveState()
+            persist()
         } else {
             if businessBranches.isEmpty { setupDefaultBusiness() }
             if aiHistory.isEmpty { setupDefaultAi() }
@@ -1506,6 +1493,13 @@ public final class LvzhShopViewModel: ObservableObject {
         CartoonSoundEngine.shared.musicEnabled = musicEnabled
         CartoonSoundEngine.shared.selectedTrack = musicTrack
         CartoonSoundEngine.shared.syncMusicState()
+    }
+
+    public func syncAudioSettings() {
+        CartoonSoundEngine.shared.soundEffectsEnabled = soundEffectsEnabled
+        CartoonSoundEngine.shared.musicEnabled = musicEnabled
+        CartoonSoundEngine.shared.switchTrack(musicTrack)
+        persist()
     }
 
     private func setupDefaultAi() {
@@ -1537,6 +1531,7 @@ public final class LvzhShopViewModel: ObservableObject {
         }
 
         aiHistory.append(AiChatEntry(fromUser: false, text: reply))
+        persist()
         CartoonSoundEngine.shared.playSfx(.ai)
     }
 
@@ -1552,14 +1547,8 @@ public final class LvzhShopViewModel: ObservableObject {
             "🔥 Экспресс-заряд на кассе! +1 200 грн в карман!"
         ]
         bannerMessage = tricks[funActionsUsed % tricks.count]
+        persist()
         CartoonSoundEngine.shared.playSfx(.fun)
-    }
-
-    public func pulseOnlinePlayers() {
-        onlinePlayersCount = max(85, onlinePlayersCount + Int.random(in: -12...20))
-        funActionsUsed += 1
-        bannerMessage = "Онлайн в мире lvzh_shop: \(onlinePlayersCount) игроков"
-        CartoonSoundEngine.shared.playSfx(.click)
     }
 
     public func handleIncomingUrl(_ url: URL) {
@@ -1602,6 +1591,7 @@ public final class LvzhShopViewModel: ObservableObject {
         } else {
             bannerMessage = "Google \(cleanMail) сохранён (@\(finalNick))"
         }
+        persist()
         CartoonSoundEngine.shared.playSfx(.win)
     }
 
@@ -1617,11 +1607,13 @@ public final class LvzhShopViewModel: ObservableObject {
             isRealUserGoogle: false
         )
         bannerMessage = "Аккаунт Google отключён"
+        persist()
         CartoonSoundEngine.shared.playSfx(.click)
     }
 
     // 40% win / 60% loss
     public func playQuickFlipMiniGame(guessHigher: Bool) {
+        _ = guessHigher
         let cost = 1500
         guard balance >= cost else { bannerMessage = "Нужно \(cost) грн на мини-игру"; return }
         balance -= cost
@@ -1632,10 +1624,12 @@ public final class LvzhShopViewModel: ObservableObject {
             let prize = 3200
             balance += prize; totalProfit += (prize - cost); xp += 25
             bannerMessage = "🎯 Повезло (40%): \(roll) — выигрыш +3 200 грн!"
+            persist()
             CartoonSoundEngine.shared.playSfx(.win)
         } else {
             totalProfit -= cost
             bannerMessage = "🎲 Мимо (60%): \(roll) — попробуй ещё!"
+            persist()
             CartoonSoundEngine.shared.playSfx(.lose)
         }
     }
@@ -1651,6 +1645,7 @@ public final class LvzhShopViewModel: ObservableObject {
         inventory.insert(InventoryLot(item: item, buyPrice: cost, spentOnPrep: 0, condition: cond, isNewItem: isNew, hasGlareWrap: Bool.random(), deliveryInfo: currentDeliveryInfo()), at: 0)
         refreshContracts()
         bannerMessage = "📦 Выпал \(item.title)!"
+        persist()
         CartoonSoundEngine.shared.playSfx(.win)
     }
 
@@ -1675,12 +1670,14 @@ public final class LvzhShopViewModel: ObservableObject {
             xp += 35
             spinHistory.insert(SpinHistoryEntry(prizeTitle: "\(labelPrefix): Выигрыш", rewardText: "+\(prize) грн", dayLabel: "День \(worldDay)"), at: 0)
             bannerMessage = "🎉 Выигрыш (40%): +\(prize) грн!"
+            persist()
             CartoonSoundEngine.shared.playSfx(.win)
             return (true, "Выигрыш +\(prize) грн!", "Шанс выигрыша 40% — сегодня повезло!")
         } else {
             totalProfit -= cost
             spinHistory.insert(SpinHistoryEntry(prizeTitle: "\(labelPrefix): Проигрыш", rewardText: "-\(cost) грн", dayLabel: "День \(worldDay)"), at: 0)
             bannerMessage = "😅 Проигрыш (60%): барабан не принёс приз (-2 000 грн)"
+            persist()
             CartoonSoundEngine.shared.playSfx(.lose)
             return (false, "Проигрыш (-2 000 грн)", "Шанс выигрыша 40%, проигрыша 60% — попробуй в другой раз")
         }
@@ -1710,6 +1707,7 @@ public final class LvzhShopViewModel: ObservableObject {
         guard !cleaned.isEmpty, let idx = businessBranches.firstIndex(where: { $0.id == branchId }) else { return }
         businessBranches[idx].name = cleaned
         bannerMessage = "Точка: «\(cleaned)»"
+        persist()
         CartoonSoundEngine.shared.playSfx(.click)
     }
 
@@ -1720,6 +1718,7 @@ public final class LvzhShopViewModel: ObservableObject {
         balance -= openCost; businessBranches[idx].isOpen = true
         businessBranches[idx].pendingCash = businessBranches[idx].dailyIncome; xp += 50
         bannerMessage = "Открыта точка «\(businessBranches[idx].name)»!"
+        persist()
         CartoonSoundEngine.shared.playSfx(.win)
     }
 
@@ -1729,6 +1728,7 @@ public final class LvzhShopViewModel: ObservableObject {
         guard balance >= cost else { bannerMessage = "Нужно \(cost) грн"; return }
         balance -= cost; businessBranches[idx].level += 1; businessBranches[idx].dailyIncome += 1800; xp += 35
         bannerMessage = "Точка ур. \(businessBranches[idx].level)!"
+        persist()
         CartoonSoundEngine.shared.playSfx(.repair)
     }
 
@@ -1738,6 +1738,7 @@ public final class LvzhShopViewModel: ObservableObject {
         guard balance >= cost else { bannerMessage = "Нужно \(cost) грн"; return }
         balance -= cost; businessBranches[idx].staffCount += 1; businessBranches[idx].dailyIncome += 1000; xp += 25
         bannerMessage = "Нанят сотрудник (+1000/день)"
+        persist()
         CartoonSoundEngine.shared.playSfx(.coin)
     }
 
@@ -1747,6 +1748,7 @@ public final class LvzhShopViewModel: ObservableObject {
         guard balance >= cost else { bannerMessage = "Нужно \(cost) грн"; return }
         balance -= cost; businessBranches[idx].adLevel += 1; businessBranches[idx].dailyIncome += 950; xp += 25
         bannerMessage = "Реклама запущена (+950/день)"
+        persist()
         CartoonSoundEngine.shared.playSfx(.coin)
     }
 
@@ -1757,6 +1759,7 @@ public final class LvzhShopViewModel: ObservableObject {
         for i in businessBranches.indices { businessBranches[i].pendingCash = 0 }
         xp += 30
         bannerMessage = "Забрано +\(total) грн!"
+        persist()
         CartoonSoundEngine.shared.playSfx(.win)
     }
 
@@ -1800,6 +1803,7 @@ public final class LvzhShopViewModel: ObservableObject {
         case "talk": perkTalk += 1; bannerMessage = "Торг ур. \(perkTalk)!"
         default: perkRadar += 1; bannerMessage = "Доставка ур. \(perkRadar)!"
         }
+        persist()
         CartoonSoundEngine.shared.playSfx(.coin)
     }
 
@@ -1814,6 +1818,7 @@ public final class LvzhShopViewModel: ObservableObject {
         guard !bonusClaimed else { bannerMessage = "Бонус уже получен"; return }
         bonusClaimed = true; balance += 8000; xp += 35
         bannerMessage = "Бонус от lvzh: +8 000 грн!"
+        persist()
         CartoonSoundEngine.shared.playSfx(.win)
     }
 
@@ -1822,6 +1827,7 @@ public final class LvzhShopViewModel: ObservableObject {
         guard safe > 0 else { return }
         balance -= safe; safeVault += safe
         bannerMessage = "В сейф убрано: \(safe) грн"
+        persist()
         CartoonSoundEngine.shared.playSfx(.coin)
     }
 
@@ -1830,6 +1836,7 @@ public final class LvzhShopViewModel: ObservableObject {
         guard take > 0 else { return }
         safeVault -= take; balance += take
         bannerMessage = "Снято из сейфа: \(take) грн"
+        persist()
         CartoonSoundEngine.shared.playSfx(.coin)
     }
 
@@ -1837,6 +1844,7 @@ public final class LvzhShopViewModel: ObservableObject {
         guard debtAmount == 0 else { bannerMessage = "Сначала верни текущий займ"; return }
         balance += amount; debtAmount = Int(Double(amount) * 1.15)
         bannerMessage = "Взят займ \(amount) грн"
+        persist()
         CartoonSoundEngine.shared.playSfx(.coin)
     }
 
@@ -1844,6 +1852,7 @@ public final class LvzhShopViewModel: ObservableObject {
         guard debtAmount > 0, balance >= debtAmount else { bannerMessage = "Не хватает средств"; return }
         balance -= debtAmount; debtAmount = 0; xp += 25
         bannerMessage = "Займ погашен!"
+        persist()
         CartoonSoundEngine.shared.playSfx(.win)
     }
 
@@ -1853,6 +1862,7 @@ public final class LvzhShopViewModel: ObservableObject {
         balance -= cost; workshopLevel += 1; xp += 50
         refreshContracts()
         bannerMessage = "Мастерская ур. \(workshopLevel)!"
+        persist()
         CartoonSoundEngine.shared.playSfx(.repair)
     }
 
@@ -1907,6 +1917,7 @@ public final class LvzhShopViewModel: ObservableObject {
 
         if showBanner {
             bannerMessage = "День \(worldDay) в lvzh_shop!"
+            persist()
             CartoonSoundEngine.shared.playSfx(.click)
         }
     }
@@ -1919,6 +1930,7 @@ public final class LvzhShopViewModel: ObservableObject {
         inventory.insert(InventoryLot(item: auctionLots[idx].item, buyPrice: amount, spentOnPrep: currentDeliveryFee, condition: auctionLots[idx].condition, isNewItem: false, deliveryInfo: currentDeliveryInfo()), at: 0)
         refreshContracts()
         bannerMessage = "Лот \(auctionLots[idx].item.title) взят!"
+        persist()
         CartoonSoundEngine.shared.playSfx(.coin)
     }
 
@@ -1928,6 +1940,7 @@ public final class LvzhShopViewModel: ObservableObject {
         guard balance >= cost else { bannerMessage = "Нужно \(cost) грн"; return }
         balance -= cost; listings[idx].isChecked = true
         bannerMessage = "Осмотр пройден: \(listings[idx].item.uniqueCode)"
+        persist()
         CartoonSoundEngine.shared.playSfx(.click)
     }
 
@@ -1959,6 +1972,7 @@ public final class LvzhShopViewModel: ObservableObject {
         )
         chats.insert(session, at: 0)
         bannerMessage = "Открыт чат с @\(listing.seller.nickname)"
+        persist()
         CartoonSoundEngine.shared.playSfx(.chat)
     }
 
@@ -1970,6 +1984,7 @@ public final class LvzhShopViewModel: ObservableObject {
         inventory.insert(InventoryLot(item: listing.item, buyPrice: price, spentOnPrep: currentDeliveryFee, condition: listing.condition, isNewItem: listing.isNewItem, editionBadge: listing.editionBadge, deliveryInfo: currentDeliveryInfo()), at: 0)
         refreshContracts()
         bannerMessage = "Куплено \(listing.item.title)!"
+        persist()
         CartoonSoundEngine.shared.playSfx(.coin)
     }
 
@@ -1982,6 +1997,7 @@ public final class LvzhShopViewModel: ObservableObject {
         if badge == .megaGlare { inventory[idx].hasGlareWrap = true }
         refreshContracts()
         bannerMessage = "Бейдж «\(badge.rawValue)» применён!"
+        persist()
         CartoonSoundEngine.shared.playSfx(.click)
     }
 
@@ -1990,6 +2006,7 @@ public final class LvzhShopViewModel: ObservableObject {
         if inventory[idx].hasGlareWrap {
             inventory[idx].hasGlareWrap = false
             bannerMessage = "Бликовая плёнка снята"
+            persist()
             CartoonSoundEngine.shared.playSfx(.click)
             return
         }
@@ -1997,6 +2014,7 @@ public final class LvzhShopViewModel: ObservableObject {
         guard balance >= cost else { bannerMessage = "Нужно \(cost) грн на блик"; return }
         balance -= cost; inventory[idx].spentOnPrep += cost; inventory[idx].hasGlareWrap = true; xp += 15
         bannerMessage = "Блик нанесён (+5% к цене)!"
+        persist()
         CartoonSoundEngine.shared.playSfx(.coin)
     }
 
@@ -2007,6 +2025,7 @@ public final class LvzhShopViewModel: ObservableObject {
         guard balance >= cost else { bannerMessage = "Нужно \(cost) грн"; return }
         balance -= cost; inventory[idx].spentOnPrep += cost; inventory[idx].condition = .refurbished; xp += 35
         bannerMessage = "Отремонтировано за \(cost) грн!"
+        persist()
         CartoonSoundEngine.shared.playSfx(.repair)
     }
 
@@ -2016,6 +2035,7 @@ public final class LvzhShopViewModel: ObservableObject {
         guard balance >= cost else { bannerMessage = "Нужно \(cost) грн"; return }
         balance -= cost; inventory[idx].spentOnPrep += cost; inventory[idx].hasBatterySwap = true; xp += 20
         bannerMessage = "Батарея заменена (+8%)"
+        persist()
         CartoonSoundEngine.shared.playSfx(.repair)
     }
 
@@ -2025,6 +2045,7 @@ public final class LvzhShopViewModel: ObservableObject {
         guard balance >= cost else { bannerMessage = "Нужно \(cost) грн"; return }
         balance -= cost; inventory[idx].spentOnPrep += cost; inventory[idx].isPolished = true; xp += 15
         bannerMessage = "Чистка выполнена (+6%)"
+        persist()
         CartoonSoundEngine.shared.playSfx(.repair)
     }
 
@@ -2034,6 +2055,7 @@ public final class LvzhShopViewModel: ObservableObject {
         guard balance >= cost else { bannerMessage = "Нужно \(cost) грн"; return }
         balance -= cost; inventory[idx].spentOnPrep += cost; inventory[idx].hasGlassOrProtect = true; xp += 10
         bannerMessage = "Защита добавлена (+4%)"
+        persist()
         CartoonSoundEngine.shared.playSfx(.repair)
     }
 
@@ -2043,6 +2065,7 @@ public final class LvzhShopViewModel: ObservableObject {
         guard balance >= cost else { bannerMessage = "Нужно \(cost) грн"; return }
         balance -= cost; inventory[idx].spentOnPrep += cost; inventory[idx].hasExtraKit = true; xp += 15
         bannerMessage = "Комплект собран (+5%)"
+        persist()
         CartoonSoundEngine.shared.playSfx(.repair)
     }
 
@@ -2052,6 +2075,7 @@ public final class LvzhShopViewModel: ObservableObject {
         guard balance >= cost else { bannerMessage = "Нужно \(cost) грн"; return }
         balance -= cost; inventory[idx].spentOnPrep += cost; inventory[idx].isBoosted = true; xp += 15
         bannerMessage = "Лот в ТОПе (+4%)"
+        persist()
         CartoonSoundEngine.shared.playSfx(.click)
     }
 
@@ -2061,6 +2085,7 @@ public final class LvzhShopViewModel: ObservableObject {
         guard balance >= cost else { bannerMessage = "Нужно \(cost) грн"; return }
         balance -= cost; inventory[idx].spentOnPrep += cost; inventory[idx].isInsured = true; xp += 10
         bannerMessage = "Страховка подключена (+3%)"
+        persist()
         CartoonSoundEngine.shared.playSfx(.click)
     }
 
@@ -2076,6 +2101,7 @@ public final class LvzhShopViewModel: ObservableObject {
         inventory.remove(at: idx)
         refreshContracts()
         bannerMessage = "Продано за \(quickPrice) грн!"
+        persist()
         CartoonSoundEngine.shared.playSfx(.coin)
     }
 
@@ -2096,6 +2122,7 @@ public final class LvzhShopViewModel: ObservableObject {
         )
         chats.insert(session, at: 0)
         bannerMessage = "Выставлено за \(price) грн! Написал @\(buyer.name)"
+        persist()
         CartoonSoundEngine.shared.playSfx(.chat)
     }
 
@@ -2107,6 +2134,7 @@ public final class LvzhShopViewModel: ObservableObject {
         balance += 2000; xp += 50
         refreshContracts()
         bannerMessage = "Скамер @\(targetName) забанен! +2 000 грн"
+        persist()
         CartoonSoundEngine.shared.playSfx(.win)
     }
 
@@ -2141,6 +2169,7 @@ public final class LvzhShopViewModel: ObservableObject {
 
             chats[idx].messages.append(ChatMessage(isFromUser: false, text: replyText, time: nowString()))
         }
+        persist()
         CartoonSoundEngine.shared.playSfx(.chat)
     }
 
@@ -2150,6 +2179,7 @@ public final class LvzhShopViewModel: ObservableObject {
         chats[idx].currentOffer = max(1000, chats[idx].currentOffer + step)
         chats[idx].messages.append(ChatMessage(isFromUser: true, text: "Оффер: \(chats[idx].currentOffer) грн", time: nowString()))
         chats[idx].messages.append(ChatMessage(isFromUser: false, text: "Принял оффер \(chats[idx].currentOffer) грн по \(chats[idx].title), @\(activeDisplayName)!", time: nowString()))
+        persist()
         CartoonSoundEngine.shared.playSfx(.chat)
     }
 
@@ -2168,6 +2198,7 @@ public final class LvzhShopViewModel: ObservableObject {
             chats[idx].isClosed = true
             refreshContracts()
             bannerMessage = "Куплено за \(price) грн!"
+            persist()
             CartoonSoundEngine.shared.playSfx(.coin)
 
         case .sellingToBuyer(let lotId):
@@ -2179,6 +2210,7 @@ public final class LvzhShopViewModel: ObservableObject {
             inventory.removeAll { $0.id == lotId }
             refreshContracts()
             bannerMessage = "Продано за \(price) грн!"
+            persist()
             CartoonSoundEngine.shared.playSfx(.win)
         }
     }
@@ -2186,6 +2218,7 @@ public final class LvzhShopViewModel: ObservableObject {
     public func clearClosedChats() {
         chats.removeAll { $0.isClosed }
         bannerMessage = "Закрытые чаты очищены"
+        persist()
         CartoonSoundEngine.shared.playSfx(.click)
     }
 
@@ -2193,7 +2226,7 @@ public final class LvzhShopViewModel: ObservableObject {
         DeliveryInfo(city: selectedCity, streetAddress: selectedStreet, branchName: selectedBranch, deliveryFee: currentDeliveryFee, statusText: "В пути • \(selectedCity)")
     }
 
-    private func saveState() {
+    public func persist() {
         let snap = SaveSnapshot(
             googleAccount: googleAccount, themeMode: themeMode, accentPreset: accentPreset, designMode: designMode,
             musicTrack: musicTrack, selectedDistrict: selectedDistrict, selectedCategory: selectedCategory, marketEvent: marketEvent,
@@ -2242,7 +2275,7 @@ public final class LvzhShopViewModel: ObservableObject {
         workshopLevel = 1; perkEye = 1; perkTalk = 1; perkRadar = 1
         xp = 0; reputation = 4.9; worldDay = 1; bonusClaimed = false
         bannedNicknames.removeAll(); inventory.removeAll(); chats.removeAll(); dealsHistory.removeAll(); spinHistory.removeAll()
-        setupDefaultBusiness(); setupContracts(); setupDefaultAi(); refreshWorld(showBanner: false); saveState()
+        setupDefaultBusiness(); setupContracts(); setupDefaultAi(); refreshWorld(showBanner: false); persist()
         bannerMessage = "Прогресс сброшен!"
         CartoonSoundEngine.shared.playSfx(.click)
     }
@@ -2819,7 +2852,7 @@ struct MarketTabView: View {
                 }
                 .background(palette.bg)
             }
-            .toolbar(.hidden, for: .navigationBar)
+            .navigationBarHidden(true)
             .sheet(item: $selectedListing) { listing in
                 ListingDetailSheet(vm: vm, listing: listing, palette: palette)
             }
@@ -3510,6 +3543,7 @@ struct DailyRouletteTabView: View {
                         Picker("Мелодия", selection: $vm.musicTrack) {
                             ForEach(MusicTrack.allCases, id: \.self) { t in Text(t.rawValue).tag(t) }
                         }.pickerStyle(.segmented)
+                        .onChange(of: vm.musicTrack) { _ in vm.syncAudioSettings() }
                     }
                     .padding(14).background(palette.card).cornerRadius(16)
 
@@ -3586,18 +3620,20 @@ struct SettingsTabView: View {
                         Picker("Режим дизайна", selection: $vm.designMode) {
                             ForEach(DesignStyleMode.allCases, id: \.self) { d in Text(d.rawValue).tag(d) }
                         }.pickerStyle(.segmented)
+                        .onChange(of: vm.designMode) { _ in vm.persist() }
 
                         CartoonTermLabel(term: "Тема экрана", meaning: vm.themeMode.hint, palette: palette)
                         Picker("Тема", selection: $vm.themeMode) {
                             ForEach(AppThemeMode.allCases, id: \.self) { m in Text(m.rawValue).tag(m) }
                         }.pickerStyle(.segmented)
+                        .onChange(of: vm.themeMode) { _ in vm.persist() }
 
                         CartoonTermLabel(term: "Цвет акцента (7 вариантов)", meaning: vm.accentPreset.hint, palette: palette)
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(spacing: 6) {
                                 ForEach(CartoonAccentPreset.allCases, id: \.self) { p in
                                     let active = (vm.accentPreset == p)
-                                    Button(p.rawValue) { vm.accentPreset = p; CartoonSoundEngine.shared.playSfx(.click) }
+                                    Button(p.rawValue) { vm.accentPreset = p; vm.persist(); CartoonSoundEngine.shared.playSfx(.click) }
                                         .font(.system(.caption2, design: .rounded).weight(.black)).fixedSize()
                                         .padding(.horizontal, 9).padding(.vertical, 7)
                                         .background(active ? palette.accent : palette.bg)
@@ -3611,21 +3647,27 @@ struct SettingsTabView: View {
                         Picker("Мелодия", selection: $vm.musicTrack) {
                             ForEach(MusicTrack.allCases, id: \.self) { t in Text(t.rawValue).tag(t) }
                         }.pickerStyle(.segmented)
+                        .onChange(of: vm.musicTrack) { _ in vm.syncAudioSettings() }
 
                         Toggle("Музыка в фоне", isOn: $vm.musicEnabled)
                             .font(.system(.caption, design: .rounded).weight(.bold)).foregroundColor(palette.textPrimary)
+                            .onChange(of: vm.musicEnabled) { _ in vm.syncAudioSettings() }
 
                         Toggle("Звуковые эффекты", isOn: $vm.soundEffectsEnabled)
                             .font(.system(.caption, design: .rounded).weight(.bold)).foregroundColor(palette.textPrimary)
+                            .onChange(of: vm.soundEffectsEnabled) { _ in vm.syncAudioSettings() }
 
                         Toggle("Яркие экраны", isOn: $vm.phoneAnimationsEnabled)
                             .font(.system(.caption, design: .rounded).weight(.bold)).foregroundColor(palette.textPrimary)
+                            .onChange(of: vm.phoneAnimationsEnabled) { _ in vm.persist() }
 
                         Toggle("Агрессивный торг", isOn: $vm.aggressiveBargain)
                             .font(.system(.caption, design: .rounded).weight(.bold)).foregroundColor(palette.textPrimary)
+                            .onChange(of: vm.aggressiveBargain) { _ in vm.persist() }
 
                         Toggle("Виброотклик", isOn: $vm.hapticsEnabled)
                             .font(.system(.caption, design: .rounded).weight(.bold)).foregroundColor(palette.textPrimary)
+                            .onChange(of: vm.hapticsEnabled) { _ in vm.persist() }
 
                         if !vm.bonusClaimed {
                             Button { vm.claimLvzhDrop() } label: {
