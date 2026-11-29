@@ -280,7 +280,7 @@ public struct ChatSession: Identifiable, Sendable {
     public var askingPrice: Int
     public var currentOffer: Int
     public var priceLimit: Int
-    public var patience: Int = 3
+    public var patience: Int = 4
     public var mood: String = "Спокоен"
     public var messages: [ChatMessage]
     public var isClosed: Bool = false
@@ -443,7 +443,6 @@ public final class LvzhShopViewModel: ObservableObject {
     @Published public var bonusClaimed: Bool = false
 
     @Published public var searchText: String = ""
-    @Published public var selectedConditionFilter: String = "Все"
 
     @Published public var listings: [MarketListing] = []
     @Published public var auctionLots: [AuctionLot] = []
@@ -499,27 +498,24 @@ public final class LvzhShopViewModel: ObservableObject {
     }
 
     public func estimatedNetProfit(for listing: MarketListing) -> Int {
-        let topPrice = Int(Double(adjustedMarketPrice(for: listing.item)) * LotCondition.restored.priceMultiplier)
+        let topPrice = Int(Double(adjustedMarketPrice(for: listing.item)) * LotCondition.refurbished.priceMultiplier)
         return topPrice - listing.askPrice - effectiveRepairCost(for: listing.condition)
     }
 
     public let catalog: [CatalogLotItem] = [
-        // Техника
         CatalogLotItem(category: .tech, brand: "Apple", title: "iPhone 11", spec: "128 ГБ", marketPrice: 12500, demandLabel: "Хит lvzh_shop", accentColor: .purple, symbolName: "iphone", isPhoneShape: true, minLevel: 1),
         CatalogLotItem(category: .tech, brand: "Apple", title: "iPhone 12", spec: "128 ГБ", marketPrice: 16500, demandLabel: "Топ спрос", accentColor: .blue, symbolName: "iphone", isPhoneShape: true, minLevel: 1),
-        CatalogLotItem(category: .tech, brand: "Samsung", title: "Galaxy A54", spec: "128 ГБ", marketPrice: 10500, demandLabel: "Бодрый", accentColor: .teal, symbolName: "smartphone", isPhoneShape: true, minLevel: 1),
+        CatalogLotItem(category: .tech, brand: "Samsung", title: "Galaxy A54", spec: "128 ГБ", marketPrice: 10500, demandLabel: "Бодрый", accentColor: .teal, symbolName: "apps.iphone", isPhoneShape: true, minLevel: 1),
         CatalogLotItem(category: .tech, brand: "Apple", title: "iPhone 14", spec: "128 ГБ", marketPrice: 24000, demandLabel: "Хит продаж", accentColor: .pink, symbolName: "iphone", isPhoneShape: true, minLevel: 1),
-        CatalogLotItem(category: .tech, brand: "Apple", title: "MacBook Air M2", spec: "16/256 ГБ", marketPrice: 38000, demandLabel: "Флагман", accentColor: .indigo, symbolName: "laptopcomputer", isPhoneShape: false, minLevel: 2),
+        CatalogLotItem(category: .tech, brand: "Apple", title: "MacBook Air M2", spec: "16/256 ГБ", marketPrice: 38000, demandLabel: "Флагман", accentColor: .indigo, symbolName: "laptopcomputer", isPhoneShape: false, minLevel: 1),
         CatalogLotItem(category: .tech, brand: "Sony", title: "PlayStation 5 Slim", spec: "1 ТБ", marketPrice: 21000, demandLabel: "Консоль", accentColor: .purple, symbolName: "gamecontroller.fill", isPhoneShape: false, minLevel: 1),
 
-        // Машины
         CatalogLotItem(category: .cars, brand: "BMW", title: "BMW E46 320i", spec: "2.2 • Механика", marketPrice: 185000, demandLabel: "Драйв", accentColor: .blue, symbolName: "car.fill", isPhoneShape: false, minLevel: 1),
         CatalogLotItem(category: .cars, brand: "Volkswagen", title: "Golf Mk5 GTI", spec: "2.0 Turbo", marketPrice: 210000, demandLabel: "Хот-хэтч", accentColor: .red, symbolName: "car.side.fill", isPhoneShape: false, minLevel: 1),
         CatalogLotItem(category: .cars, brand: "Toyota", title: "Prius Hybrid", spec: "1.8 Автомат", marketPrice: 195000, demandLabel: "Надёжный", accentColor: .teal, symbolName: "car.2.fill", isPhoneShape: false, minLevel: 1),
         CatalogLotItem(category: .cars, brand: "Audi", title: "A4 B7 Avant", spec: "2.0 TDI", marketPrice: 165000, demandLabel: "Универсал", accentColor: .indigo, symbolName: "car.fill", isPhoneShape: false, minLevel: 1),
         CatalogLotItem(category: .cars, brand: "Skoda", title: "Octavia A5", spec: "1.6 MPI", marketPrice: 150000, demandLabel: "Классика", accentColor: .green, symbolName: "car.side.fill", isPhoneShape: false, minLevel: 1),
 
-        // Пылесосы
         CatalogLotItem(category: .vacuums, brand: "Dyson", title: "Dyson V11 Detect", spec: "Беспроводной", marketPrice: 18500, demandLabel: "Топ чистка", accentColor: .purple, symbolName: "wind", isPhoneShape: false, minLevel: 1),
         CatalogLotItem(category: .vacuums, brand: "Xiaomi", title: "Robot Vacuum X20", spec: "Робот + станция", marketPrice: 16000, demandLabel: "Умный дом", accentColor: .cyan, symbolName: "circle.grid.cross.fill", isPhoneShape: false, minLevel: 1),
         CatalogLotItem(category: .vacuums, brand: "Karcher", title: "WD 3 Wet & Dry", spec: "Сухой / Влажный", marketPrice: 6200, demandLabel: "Мощный", accentColor: .orange, symbolName: "sparkles", isPhoneShape: false, minLevel: 1),
@@ -537,14 +533,9 @@ public final class LvzhShopViewModel: ObservableObject {
 
     private let buyerNames = ["pupsik_buyer", "kira_lvzh", "roman_torg", "vika_plus", "serg_pro", "nazar_shop"]
 
-    public var conditionFilterOptions: [String] {
-        ["Все"] + LotCondition.allCases.map { $0.rawValue }
-    }
-
     public var filteredListings: [MarketListing] {
         let base = listings.filter { item in
             guard !item.isSold && item.item.category == selectedCategory else { return false }
-            let matchesCond = (selectedConditionFilter == "Все") || (item.condition.rawValue == selectedConditionFilter)
             let matchesProfit = !onlyProfitable || (estimatedNetProfit(for: item) > 0)
             let matchesHot = !onlyHotDeals || item.isHotDeal
             let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
@@ -552,7 +543,7 @@ public final class LvzhShopViewModel: ObservableObject {
                 || item.item.title.lowercased().contains(q)
                 || item.item.brand.lowercased().contains(q)
                 || item.seller.nickname.lowercased().contains(q)
-            return matchesCond && matchesProfit && matchesHot && matchesQuery
+            return matchesProfit && matchesHot && matchesQuery
         }
 
         switch sortMode {
@@ -1042,7 +1033,7 @@ public final class LvzhShopViewModel: ObservableObject {
             return "Ладно, поторгуемся! Сделаю \(session.currentOffer) грн за \(session.title). Идёт?"
         }
         if lower.contains("почему") || lower.contains("состоян") || lower.contains("как он") {
-            return "Аппарат \(session.title) в разделе «\(session.category.rawValue)». Сейчас держу \(session.currentOffer) грн — предлагай свой вариант!"
+            return "Лот \(session.title) в разделе «\(session.category.rawValue)». Сейчас держу \(session.currentOffer) грн — предлагай свой вариант!"
         }
         if lower.contains("ок") || lower.contains("соглас") || lower.contains("беру") || lower.contains("забирай") {
             return "Отлично, фиксируем \(session.currentOffer) грн! Жми кнопку сделки вверху чата."
@@ -1266,7 +1257,6 @@ struct MarketTabView: View {
                 .padding(.vertical, 12)
                 .background(LinearGradient(colors: [palette.headerTop, palette.headerBottom], startPoint: .topLeading, endPoint: .bottomTrailing))
 
-                // Категории: Техника / Машины / Пылесосы
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
                         ForEach(ItemCategory.allCases, id: \.self) { cat in
@@ -1304,7 +1294,6 @@ struct MarketTabView: View {
                 }
                 .background(palette.bg)
 
-                // Фильтры и сортировка
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 6) {
                         Button {
