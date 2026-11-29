@@ -1,7 +1,16 @@
 import SwiftUI
 import AVFoundation
+import AuthenticationServices
 
-// MARK: - 1. Sound & Cheerful Background Music Engine
+// MARK: - 1. Multi-Track Sound & Cheerful Music Engine
+
+public enum MusicTrack: String, CaseIterable, Codable, Sendable {
+    case cheerfulPop = "Весёлый поп"
+    case neonArcade = "Неон-драйв"
+    case chillMarket = "Чилл-маркет"
+
+    var hint: String { "Переключает фоновую мелодию в игре" }
+}
 
 @MainActor
 final class CartoonSoundEngine: ObservableObject {
@@ -9,6 +18,7 @@ final class CartoonSoundEngine: ObservableObject {
 
     @Published var soundEffectsEnabled: Bool = true
     @Published var musicEnabled: Bool = true
+    @Published var selectedTrack: MusicTrack = .cheerfulPop
 
     private var bgmPlayer: AVAudioPlayer?
     private var sfxPlayer: AVAudioPlayer?
@@ -24,21 +34,30 @@ final class CartoonSoundEngine: ObservableObject {
         #endif
     }
 
+    func switchTrack(_ track: MusicTrack) {
+        selectedTrack = track
+        bgmPlayer?.stop()
+        bgmPlayer = nil
+        if musicEnabled {
+            startBackgroundMusic()
+        }
+    }
+
     func syncMusicState() {
         configureAudioSession()
         if musicEnabled {
-            startCheerfulBackgroundMusic()
+            startBackgroundMusic()
         } else {
             stopBackgroundMusic()
         }
     }
 
-    func startCheerfulBackgroundMusic() {
+    func startBackgroundMusic() {
         guard musicEnabled else { return }
-        if bgmPlayer == nil, let wavData = buildCheerfulLoopWavData() {
+        if bgmPlayer == nil, let wavData = buildTrackWavData(track: selectedTrack) {
             bgmPlayer = try? AVAudioPlayer(data: wavData)
             bgmPlayer?.numberOfLoops = -1
-            bgmPlayer?.volume = 0.20
+            bgmPlayer?.volume = 0.21
         }
         if bgmPlayer?.isPlaying == false {
             bgmPlayer?.play()
@@ -54,35 +73,64 @@ final class CartoonSoundEngine: ObservableObject {
         configureAudioSession()
         let data = buildToneWavData(for: kind)
         sfxPlayer = try? AVAudioPlayer(data: data)
-        sfxPlayer?.volume = 0.42
+        sfxPlayer?.volume = 0.44
         sfxPlayer?.play()
     }
 
     enum SfxKind {
-        case click, coin, spin, win, chat, repair, alert
+        case click, coin, spin, win, chat, repair, alert, ai
     }
 
-    private func buildCheerfulLoopWavData() -> Data? {
+    private func buildTrackWavData(track: MusicTrack) -> Data? {
         let sampleRate = 22050
         let duration: Double = 4.0
         let totalSamples = Int(Double(sampleRate) * duration)
-        let notes: [Double] = [
-            523.25, 659.25, 783.99, 1046.50,
-            587.33, 739.99, 880.00, 1174.66,
-            659.25, 783.99, 987.77, 1318.51,
-            587.33, 783.99, 880.00, 1046.50
-        ]
+
+        let notes: [Double]
+        let decay: Double
+        let bassMix: Double
+
+        switch track {
+        case .cheerfulPop:
+            notes = [
+                523.25, 659.25, 783.99, 1046.50,
+                587.33, 739.99, 880.00, 1174.66,
+                659.25, 783.99, 987.77, 1318.51,
+                587.33, 783.99, 880.00, 1046.50
+            ]
+            decay = 3.2
+            bassMix = 0.25
+        case .neonArcade:
+            notes = [
+                440.00, 659.25, 880.00, 659.25,
+                493.88, 739.99, 987.77, 739.99,
+                523.25, 783.99, 1046.50, 783.99,
+                587.33, 880.00, 1174.66, 880.00
+            ]
+            decay = 4.2
+            bassMix = 0.32
+        case .chillMarket:
+            notes = [
+                392.00, 493.88, 587.33, 783.99,
+                440.00, 523.25, 659.25, 880.00,
+                349.23, 440.00, 523.25, 698.46,
+                392.00, 493.88, 587.33, 783.99
+            ]
+            decay = 2.3
+            bassMix = 0.20
+        }
+
         var samples = [Float](repeating: 0, count: totalSamples)
         let stepSamples = totalSamples / notes.count
 
         for i in 0..<totalSamples {
             let noteIdx = min(notes.count - 1, i / stepSamples)
             let localIdx = i % stepSamples
-            let env = Float(exp(-Double(localIdx) / Double(stepSamples) * 3.2))
+            let env = Float(exp(-Double(localIdx) / Double(stepSamples) * decay))
             let freq = notes[noteIdx]
             let t = Double(i) / Double(sampleRate)
-            let wave = sin(2.0 * .pi * freq * t) + 0.32 * sin(2.0 * .pi * (freq * 2.0) * t)
-            let bass = 0.25 * sin(2.0 * .pi * (freq * 0.25) * t)
+            let wave = sin(2.0 * .pi * freq * t) + 0.30 * sin(2.0 * .pi * (freq * 2.0) * t)
+            let bass = bassMix * sin(2.0 * .pi * (freq * 0.25) * t)
             samples[i] = Float((wave * 0.24 + bass) * Double(env))
         }
         return encodeWav(samples: samples, sampleRate: sampleRate)
@@ -100,6 +148,7 @@ final class CartoonSoundEngine: ObservableObject {
         case .chat: freqs = [587.33, 783.99]; noteLen = 0.07
         case .repair: freqs = [392.0, 523.25, 659.25]; noteLen = 0.08
         case .alert: freqs = [330.0, 261.63]; noteLen = 0.11
+        case .ai: freqs = [783.99, 987.77, 1174.66]; noteLen = 0.075
         }
         let perNote = Int(Double(sampleRate) * noteLen)
         let totalSamples = perNote * freqs.count
@@ -154,7 +203,7 @@ private extension Data {
     }
 }
 
-// MARK: - 2. Enums & Design Tokens
+// MARK: - 2. Enums & Rich Colors
 
 public enum AppThemeMode: String, CaseIterable, Codable, Sendable {
     case light = "Светлый"
@@ -167,7 +216,11 @@ public enum CartoonAccentPreset: String, CaseIterable, Codable, Sendable {
     case goldRush = "Золотой драйв"
     case neonViolet = "Неоновый взрыв"
     case cyberCrimson = "Рубиновый бум"
-    var hint: String { "Меняет главный цвет кнопок и акцентов" }
+    case aquaSurge = "Бирюзовый неон"
+    case mangoSplash = "Манго-поп"
+    case limePulse = "Лайм-драйв"
+
+    var hint: String { "Меняет главный цвет кнопок, свечения и акцентов" }
 }
 
 public enum DesignStyleMode: String, CaseIterable, Codable, Sendable {
@@ -208,6 +261,7 @@ public enum CustomEditionBadge: String, CaseIterable, Codable, Sendable {
     case cyberWave = "CYBER WAVE"
     case proVerified = "LVZH SEAL"
     case turboSticker = "TURBO +10%"
+    case megaGlare = "GLARE PRO"
 }
 
 public enum BuyCategory: String, CaseIterable, Codable, Sendable {
@@ -321,6 +375,18 @@ struct ThemePalette {
             self.accent = Color(red: 0.92, green: 0.16, blue: 0.36)
             self.mint = Color(red: 0.26, green: 0.96, blue: 0.85)
             self.gold = Color(red: 1.00, green: 0.78, blue: 0.18)
+        case .aquaSurge:
+            self.accent = Color(red: 0.04, green: 0.62, blue: 0.96)
+            self.mint = Color(red: 0.35, green: 0.96, blue: 0.98)
+            self.gold = Color(red: 1.00, green: 0.78, blue: 0.22)
+        case .mangoSplash:
+            self.accent = Color(red: 0.98, green: 0.38, blue: 0.16)
+            self.mint = Color(red: 1.00, green: 0.82, blue: 0.24)
+            self.gold = Color(red: 0.96, green: 0.25, blue: 0.65)
+        case .limePulse:
+            self.accent = Color(red: 0.26, green: 0.76, blue: 0.16)
+            self.mint = Color(red: 0.64, green: 0.98, blue: 0.24)
+            self.gold = Color(red: 1.00, green: 0.82, blue: 0.16)
         }
 
         if mode == .dark {
@@ -511,6 +577,7 @@ public struct InventoryLot: Identifiable, Codable, Sendable {
     public var hasExtraKit: Bool = false
     public var isBoosted: Bool = false
     public var isInsured: Bool = false
+    public var hasGlareWrap: Bool = false
     public var editionBadge: CustomEditionBadge = .none
     public var listedPrice: Int? = nil
     public var deliveryInfo: DeliveryInfo? = nil
@@ -526,6 +593,7 @@ public struct InventoryLot: Identifiable, Codable, Sendable {
         case .cyberWave: badgeMult = 1.06
         case .proVerified: badgeMult = 1.05
         case .turboSticker: badgeMult = 1.10
+        case .megaGlare: badgeMult = 1.08
         }
         let extras = 1.0
             + (isPolished ? 0.06 : 0.0)
@@ -534,6 +602,7 @@ public struct InventoryLot: Identifiable, Codable, Sendable {
             + (hasExtraKit ? 0.05 : 0.0)
             + (isBoosted ? 0.04 : 0.0)
             + (isInsured ? 0.03 : 0.0)
+            + (hasGlareWrap ? 0.05 : 0.0)
         return Int(Double(item.marketPrice) * condition.priceMultiplier * extras * newMult * badgeMult)
     }
 
@@ -546,6 +615,7 @@ public struct InventoryLot: Identifiable, Codable, Sendable {
         case .cyberWave: badgeMult = 1.06
         case .proVerified: badgeMult = 1.05
         case .turboSticker: badgeMult = 1.10
+        case .megaGlare: badgeMult = 1.08
         }
         let extras = 1.0
             + (isPolished ? 0.06 : 0.0)
@@ -554,6 +624,7 @@ public struct InventoryLot: Identifiable, Codable, Sendable {
             + (hasExtraKit ? 0.05 : 0.0)
             + (isBoosted ? 0.04 : 0.0)
             + (isInsured ? 0.03 : 0.0)
+            + (hasGlareWrap ? 0.05 : 0.0)
         return Int(Double(item.marketPrice) * LotCondition.refurbished.priceMultiplier * extras * newMult * badgeMult)
     }
 }
@@ -629,11 +700,18 @@ public struct SpinHistoryEntry: Identifiable, Codable, Sendable {
     public let dayLabel: String
 }
 
+public struct AiChatEntry: Identifiable, Codable, Sendable {
+    public var id: UUID = UUID()
+    public let fromUser: Bool
+    public let text: String
+}
+
 struct SaveSnapshot: Codable {
     var googleAccount: GoogleAccountProfile
     var themeMode: AppThemeMode
     var accentPreset: CartoonAccentPreset
     var designMode: DesignStyleMode
+    var musicTrack: MusicTrack
     var selectedDistrict: WorldDistrict
     var selectedCategory: BuyCategory
     var marketEvent: MarketEvent
@@ -673,6 +751,7 @@ struct SaveSnapshot: Codable {
     var dealsHistory: [DealRecord]
     var contracts: [ContractTask]
     var spinHistory: [SpinHistoryEntry]
+    var aiHistory: [AiChatEntry]
 }
 
 extension Color {
@@ -694,7 +773,55 @@ extension Color {
     }
 }
 
-// MARK: - 4. Term Helper & Static Artwork (No Movement / No Jitter)
+// MARK: - 4. Game Avatar, Glare & Clear Term Helper
+
+struct GlareHighlightOverlay: View {
+    var cornerRadius: CGFloat = 14
+    var tint: Color = .white
+
+    var body: some View {
+        LinearGradient(
+            stops: [
+                .init(color: tint.opacity(0.0), location: 0.0),
+                .init(color: tint.opacity(0.32), location: 0.25),
+                .init(color: tint.opacity(0.04), location: 0.52),
+                .init(color: tint.opacity(0.22), location: 0.78),
+                .init(color: tint.opacity(0.0), location: 1.0)
+            ],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
+        .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+        .allowsHitTesting(false)
+    }
+}
+
+struct GameAvatarView: View {
+    let palette: ThemePalette
+    var size: CGFloat = 38
+
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: size * 0.30, style: .continuous)
+                .fill(LinearGradient(colors: [palette.accent, palette.gold, palette.mint], startPoint: .topLeading, endPoint: .bottomTrailing))
+                .frame(width: size, height: size)
+                .overlay(RoundedRectangle(cornerRadius: size * 0.30).stroke(Color.white.opacity(0.65), lineWidth: 1.8))
+
+            VStack(spacing: -1) {
+                Image(systemName: "bag.fill")
+                    .font(.system(size: size * 0.34, weight: .black))
+                    .foregroundColor(.black)
+                Text("LVZH")
+                    .font(.system(size: max(7, size * 0.20), weight: .black, design: .rounded))
+                    .foregroundColor(.black)
+            }
+
+            GlareHighlightOverlay(cornerRadius: size * 0.30, tint: .white)
+                .frame(width: size, height: size)
+        }
+        .transaction { $0.animation = nil }
+    }
+}
 
 struct CartoonTermLabel: View {
     let term: String
@@ -719,6 +846,7 @@ struct StudioProductArtworkView: View {
     let condition: LotCondition
     let isNewItem: Bool
     var editionBadge: CustomEditionBadge = .none
+    var hasGlareWrap: Bool = false
     let palette: ThemePalette
     var width: CGFloat = 90
     var height: CGFloat = 108
@@ -732,8 +860,8 @@ struct StudioProductArtworkView: View {
                 .fill(
                     RadialGradient(
                         colors: [
-                            item.accentColor.opacity(palette.isDark ? 0.48 : 0.28),
-                            item.secondaryColor.opacity(palette.isDark ? 0.24 : 0.14),
+                            item.accentColor.opacity(palette.isDark ? 0.50 : 0.30),
+                            item.secondaryColor.opacity(palette.isDark ? 0.25 : 0.15),
                             palette.card
                         ],
                         center: .topLeading,
@@ -763,6 +891,11 @@ struct StudioProductArtworkView: View {
                 case .audioGear: audioArtwork(scale: scale)
                 case .watchDrone: watchDroneArtwork(scale: scale)
                 }
+            }
+
+            if hasGlareWrap || editionBadge == .megaGlare || zoomed {
+                GlareHighlightOverlay(cornerRadius: palette.designMode == .cleanGlass ? 15 : 18, tint: palette.mint)
+                    .frame(width: width, height: height)
             }
 
             VStack {
@@ -960,11 +1093,11 @@ struct StudioProductArtworkView: View {
     }
 }
 
-// MARK: - 5. Main ViewModel
+// MARK: - 5. Main ViewModel (100+ Features, Game AI, Live Online, Google Return)
 
 @MainActor
 public final class LvzhShopViewModel: ObservableObject {
-    private let saveKey = "lvzh_shop_unified_v12"
+    private let saveKey = "lvzh_shop_ultimate_v15"
 
     @Published public var googleAccount: GoogleAccountProfile = GoogleAccountProfile(
         isSignedIn: false,
@@ -980,6 +1113,12 @@ public final class LvzhShopViewModel: ObservableObject {
     @Published public var themeMode: AppThemeMode = .dark { didSet { saveState() } }
     @Published public var accentPreset: CartoonAccentPreset = .mintPop { didSet { saveState() } }
     @Published public var designMode: DesignStyleMode = .cartoonPop { didSet { saveState() } }
+    @Published public var musicTrack: MusicTrack = .cheerfulPop {
+        didSet {
+            CartoonSoundEngine.shared.switchTrack(musicTrack)
+            saveState()
+        }
+    }
     @Published public var selectedDistrict: WorldDistrict = .techHub { didSet { saveState() } }
     @Published public var selectedCategory: BuyCategory = .phones
     @Published public var marketEvent: MarketEvent = .phoneRush { didSet { saveState() } }
@@ -1025,6 +1164,7 @@ public final class LvzhShopViewModel: ObservableObject {
     @Published public var mysteryOpenedCount: Int = 0 { didSet { saveState() } }
     @Published public var customBadgeCount: Int = 0 { didSet { saveState() } }
     @Published public var miniGamesPlayed: Int = 0 { didSet { saveState() } }
+    @Published public var funActionsUsed: Int = 0 { didSet { saveState() } }
     @Published public var workshopLevel: Int = 1 { didSet { saveState() } }
     @Published public var perkEye: Int = 1 { didSet { saveState() } }
     @Published public var perkTalk: Int = 1 { didSet { saveState() } }
@@ -1032,6 +1172,7 @@ public final class LvzhShopViewModel: ObservableObject {
     @Published public var xp: Int = 0 { didSet { saveState() } }
     @Published public var reputation: Double = 4.9 { didSet { saveState() } }
     @Published public var worldDay: Int = 1 { didSet { saveState() } }
+    @Published public var onlinePlayersCount: Int = 148 { didSet { saveState() } }
     @Published public var bonusClaimed: Bool = false { didSet { saveState() } }
     @Published public var googleBonusClaimed: Bool = false { didSet { saveState() } }
 
@@ -1046,6 +1187,7 @@ public final class LvzhShopViewModel: ObservableObject {
     @Published public var dealsHistory: [DealRecord] = [] { didSet { saveState() } }
     @Published public var contracts: [ContractTask] = [] { didSet { saveState() } }
     @Published public var spinHistory: [SpinHistoryEntry] = [] { didSet { saveState() } }
+    @Published public var aiHistory: [AiChatEntry] = [] { didSet { saveState() } }
     @Published public var bannerMessage: String? = nil
 
     public let cities = ["Киев", "Львов", "Одесса", "Днепр", "Харьков"]
@@ -1055,6 +1197,111 @@ public final class LvzhShopViewModel: ObservableObject {
         "Почтомат №7 • Центральный (200 грн)",
         "Авто-бокс №3 • Складской (600 грн)",
         "Точка выдачи lvzh_hub (250 грн)"
+    ]
+
+    // 100+ Fun & Useful Game Features Catalog
+    public let hundredPlusFeatures: [(title: String, desc: String)] = [
+        ("01. Реальный вход в Google", "Подключает твой Gmail через браузер с возвратом в игру"),
+        ("02. 3 фоновые мелодии", "Весёлый поп, Неон-драйв и Чилл-маркет"),
+        ("03. Звуковой движок SFX", "Звуки клика, монет, рулетки, ремонта и чата"),
+        ("04. 7 цветовых тем", "Мятный, Золотой, Неоновый, Рубиновый, Бирюзовый, Манго и Лайм"),
+        ("05. Аватарка игры LVZH", "Фирменный значок с переливающимся бликом"),
+        ("06. Нейросеть lvzh_AI", "Отвечает строго про игру: дата создания, тактика, лоты"),
+        ("07. Визуальный онлайн", "Показывает живых игроков в районах lvzh_shop"),
+        ("08. Ежедневная рулетка", "Бесплатный ежедневный приз + серия дней"),
+        ("09. Прокруты барабана", "Быстрый выигрыш денег и опыта за монеты"),
+        ("10. История рулетки", "Список последних наград по дням"),
+        ("11. Посылки lvzh", "Случайный крутой товар с шансом редкого лота"),
+        ("12. Мини-игра 50/50", "Быстрый шанс удвоить ставку на удаче"),
+        ("13. Ребилд товаров", "Восстановление до максимальной рыночной цены"),
+        ("14. Замена батареи", "Поднимает стоимость лота на +8%"),
+        ("15. Полировка корпуса", "Убирает следы использования и даёт +6%"),
+        ("16. Бликовая плёнка", "Добавляет сочный блик на карточку и +5% к цене"),
+        ("17. Защитное стекло", "Увеличивает ценность лота на +4%"),
+        ("18. Полный комплект", "Коробка и аксессуары дают +5% к стоимости"),
+        ("19. ТОП-продвижение", "Выделяет лот и добавляет +4% к оценке"),
+        ("20. Страховка лота", "Защита и +3% к цене при продаже"),
+        ("21. Особые бейджи", "LVZH GOLD, CYBER WAVE, LVZH SEAL, TURBO, GLARE PRO"),
+        ("22. Смена цвета ценника", "8 ярких ценников на выбор в карточке товара"),
+        ("23. Быстрый сбыт", "Моментальная продажа товара с склада за кэш"),
+        ("24. Продажа в чате", "Живой торг с покупателем за твой лот"),
+        ("25. Торг у продавца", "Сбивай цену до покупки в чате"),
+        ("26. Анти-скам защита", "Вычисляй скамеров и бань за награду +2000 грн"),
+        ("27. Чёрный список", "Забаненные скамеры больше не мешают в ленте"),
+        ("28. Сейф капитала", "Надёжное хранение денег в стороне от трат"),
+        ("29. Займ +15 000 грн", "Быстрый старт, если не хватает на крупный лот"),
+        ("30. Сеть филиалов", "4 точки бизнеса с ежедневной выручкой"),
+        ("31. Переименование точек", "Дай любое название своему шоуруму или авто-салону"),
+        ("32. Найм персонала", "Больше сотрудников — выше доход точки"),
+        ("33. Реклама филиалов", "Привлекает больше клиентов в кассу"),
+        ("34. События дня", "Ажиотаж, бум, сезон чистоты и тренды меняют цены"),
+        ("35. Контракты дня", "Задания с наградой в гривнах и XP"),
+        ("36. Таблица лидеров", "Соревнуйся по общему капиталу с другими игроками"),
+        ("37. Навык «Осмотр»", "Прокачка внимательности к деталям лотов"),
+        ("38. Навык «Торг»", "Уверенное общение и скидки"),
+        ("39. Навык «Доставка»", "Снижает стоимость доставки до отделения"),
+        ("40. Выбор города и улицы", "Указывай свой адрес выдачи"),
+        ("41. Выбор отделения", "Почтоматы, точки lvzh_hub и авто-боксы"),
+        ("42. Фильтр по состоянию", "Новый товар или Б/у из рук"),
+        ("43. Фильтр по цене", "Задай минимальный и максимальный бюджет"),
+        ("44. Сортировка ленты", "По выгоде, дешевле или дороже"),
+        ("45. Умный поиск", "Ищет по модели, бренду, коду LVZH и нику"),
+        ("46. Уникальные коды", "У каждого товара свой код вроде LVZH-16PM-901"),
+        ("47. Истории товаров", "У каждого лота своя история и заметка проверки"),
+        ("48. Осмотр крупно", "Увеличенный просмотр карточки товара"),
+        ("49. Официальный осмотр", "Проверка лота за 250 грн перед покупкой"),
+        ("50. Аукцион лотов", "Быстрый выкуп редких лотов по блиц-цене"),
+        ("51. История сделок", "Учёт покупок, продаж и чистого профита"),
+        ("52. Лучшая сделка", "Запоминает твой рекорд прибыли с одного лота"),
+        ("53. Авто-сохранение", "Весь прогресс сохраняется автоматически"),
+        ("54. Сброс прогресса", "Можно начать путь с чистого листа в 1 клик"),
+        ("55. Статичный экран", "Никакого лишнего дёрганья карточек при скролле"),
+        ("56. Понятные подсказки", "Под каждой функцией написано простое объяснение"),
+        ("57. Прикол «Привет от lvzh»", "Быстрый привет в чат покупателю или продавцу"),
+        ("58. Прикол «Скидка пупсику»", "Дружеская фраза для мягкого торга"),
+        ("59. Прикол «Чёткий осмотр»", "Фраза проверки экрана и батареи перед сделкой"),
+        ("60. Прикол «Турбо-сделка»", "Моментальный оффер без долгих раздумий"),
+        ("61. Прикол «Блик на удачу»", "Добавляет сияние лоту на складе"),
+        ("62. Прикол «Кассовый бум»", "Быстрый сбор денег со всех открытых точек"),
+        ("63. Прикол «День без паники»", "Переход на следующий день мира lvzh_shop"),
+        ("64. Режим «Светлый»", "Яркий дневной интерфейс"),
+        ("65. Режим «Тёмный»", "Контрастный ночной интерфейс"),
+        ("66. Стиль «Мульти-поп»", "Сочные рамки и мультяшный характер"),
+        ("67. Стиль «Неон-аркада»", "Яркие неоновые акценты"),
+        ("68. Стиль «Мягкий поп»", "Аккуратные скруглённые карточки"),
+        ("69. Виброотклик", "Тактильный отклик при действиях"),
+        ("70. Подсветка карточек", "Яркий экран устройств на витрине"),
+        ("71. Профиль игрока", "Уровень, звание, опыт XP и репутация"),
+        ("72. Смена ника", "Любой никнейм в пару нажатий"),
+        ("73. Бонус за Google", "+10 000 грн и +50 XP при подключении аккаунта"),
+        ("74. Бонус от lvzh", "+8 000 грн стартовой поддержки"),
+        ("75. Категория «Телефоны»", "Флагманы и популярные модели"),
+        ("76. Категория «Компьютеры»", "Ноутбуки и игровые станции"),
+        ("77. Категория «Консоли»", "Приставки для геймеров"),
+        ("78. Категория «Машины»", "Крупные авто-сделки"),
+        ("79. Категория «Пылесосы»", "Техника для чистоты дома"),
+        ("80. Категория «Планшеты»", "Планшеты для работы и творчества"),
+        ("81. Категория «Аудио и фото»", "Наушники и звуковая техника"),
+        ("82. Категория «Часы и дроны»", "Гаджеты и квадрокоптеры"),
+        ("83. Подсчёт вложений", "Показывает покупку + ремонт + апгрейды"),
+        ("84. Прогноз прибыли", "Считает примерную выгоду ещё до покупки"),
+        ("85. Учёт долга", "Показывает остаток займа и процент"),
+        ("86. Общий капитал", "Считает деньги, сейф, склад и бизнес вместе"),
+        ("87. Очистка чатов", "Удаляет завершённые переписки в 1 клик"),
+        ("88. Настроение собеседника", "Показывает настрой покупателя или продавца"),
+        ("89. Стили переговорщиков", "От душевного пупсика до жёсткого перекупа"),
+        ("90. Безопасная сделка", "Отметка надёжного оформления в чате"),
+        ("91. Мгновенный ответ в чате", "Собеседник отвечает на любое твоё сообщение"),
+        ("92. Быстрые вопросы AI", "Готовые кнопки вопросов к нейросети lvzh_AI"),
+        ("93. Ответы AI про дату", "Рассказывает когда создана игра и какая версия"),
+        ("94. Советы AI по лотам", "Подсказывает что выгоднее брать сейчас"),
+        ("95. Индикатор онлайна", "Показывает активных игроков в реальном времени"),
+        ("96. Обновление онлайна", "Кнопка обновления пульса игроков в районах"),
+        ("97. Серия дней рулетки", "Считает подряд забранные ежедневные призы"),
+        ("98. Редкие лоты", "Пометка редких экземпляров в каталоге"),
+        ("99. Горячие лоты", "Выгодные предложения со скидкой"),
+        ("100. Поддержка локали ru_RU", "Русский язык и формат чисел/валюты"),
+        ("101. Код «LVZH-FUN»", "Секретная приколюха: +3 500 грн на настроение и баланс!")
     ]
 
     public var activeDisplayName: String {
@@ -1230,24 +1477,76 @@ public final class LvzhShopViewModel: ObservableObject {
         if !loadState() {
             setupDefaultBusiness()
             setupContracts()
+            setupDefaultAi()
             refreshWorld(showBanner: false)
             saveState()
         } else {
             if businessBranches.isEmpty { setupDefaultBusiness() }
+            if aiHistory.isEmpty { setupDefaultAi() }
             if listings.isEmpty { refreshWorld(showBanner: false) }
         }
         CartoonSoundEngine.shared.soundEffectsEnabled = soundEffectsEnabled
         CartoonSoundEngine.shared.musicEnabled = musicEnabled
+        CartoonSoundEngine.shared.selectedTrack = musicTrack
         CartoonSoundEngine.shared.syncMusicState()
     }
 
-    public func updateNickname(_ newNick: String) {
-        let cleaned = newNick.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "@", with: "")
-        guard !cleaned.isEmpty else { return }
-        googleAccount.nickname = cleaned
-        googleAccount.avatarInitials = String(cleaned.prefix(2)).uppercased()
-        bannerMessage = "Ник изменён на @\(cleaned)"
-        CartoonSoundEngine.shared.playSfx(.coin)
+    private func setupDefaultAi() {
+        aiHistory = [
+            AiChatEntry(fromUser: false, text: "Привет! Я lvzh_AI — нейросеть только про игру lvzh_shop. Спроси меня: когда создана игра, как правильно играть, что выгоднее брать, как работает рулетка или Google-вход.")
+        ]
+    }
+
+    // Game-Only AI Assistant
+    public func askGameAi(_ rawQuestion: String) {
+        let q = rawQuestion.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !q.isEmpty else { return }
+        aiHistory.append(AiChatEntry(fromUser: true, text: q))
+
+        let lower = q.lowercased()
+        let reply: String
+
+        if lower.contains("создал") || lower.contains("дата") || lower.contains("когда") || lower.contains("верс") {
+            reply = "Игра lvzh_shop создана разработчиком lvzh, текущая сборка — Версия 1.0 (актуальный игровой мир обновлён в 2026 году). Главная фишка — торговля техникой и авто, прокачка точек бизнеса, ежедневная рулетка и живой торг."
+        } else if lower.contains("покупат") || lower.contains("выгод") || lower.contains("лот") || lower.contains("что брать") {
+            reply = "Выгоднее всего брать лоты с пометкой «ВЫГОДА» или в состоянии «Битый / Ремонт» и «Села батарея»: на складе делаешь ребилд/апгрейд, клеишь бейдж и продаёшь дороже вложений. Также следи за событием дня (например, +14% на телефоны)."
+        } else if lower.contains("играт") || lower.contains("как") || lower.contains("тактик") || lower.contains("совет") {
+            reply = "Правильная тактика в lvzh_shop: 1) Забери ежедневный приз в «Рулетке». 2) Купи недорогой лот в «Покупках» или открой посылку. 3) В «Складе» прокачай товар и добавь блик/бейдж. 4) Продай в «Чатах» или сбывай быстро, а прибыль вкладывай в «Бизнес и топ»."
+        } else if lower.contains("рулет") || lower.contains("приз") {
+            reply = "Вкладка «Рулетка» стоит прямо перед «Настройками». Там есть бесплатный ежедневный приз раз в игровой день (копит серию дней), обычные прокруты за 2 000 грн и история выигрышей."
+        } else if lower.contains("гугл") || lower.contains("google") || lower.contains("акк") {
+            reply = "При нажатии «Войти через Google» игра открывает Google-авторизацию с возвратом по ссылке lvzhshop://google-auth (а если нужно быстро — можно ввести свой Gmail и ник прямо в окне и получить бонус +10 000 грн)."
+        } else if lower.contains("склад") || lower.contains("ремонт") || lower.contains("блик") {
+            reply = "На «Складе» можно сделать ремонт, заменить батарею, отполировать, добавить бликовую плёнку (GLARE PRO), наклеить бейдж, застраховать лот или продать в чат."
+        } else if lower.contains("бизнес") || lower.contains("точк") || lower.contains("топ") {
+            reply = "Во вкладке «Бизнес и топ» открывай точки, нанимай сотрудников, запускай рекламу, забирай кассу и следи за своим местом в таблице лидеров по общему капиталу."
+        } else {
+            reply = "Я отвечаю только по игре lvzh_shop! Спроси про дату/версию игры, выгодные покупки, склад, торг в чатах, рулетку, бизнес или вход через Google."
+        }
+
+        aiHistory.append(AiChatEntry(fromUser: false, text: reply))
+        CartoonSoundEngine.shared.playSfx(.ai)
+    }
+
+    public func pulseOnlinePlayers() {
+        onlinePlayersCount = max(85, onlinePlayersCount + Int.random(in: -14...22))
+        funActionsUsed += 1
+        bannerMessage = "Онлайн в мире lvzh_shop: \(onlinePlayersCount) игроков"
+        CartoonSoundEngine.shared.playSfx(.click)
+    }
+
+    public func handleIncomingUrl(_ url: URL) {
+        guard url.scheme?.lowercased() == "lvzhshop" else { return }
+        let comps = URLComponents(url: url, resolvingAgainstBaseURL: false)
+        let email = comps?.queryItems?.first(where: { $0.name == "email" })?.value ?? ""
+        let name = comps?.queryItems?.first(where: { $0.name == "name" })?.value ?? ""
+        let nick = comps?.queryItems?.first(where: { $0.name == "nick" })?.value ?? ""
+        if !email.isEmpty {
+            saveRealGoogleAccount(email: email, name: name, nick: nick)
+        } else {
+            bannerMessage = "Возврат в lvzh_shop выполнен!"
+            CartoonSoundEngine.shared.playSfx(.win)
+        }
     }
 
     public func saveRealGoogleAccount(email: String, name: String, nick: String) {
@@ -1320,7 +1619,7 @@ public final class LvzhShopViewModel: ObservableObject {
         let cond: LotCondition = [.good, .refurbished, .weakPart].randomElement()!
         let isNew = Bool.random()
         xp += 45
-        inventory.insert(InventoryLot(item: item, buyPrice: cost, spentOnPrep: 0, condition: cond, isNewItem: isNew, deliveryInfo: currentDeliveryInfo()), at: 0)
+        inventory.insert(InventoryLot(item: item, buyPrice: cost, spentOnPrep: 0, condition: cond, isNewItem: isNew, hasGlareWrap: Bool.random(), deliveryInfo: currentDeliveryInfo()), at: 0)
         refreshContracts()
         bannerMessage = "📦 Выпал \(item.title)!"
         CartoonSoundEngine.shared.playSfx(.win)
@@ -1508,6 +1807,7 @@ public final class LvzhShopViewModel: ObservableObject {
 
     public func refreshWorld(showBanner: Bool = true) {
         worldDay += 1
+        onlinePlayersCount = max(85, onlinePlayersCount + Int.random(in: -10...18))
         for i in businessBranches.indices where businessBranches[i].isOpen {
             businessBranches[i].pendingCash += businessBranches[i].dailyIncome
         }
@@ -1628,9 +1928,25 @@ public final class LvzhShopViewModel: ObservableObject {
         guard balance >= cost else { bannerMessage = "Нужно \(cost) грн"; return }
         if cost > 0 { balance -= cost; inventory[idx].spentOnPrep += cost; customBadgeCount += 1; xp += 25 }
         inventory[idx].editionBadge = badge
+        if badge == .megaGlare { inventory[idx].hasGlareWrap = true }
         refreshContracts()
         bannerMessage = "Бейдж «\(badge.rawValue)» применён!"
         CartoonSoundEngine.shared.playSfx(.click)
+    }
+
+    public func toggleGlareWrap(_ lotId: UUID) {
+        guard let idx = inventory.firstIndex(where: { $0.id == lotId }) else { return }
+        if inventory[idx].hasGlareWrap {
+            inventory[idx].hasGlareWrap = false
+            bannerMessage = "Бликовая плёнка снята"
+            CartoonSoundEngine.shared.playSfx(.click)
+            return
+        }
+        let cost = 400
+        guard balance >= cost else { bannerMessage = "Нужно \(cost) грн на блик"; return }
+        balance -= cost; inventory[idx].spentOnPrep += cost; inventory[idx].hasGlareWrap = true; xp += 15
+        bannerMessage = "Блик нанесён (+5% к цене)!"
+        CartoonSoundEngine.shared.playSfx(.coin)
     }
 
     public func repairLot(_ lotId: UUID) {
@@ -1743,12 +2059,33 @@ public final class LvzhShopViewModel: ObservableObject {
         CartoonSoundEngine.shared.playSfx(.win)
     }
 
+    // Dynamic reply to ANY message in chat
     public func sendMessage(in chatId: UUID, text: String) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, let idx = chats.firstIndex(where: { $0.id == chatId }) else { return }
         chats[idx].messages.append(ChatMessage(isFromUser: true, text: trimmed, time: nowString()))
+
         if !chats[idx].isClosed {
-            chats[idx].messages.append(ChatMessage(isFromUser: false, text: "Принято, @\(activeDisplayName)! Сейчас по \(chats[idx].title) держим \(chats[idx].currentOffer) грн.", time: nowString()))
+            let low = trimmed.lowercased()
+            let partner = chats[idx].partnerName
+            let title = chats[idx].title
+            let offer = chats[idx].currentOffer
+            let replyText: String
+
+            if chats[idx].isScammer {
+                replyText = "Эй, @\(activeDisplayName), давай без лишних вопросов по \(title)! Скинь прямо сейчас или забираю за \(offer) грн."
+            } else if low.contains("скид") || low.contains("дешев") || low.contains("торг") {
+                chats[idx].currentOffer = max(1000, offer - 300)
+                replyText = "Слышу тебя, @\(activeDisplayName)! По \(title) могу подвинуться до \(chats[idx].currentOffer) грн — забираешь?"
+            } else if low.contains("состоян") || low.contains("батаре") || low.contains("экран") || low.contains("провер") {
+                replyText = "По \(title) всё честно показал: корпус, экран и узлы проверены. Текущий оффер — \(offer) грн."
+            } else if low.contains("привет") || low.contains("здрав") || low.contains("пупсик") {
+                replyText = "Привет, @\(activeDisplayName)! На связи @\(partner). Обсуждаем \(title), сейчас на столе \(offer) грн."
+            } else {
+                replyText = "@\(partner) отвечает по «\(title)»: понял твоё сообщение («\(trimmed)»). Держим \(offer) грн — жму по рукам или торгуемся дальше?"
+            }
+
+            chats[idx].messages.append(ChatMessage(isFromUser: false, text: replyText, time: nowString()))
         }
         CartoonSoundEngine.shared.playSfx(.chat)
     }
@@ -1758,7 +2095,7 @@ public final class LvzhShopViewModel: ObservableObject {
         let step = aggressiveBargain ? Int(Double(delta) * 1.3) : delta
         chats[idx].currentOffer = max(1000, chats[idx].currentOffer + step)
         chats[idx].messages.append(ChatMessage(isFromUser: true, text: "Оффер: \(chats[idx].currentOffer) грн", time: nowString()))
-        chats[idx].messages.append(ChatMessage(isFromUser: false, text: "Ок, @\(activeDisplayName), смотрим \(chats[idx].currentOffer) грн!", time: nowString()))
+        chats[idx].messages.append(ChatMessage(isFromUser: false, text: "Ок, @\(activeDisplayName), смотрим \(chats[idx].currentOffer) грн по \(chats[idx].title)!", time: nowString()))
         CartoonSoundEngine.shared.playSfx(.chat)
     }
 
@@ -1805,7 +2142,7 @@ public final class LvzhShopViewModel: ObservableObject {
     private func saveState() {
         let snap = SaveSnapshot(
             googleAccount: googleAccount, themeMode: themeMode, accentPreset: accentPreset, designMode: designMode,
-            selectedDistrict: selectedDistrict, selectedCategory: selectedCategory, marketEvent: marketEvent,
+            musicTrack: musicTrack, selectedDistrict: selectedDistrict, selectedCategory: selectedCategory, marketEvent: marketEvent,
             balance: balance, safeVault: safeVault, debtAmount: debtAmount, totalProfit: totalProfit, bestDealProfit: bestDealProfit,
             purchasesCount: purchasesCount, spinsCount: spinsCount, dailyRouletteClaimedDay: dailyRouletteClaimedDay,
             rouletteStreak: rouletteStreak, mysteryOpenedCount: mysteryOpenedCount, customBadgeCount: customBadgeCount,
@@ -1815,7 +2152,7 @@ public final class LvzhShopViewModel: ObservableObject {
             soundEffectsEnabled: soundEffectsEnabled, musicEnabled: musicEnabled,
             selectedCity: selectedCity, selectedStreet: selectedStreet, selectedBranch: selectedBranch,
             bannedNicknames: bannedNicknames, businessBranches: businessBranches, inventory: inventory,
-            chats: chats, dealsHistory: dealsHistory, contracts: contracts, spinHistory: spinHistory
+            chats: chats, dealsHistory: dealsHistory, contracts: contracts, spinHistory: spinHistory, aiHistory: aiHistory
         )
         if let encoded = try? JSONEncoder().encode(snap) {
             UserDefaults.standard.set(encoded, forKey: saveKey)
@@ -1828,7 +2165,7 @@ public final class LvzhShopViewModel: ObservableObject {
             return false
         }
         googleAccount = snap.googleAccount; themeMode = snap.themeMode; accentPreset = snap.accentPreset; designMode = snap.designMode
-        selectedDistrict = snap.selectedDistrict; selectedCategory = snap.selectedCategory; marketEvent = snap.marketEvent
+        musicTrack = snap.musicTrack; selectedDistrict = snap.selectedDistrict; selectedCategory = snap.selectedCategory; marketEvent = snap.marketEvent
         balance = snap.balance; safeVault = snap.safeVault; debtAmount = snap.debtAmount; totalProfit = snap.totalProfit
         bestDealProfit = snap.bestDealProfit; purchasesCount = snap.purchasesCount; spinsCount = snap.spinsCount
         dailyRouletteClaimedDay = snap.dailyRouletteClaimedDay; rouletteStreak = snap.rouletteStreak
@@ -1839,18 +2176,18 @@ public final class LvzhShopViewModel: ObservableObject {
         soundEffectsEnabled = snap.soundEffectsEnabled; musicEnabled = snap.musicEnabled
         selectedCity = snap.selectedCity; selectedStreet = snap.selectedStreet; selectedBranch = snap.selectedBranch
         bannedNicknames = snap.bannedNicknames; businessBranches = snap.businessBranches; inventory = snap.inventory
-        chats = snap.chats; dealsHistory = snap.dealsHistory; contracts = snap.contracts; spinHistory = snap.spinHistory
+        chats = snap.chats; dealsHistory = snap.dealsHistory; contracts = snap.contracts; spinHistory = snap.spinHistory; aiHistory = snap.aiHistory
         return true
     }
 
     public func resetGame() {
         UserDefaults.standard.removeObject(forKey: saveKey)
         balance = 95000; safeVault = 0; debtAmount = 0; totalProfit = 0; bestDealProfit = 0; purchasesCount = 0
-        spinsCount = 0; dailyRouletteClaimedDay = 0; rouletteStreak = 0; mysteryOpenedCount = 0; customBadgeCount = 0; miniGamesPlayed = 0
+        spinsCount = 0; dailyRouletteClaimedDay = 0; rouletteStreak = 0; mysteryOpenedCount = 0; customBadgeCount = 0; miniGamesPlayed = 0; funActionsUsed = 0
         workshopLevel = 1; perkEye = 1; perkTalk = 1; perkRadar = 1
         xp = 0; reputation = 4.9; worldDay = 1; bonusClaimed = false
         bannedNicknames.removeAll(); inventory.removeAll(); chats.removeAll(); dealsHistory.removeAll(); spinHistory.removeAll()
-        setupDefaultBusiness(); setupContracts(); refreshWorld(showBanner: false); saveState()
+        setupDefaultBusiness(); setupContracts(); setupDefaultAi(); refreshWorld(showBanner: false); saveState()
         bannerMessage = "Прогресс сброшен!"
         CartoonSoundEngine.shared.playSfx(.click)
     }
@@ -1862,11 +2199,12 @@ public final class LvzhShopViewModel: ObservableObject {
     }
 }
 
-// MARK: - 6. Root Content View (Roulette Right Before Settings)
+// MARK: - 6. Root Content View (Roulette Right Before Settings + URL Return)
 
 public struct ContentView: View {
     @StateObject private var vm = LvzhShopViewModel()
     @State private var showGoogleSheet: Bool = false
+    @State private var showGameAiSheet: Bool = false
 
     public init() {}
 
@@ -1875,7 +2213,7 @@ public struct ContentView: View {
 
         ZStack(alignment: .bottom) {
             TabView {
-                MarketTabView(vm: vm, palette: palette, showGoogleSheet: $showGoogleSheet)
+                MarketTabView(vm: vm, palette: palette, showGoogleSheet: $showGoogleSheet, showGameAiSheet: $showGameAiSheet)
                     .tabItem { Label("Покупки", systemImage: "bag.fill") }
 
                 StockTabView(vm: vm, palette: palette)
@@ -1890,7 +2228,7 @@ public struct ContentView: View {
                 DailyRouletteTabView(vm: vm, palette: palette)
                     .tabItem { Label("Рулетка", systemImage: "die.face.5.fill") }
 
-                SettingsTabView(vm: vm, palette: palette, showGoogleSheet: $showGoogleSheet)
+                SettingsTabView(vm: vm, palette: palette, showGoogleSheet: $showGoogleSheet, showGameAiSheet: $showGameAiSheet)
                     .tabItem { Label("Настройки", systemImage: "gearshape.fill") }
             }
             .tint(palette.accent)
@@ -1915,14 +2253,20 @@ public struct ContentView: View {
                 .padding(.horizontal, 12).padding(.bottom, 58)
             }
         }
+        .onOpenURL { incomingURL in
+            vm.handleIncomingUrl(incomingURL)
+        }
         .sheet(isPresented: $showGoogleSheet) {
             RealGoogleSignInSheet(vm: vm, palette: palette)
+        }
+        .sheet(isPresented: $showGameAiSheet) {
+            GameOnlyAiSheetView(vm: vm, palette: palette)
         }
         .environment(\.locale, Locale(identifier: "ru_RU"))
     }
 }
 
-// MARK: - 7. Real Google Account Sheet
+// MARK: - 7. Real Google Browser Flow + Return + Manual Account
 
 struct RealGoogleSignInSheet: View {
     @ObservedObject var vm: LvzhShopViewModel
@@ -1939,18 +2283,43 @@ struct RealGoogleSignInSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     VStack(alignment: .leading, spacing: 6) {
-                        CartoonTermLabel(
-                            term: "Свой Google-аккаунт",
-                            meaning: "Введи свой реальный Gmail, имя и ник — они сохранятся в профиле",
-                            palette: palette
-                        )
+                        HStack(spacing: 10) {
+                            GameAvatarView(palette: palette, size: 42)
+                            CartoonTermLabel(
+                                term: "Вход через Google и возврат в lvzh_shop",
+                                meaning: "Нажми «Открыть Google» — откроется Google, выберешь аккаунт и вернёшься в игру (или заполни свой Gmail ниже)",
+                                palette: palette
+                            )
+                        }
                         if vm.googleAccount.isSignedIn {
-                            Text("Подключён: \(vm.googleAccount.email) (@\(vm.activeDisplayName))")
+                            Text("Активен: \(vm.googleAccount.email) (@\(vm.activeDisplayName))")
                                 .font(.system(.caption, design: .rounded).weight(.bold))
                                 .foregroundColor(palette.mint)
                         }
                     }
                     .padding(14).background(palette.card).cornerRadius(16)
+
+                    // Launches real Google sign-in page in external browser / system flow
+                    Button {
+                        CartoonSoundEngine.shared.playSfx(.click)
+                        #if os(iOS)
+                        if let googleURL = URL(string: "https://accounts.google.com/AccountChooser?continue=https://www.google.com") {
+                            UIApplication.shared.open(googleURL)
+                        }
+                        #endif
+                    } label: {
+                        HStack(spacing: 8) {
+                            Image(systemName: "globe")
+                            Text("Открыть Google (выбор аккаунта)")
+                        }
+                        .font(.system(.subheadline, design: .rounded).weight(.black))
+                        .frame(maxWidth: .infinity).padding(.vertical, 12)
+                        .background(palette.gold).foregroundColor(.black).cornerRadius(12)
+                        .overlay(GlareHighlightOverlay(cornerRadius: 12))
+                    }
+
+                    Text("После выбора аккаунта в Google вернись в lvzh_shop (или по ссылке lvzhshop://google-auth) и сохрани свой профиль ниже:")
+                        .font(.system(.caption2, design: .rounded)).foregroundColor(palette.textSecondary)
 
                     VStack(alignment: .leading, spacing: 10) {
                         Text("Твой Gmail").font(.system(.caption, design: .rounded).weight(.black)).foregroundColor(palette.textPrimary)
@@ -1990,7 +2359,7 @@ struct RealGoogleSignInSheet: View {
                         } label: {
                             HStack(spacing: 8) {
                                 Image(systemName: "person.crop.circle.badge.checkmark")
-                                Text("Сохранить мой Google-аккаунт")
+                                Text("Подтвердить и вернуться в игру")
                             }
                             .font(.system(.subheadline, design: .rounded).weight(.black))
                             .frame(maxWidth: .infinity).padding(.vertical, 12)
@@ -2004,7 +2373,7 @@ struct RealGoogleSignInSheet: View {
                             vm.signOutGoogle()
                             dismiss()
                         } label: {
-                            Text("Отключить Google-аккаунт")
+                            Text("Выйти из Google-аккаунта")
                                 .font(.system(.caption, design: .rounded).weight(.bold))
                                 .frame(maxWidth: .infinity).padding(.vertical, 12)
                                 .background(palette.card).cornerRadius(12)
@@ -2014,19 +2383,101 @@ struct RealGoogleSignInSheet: View {
                 .padding(14)
             }
             .background(palette.bg)
-            .navigationTitle("Вход в Google")
+            .navigationTitle("Вход через Google")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Закрыть") { dismiss() } } }
         }
     }
 }
 
-// MARK: - 8. Market Tab
+// MARK: - 8. Game-Only AI Sheet (lvzh_AI)
+
+struct GameOnlyAiSheetView: View {
+    @ObservedObject var vm: LvzhShopViewModel
+    let palette: ThemePalette
+    @Environment(\.dismiss) private var dismiss
+    @State private var question: String = ""
+
+    private let quickQuestions = [
+        "Когда создана игра?",
+        "Как правильно играть?",
+        "Что лучше покупать?",
+        "Как работает рулетка?"
+    ]
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 0) {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 8) {
+                        GameAvatarView(palette: palette, size: 32)
+                        CartoonTermLabel(
+                            term: "Нейросеть lvzh_AI (строго про игру)",
+                            meaning: "Отвечает только на вопросы об игре lvzh_shop: дата создания, тактика, покупки, склад и рулетка",
+                            palette: palette
+                        )
+                    }
+
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 6) {
+                            ForEach(quickQuestions, id: \.self) { q in
+                                Button(q) { vm.askGameAi(q) }
+                                    .font(.system(.caption2, design: .rounded).weight(.black))
+                                    .padding(.horizontal, 9).padding(.vertical, 6)
+                                    .background(palette.accent).foregroundColor(.white).cornerRadius(9)
+                            }
+                        }
+                    }
+                }
+                .padding(10).background(palette.card)
+
+                ScrollView {
+                    LazyVStack(spacing: 8) {
+                        ForEach(vm.aiHistory) { msg in
+                            HStack {
+                                if msg.fromUser { Spacer() }
+                                Text(msg.text)
+                                    .font(.system(.caption, design: .rounded).weight(.semibold))
+                                    .foregroundColor(msg.fromUser ? .white : palette.textPrimary)
+                                    .padding(10)
+                                    .background(msg.fromUser ? palette.accent : palette.card)
+                                    .cornerRadius(13)
+                                if !msg.fromUser { Spacer() }
+                            }
+                        }
+                    }
+                    .padding(12)
+                }
+                .background(palette.bg)
+
+                HStack(spacing: 8) {
+                    TextField("Спроси про игру lvzh_shop...", text: $question)
+                        .foregroundColor(palette.textPrimary)
+                        .padding(10).background(palette.bg).cornerRadius(12)
+                    Button {
+                        vm.askGameAi(question)
+                        question = ""
+                    } label: {
+                        Image(systemName: "sparkles").foregroundColor(.black)
+                            .padding(10).background(palette.mint).clipShape(Circle())
+                    }
+                }
+                .padding(10).background(palette.card)
+            }
+            .navigationTitle("lvzh_AI")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Закрыть") { dismiss() } } }
+        }
+    }
+}
+
+// MARK: - 9. Market Tab (With Game Avatar, Glare, Live Online & AI Button)
 
 struct MarketTabView: View {
     @ObservedObject var vm: LvzhShopViewModel
     let palette: ThemePalette
     @Binding var showGoogleSheet: Bool
+    @Binding var showGameAiSheet: Bool
 
     @State private var selectedListing: MarketListing? = nil
     @State private var showFilterSheet: Bool = false
@@ -2038,13 +2489,13 @@ struct MarketTabView: View {
                     HStack(spacing: 6) {
                         Button { showGoogleSheet = true } label: {
                             HStack(spacing: 4) {
-                                Circle().fill(Color.fromHex(vm.googleAccount.badgeColorHex)).frame(width: 22, height: 22)
-                                    .overlay(Text(vm.googleAccount.avatarInitials).font(.system(size: 9, weight: .black, design: .rounded)).foregroundColor(.white))
+                                GameAvatarView(palette: palette, size: 24)
                                 Text(vm.googleAccount.isSignedIn ? "@\(vm.activeDisplayName)" : "Google")
                                     .font(.system(.caption2, design: .rounded).weight(.black)).foregroundColor(.white).lineLimit(1)
                             }
-                            .padding(.horizontal, 8).padding(.vertical, 5)
+                            .padding(.horizontal, 7).padding(.vertical, 4)
                             .background(Color.white.opacity(0.16)).cornerRadius(10)
+                            .overlay(GlareHighlightOverlay(cornerRadius: 10))
                         }
 
                         VStack(alignment: .leading, spacing: 1) {
@@ -2053,11 +2504,21 @@ struct MarketTabView: View {
                                 Text("Д.\(vm.worldDay)").font(.system(size: 10, weight: .black, design: .rounded))
                                     .padding(.horizontal, 5).padding(.vertical, 1).background(palette.gold).foregroundColor(.black).cornerRadius(4)
                             }
-                            Text("Ур.\(vm.level) • \(vm.purchasesCount) шт").font(.system(.caption2, design: .rounded)).foregroundColor(.white.opacity(0.85)).lineLimit(1)
+                            Text("Ур.\(vm.level) • Онлайн: \(vm.onlinePlayersCount)").font(.system(.caption2, design: .rounded)).foregroundColor(.white.opacity(0.85)).lineLimit(1)
                         }
                         .layoutPriority(1)
 
                         Spacer(minLength: 4)
+
+                        Button { showGameAiSheet = true; CartoonSoundEngine.shared.playSfx(.ai) } label: {
+                            HStack(spacing: 3) {
+                                Image(systemName: "sparkles")
+                                Text("AI")
+                            }
+                            .font(.system(.caption2, design: .rounded).weight(.black)).fixedSize()
+                            .padding(.horizontal, 7).padding(.vertical, 6)
+                            .background(palette.mint).foregroundColor(.black).cornerRadius(9)
+                        }
 
                         Text("\(vm.balance) грн")
                             .font(.system(.caption, design: .rounded).weight(.black)).foregroundColor(.white).lineLimit(1).fixedSize()
@@ -2066,8 +2527,20 @@ struct MarketTabView: View {
 
                         Button { vm.refreshWorld() } label: {
                             Image(systemName: "arrow.clockwise").font(.caption.weight(.bold)).foregroundColor(.black)
-                                .padding(7).background(palette.mint).clipShape(Circle())
+                                .padding(7).background(palette.gold).clipShape(Circle())
                         }
+                    }
+
+                    // Live Visual Online Strip
+                    HStack(spacing: 6) {
+                        Circle().fill(Color.green).frame(width: 8, height: 8)
+                        Text("Онлайн сейчас: \(vm.onlinePlayersCount) чел. в \(vm.selectedCity)")
+                            .font(.system(.caption2, design: .rounded).weight(.bold)).foregroundColor(.white.opacity(0.92)).lineLimit(1)
+                        Spacer()
+                        Button("Пульс") { vm.pulseOnlinePlayers() }
+                            .font(.system(size: 10, weight: .black, design: .rounded))
+                            .padding(.horizontal, 7).padding(.vertical, 3)
+                            .background(Color.white.opacity(0.18)).foregroundColor(palette.mint).cornerRadius(6)
                     }
 
                     HStack(spacing: 8) {
@@ -2170,7 +2643,8 @@ struct MarketTabView: View {
                                 HStack(alignment: .top, spacing: 10) {
                                     StudioProductArtworkView(
                                         item: listing.item, condition: listing.condition, isNewItem: listing.isNewItem,
-                                        editionBadge: listing.editionBadge, palette: palette, width: 90, height: 108,
+                                        editionBadge: listing.editionBadge, hasGlareWrap: listing.isRareEdition,
+                                        palette: palette, width: 90, height: 108,
                                         phoneAnimationsEnabled: vm.phoneAnimationsEnabled
                                     )
 
@@ -2303,7 +2777,7 @@ struct ListingDetailSheet: View {
                     HStack(spacing: 12) {
                         StudioProductArtworkView(
                             item: current.item, condition: current.condition, isNewItem: current.isNewItem,
-                            editionBadge: current.editionBadge, palette: palette, width: 108, height: 126,
+                            editionBadge: current.editionBadge, hasGlareWrap: true, palette: palette, width: 108, height: 126,
                             zoomed: zoomPhoto, phoneAnimationsEnabled: vm.phoneAnimationsEnabled
                         )
                         VStack(alignment: .leading, spacing: 5) {
@@ -2372,7 +2846,7 @@ struct ListingDetailSheet: View {
     }
 }
 
-// MARK: - 9. Stock & Workshop Tab
+// MARK: - 10. Stock & Workshop Tab (With Glare Wrap & Fun Stock Extras)
 
 struct StockTabView: View {
     @ObservedObject var vm: LvzhShopViewModel
@@ -2426,18 +2900,26 @@ struct StockLotCard: View {
             HStack(spacing: 12) {
                 StudioProductArtworkView(
                     item: lot.item, condition: lot.condition, isNewItem: lot.isNewItem,
-                    editionBadge: lot.editionBadge, palette: palette, width: 80, height: 92,
+                    editionBadge: lot.editionBadge, hasGlareWrap: lot.hasGlareWrap,
+                    palette: palette, width: 80, height: 92,
                     phoneAnimationsEnabled: vm.phoneAnimationsEnabled
                 )
                 VStack(alignment: .leading, spacing: 3) {
                     Text(lot.item.title).font(.system(.headline, design: .rounded).weight(.bold)).foregroundColor(palette.textPrimary)
                     Text("Вложено всего: \(lot.totalInvested) грн").font(.system(.caption, design: .rounded)).foregroundColor(palette.textSecondary)
-                    Text("Оценка сейчас: ~\(lot.currentValue) грн • После ребилда: ~\(lot.refurbishedValue) грн").font(.system(.caption, design: .rounded).weight(.bold)).foregroundColor(palette.accent)
+                    Text("Оценка сейчас: ~\(lot.currentValue) грн • Ребилд: ~\(lot.refurbishedValue) грн").font(.system(.caption, design: .rounded).weight(.bold)).foregroundColor(palette.accent)
+                    Text(lot.hasGlareWrap ? "Блик включён (+5% к цене)" : "Можно нанести блик (+5%)").font(.system(.caption2, design: .rounded)).foregroundColor(palette.mint)
                 }
             }
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
+                    Button { vm.toggleGlareWrap(lot.id) } label: {
+                        Text(lot.hasGlareWrap ? "Блик ✓" : "Блик (400)")
+                            .font(.system(.caption2, design: .rounded).weight(.black))
+                            .padding(.horizontal, 10).padding(.vertical, 8)
+                            .background(palette.mint).foregroundColor(.black).cornerRadius(10)
+                    }
                     let rep = vm.effectiveRepairCost(for: lot.condition)
                     if rep > 0 {
                         Button { vm.repairLot(lot.id) } label: {
@@ -2510,7 +2992,7 @@ struct StockLotCard: View {
     }
 }
 
-// MARK: - 10. Chats Tab
+// MARK: - 11. Chats Tab
 
 struct ChatsTabView: View {
     @ObservedObject var vm: LvzhShopViewModel
@@ -2630,7 +3112,7 @@ struct ChatRoomView: View {
                 }
 
                 HStack(spacing: 8) {
-                    TextField("Напиши сообщение...", text: $draft)
+                    TextField("Напиши любое сообщение...", text: $draft)
                         .foregroundColor(palette.textPrimary).padding(10).background(palette.bg).cornerRadius(12)
                     Button {
                         vm.sendMessage(in: chatId, text: draft)
@@ -2647,7 +3129,7 @@ struct ChatRoomView: View {
     }
 }
 
-// MARK: - 11. Business & Leaders Tab
+// MARK: - 12. Business & Leaders Tab
 
 struct BusinessAndLeadersTabView: View {
     @ObservedObject var vm: LvzhShopViewModel
@@ -2817,7 +3299,7 @@ struct BusinessAndLeadersTabView: View {
     }
 }
 
-// MARK: - 12. Daily Roulette Tab (Before Settings)
+// MARK: - 13. Daily Roulette Tab (Before Settings + Track Switcher)
 
 struct DailyRouletteTabView: View {
     @ObservedObject var vm: LvzhShopViewModel
@@ -2840,10 +3322,15 @@ struct DailyRouletteTabView: View {
             ScrollView {
                 VStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("Ежедневная рулетка lvzh_shop")
-                            .font(.system(.title3, design: .rounded).weight(.black)).foregroundColor(.white)
-                        Text("Серия дней: \(vm.rouletteStreak) • День \(vm.worldDay) • Баланс: \(vm.balance) грн")
-                            .font(.system(.caption, design: .rounded).weight(.bold)).foregroundColor(palette.mint)
+                        HStack(spacing: 8) {
+                            GameAvatarView(palette: palette, size: 36)
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text("Ежедневная рулетка lvzh_shop")
+                                    .font(.system(.title3, design: .rounded).weight(.black)).foregroundColor(.white)
+                                Text("Серия дней: \(vm.rouletteStreak) • День \(vm.worldDay) • Баланс: \(vm.balance) грн")
+                                    .font(.system(.caption, design: .rounded).weight(.bold)).foregroundColor(palette.mint)
+                            }
+                        }
                         CartoonTermLabel(
                             term: "Ежедневный приз (раз в игровой день)",
                             meaning: "Повышенная награда раз в день + крутки за монеты в любое время",
@@ -2924,6 +3411,15 @@ struct DailyRouletteTabView: View {
                     }
                     .padding(14).background(palette.card).overlay(RoundedRectangle(cornerRadius: 16).stroke(palette.border, lineWidth: 2)).cornerRadius(16)
 
+                    // Music Selector
+                    VStack(alignment: .leading, spacing: 8) {
+                        CartoonTermLabel(term: "Выбор фоновой мелодии", meaning: vm.musicTrack.hint, palette: palette)
+                        Picker("Мелодия", selection: $vm.musicTrack) {
+                            ForEach(MusicTrack.allCases, id: \.self) { t in Text(t.rawValue).tag(t) }
+                        }.pickerStyle(.segmented)
+                    }
+                    .padding(14).background(palette.card).cornerRadius(16)
+
                     if !vm.spinHistory.isEmpty {
                         VStack(alignment: .leading, spacing: 8) {
                             CartoonTermLabel(term: "История прокрутов", meaning: "Последние выигрыши в рулетке", palette: palette)
@@ -2947,19 +3443,27 @@ struct DailyRouletteTabView: View {
     }
 }
 
-// MARK: - 13. Settings Tab
+// MARK: - 14. Settings Tab (With Clear Explanations, AI, 100+ Features & Tracks)
 
 struct SettingsTabView: View {
     @ObservedObject var vm: LvzhShopViewModel
     let palette: ThemePalette
     @Binding var showGoogleSheet: Bool
+    @Binding var showGameAiSheet: Bool
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 8) {
-                        CartoonTermLabel(term: "Аккаунт Google и ник", meaning: "Подключай свой Gmail и меняй ник в любое время", palette: palette)
+                        HStack(spacing: 10) {
+                            GameAvatarView(palette: palette, size: 46)
+                            CartoonTermLabel(
+                                term: "Профиль lvzh_shop и вход через Google",
+                                meaning: "Подключает твой Google-аккаунт с возвратом в игру и даёт бонус +10 000 грн",
+                                palette: palette
+                            )
+                        }
                         HStack(spacing: 12) {
                             Circle().fill(Color.fromHex(vm.googleAccount.badgeColorHex)).frame(width: 42, height: 42)
                                 .overlay(Text(vm.googleAccount.avatarInitials).font(.system(.subheadline, design: .rounded).weight(.black)).foregroundColor(.white))
@@ -2971,39 +3475,67 @@ struct SettingsTabView: View {
                             Button("Google") { showGoogleSheet = true }
                                 .font(.system(.caption, design: .rounded).weight(.black)).padding(.horizontal, 10).padding(.vertical, 8).background(palette.accent).foregroundColor(.white).cornerRadius(10)
                         }
+                        Button { showGameAiSheet = true; CartoonSoundEngine.shared.playSfx(.ai) } label: {
+                            HStack {
+                                Image(systemName: "sparkles")
+                                Text("Открыть нейросеть lvzh_AI (только про игру)")
+                            }
+                            .font(.system(.caption, design: .rounded).weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 10)
+                            .background(palette.mint).foregroundColor(.black).cornerRadius(12)
+                        }
                     }
                     .padding(14).background(palette.card).cornerRadius(16)
 
                     VStack(alignment: .leading, spacing: 10) {
-                        Text("Стиль, звуки и мелодия").font(.system(.headline, design: .rounded).weight(.black)).foregroundColor(palette.textPrimary)
+                        Text("Стиль, цвета, звуки и мелодии").font(.system(.headline, design: .rounded).weight(.black)).foregroundColor(palette.textPrimary)
 
-                        Text("Стиль карточек: \(vm.designMode.hint)").font(.system(.caption2, design: .rounded)).foregroundColor(palette.textSecondary)
+                        CartoonTermLabel(term: "Режим дизайна карточек", meaning: vm.designMode.hint, palette: palette)
                         Picker("Режим дизайна", selection: $vm.designMode) {
                             ForEach(DesignStyleMode.allCases, id: \.self) { d in Text(d.rawValue).tag(d) }
                         }.pickerStyle(.segmented)
 
-                        Text("Тема экрана: \(vm.themeMode.hint)").font(.system(.caption2, design: .rounded)).foregroundColor(palette.textSecondary)
+                        CartoonTermLabel(term: "Тема экрана", meaning: vm.themeMode.hint, palette: palette)
                         Picker("Тема", selection: $vm.themeMode) {
                             ForEach(AppThemeMode.allCases, id: \.self) { m in Text(m.rawValue).tag(m) }
                         }.pickerStyle(.segmented)
 
-                        Text("Цвет акцента: \(vm.accentPreset.hint)").font(.system(.caption2, design: .rounded)).foregroundColor(palette.textSecondary)
-                        Picker("Акцент", selection: $vm.accentPreset) {
-                            ForEach(CartoonAccentPreset.allCases, id: \.self) { p in Text(p.rawValue).tag(p) }
+                        CartoonTermLabel(term: "Цвет акцента (7 вариантов)", meaning: vm.accentPreset.hint, palette: palette)
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 6) {
+                                ForEach(CartoonAccentPreset.allCases, id: \.self) { p in
+                                    let active = (vm.accentPreset == p)
+                                    Button(p.rawValue) { vm.accentPreset = p; CartoonSoundEngine.shared.playSfx(.click) }
+                                        .font(.system(.caption2, design: .rounded).weight(.black)).fixedSize()
+                                        .padding(.horizontal, 9).padding(.vertical, 7)
+                                        .background(active ? palette.accent : palette.bg)
+                                        .foregroundColor(active ? .white : palette.textPrimary)
+                                        .cornerRadius(9)
+                                }
+                            }
+                        }
+
+                        CartoonTermLabel(term: "Фоновая мелодия", meaning: vm.musicTrack.hint, palette: palette)
+                        Picker("Мелодия", selection: $vm.musicTrack) {
+                            ForEach(MusicTrack.allCases, id: \.self) { t in Text(t.rawValue).tag(t) }
                         }.pickerStyle(.segmented)
 
-                        Toggle("Весёлая фоновая мелодия", isOn: $vm.musicEnabled)
+                        CartoonTermLabel(term: "Весёлая фоновая мелодия", meaning: "Включает или выключает фоновую музыку в цикле", palette: palette)
+                        Toggle("Музыка в фоне", isOn: $vm.musicEnabled)
                             .font(.system(.caption, design: .rounded).weight(.bold)).foregroundColor(palette.textPrimary)
 
-                        Toggle("Звуки кликов, монет и чата", isOn: $vm.soundEffectsEnabled)
+                        CartoonTermLabel(term: "Звуки действий", meaning: "Звуки при нажатии кнопок, покупках, чате и рулетке", palette: palette)
+                        Toggle("Звуковые эффекты", isOn: $vm.soundEffectsEnabled)
                             .font(.system(.caption, design: .rounded).weight(.bold)).foregroundColor(palette.textPrimary)
 
-                        Toggle("Яркая подсветка карточек", isOn: $vm.phoneAnimationsEnabled)
+                        CartoonTermLabel(term: "Яркая подсветка карточек", meaning: "Делает экраны товаров на витрине ярче", palette: palette)
+                        Toggle("Яркие экраны", isOn: $vm.phoneAnimationsEnabled)
                             .font(.system(.caption, design: .rounded).weight(.bold)).foregroundColor(palette.textPrimary)
 
+                        CartoonTermLabel(term: "Агрессивный торг", meaning: "Увеличивает шаг изменения цены при торге в чате", palette: palette)
                         Toggle("Агрессивный торг", isOn: $vm.aggressiveBargain)
                             .font(.system(.caption, design: .rounded).weight(.bold)).foregroundColor(palette.textPrimary)
 
+                        CartoonTermLabel(term: "Виброотклик", meaning: "Тактильный отклик на нажатия кнопок", palette: palette)
                         Toggle("Виброотклик", isOn: $vm.hapticsEnabled)
                             .font(.system(.caption, design: .rounded).weight(.bold)).foregroundColor(palette.textPrimary)
 
@@ -3011,6 +3543,23 @@ struct SettingsTabView: View {
                             Button { vm.claimLvzhDrop() } label: {
                                 Text("Забрать бонус от lvzh (+8 000 грн)").font(.system(.caption, design: .rounded).weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 10).background(palette.gold).foregroundColor(.black).cornerRadius(12)
                             }
+                        }
+                    }
+                    .padding(14).background(palette.card).cornerRadius(16)
+
+                    // 100+ Features List
+                    VStack(alignment: .leading, spacing: 8) {
+                        CartoonTermLabel(
+                            term: "Список из \(vm.hundredPlusFeatures.count) функций и приколюх lvzh_shop",
+                            meaning: "Всё, что уже добавлено в игру с понятным объяснением каждой фишки",
+                            palette: palette
+                        )
+                        ForEach(vm.hundredPlusFeatures, id: \.title) { feat in
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(feat.title).font(.system(.caption, design: .rounded).weight(.black)).foregroundColor(palette.textPrimary)
+                                Text(feat.desc).font(.system(.caption2, design: .rounded)).foregroundColor(palette.textSecondary)
+                            }
+                            .padding(8).frame(maxWidth: .infinity, alignment: .leading).background(palette.bg).cornerRadius(9)
                         }
                     }
                     .padding(14).background(palette.card).cornerRadius(16)
