@@ -1,15 +1,55 @@
 import SwiftUI
 
-extension Color {
-    static let olxDark = Color(red: 0.01, green: 0.16, blue: 0.20)
-    static let olxDarker = Color(red: 0.00, green: 0.10, blue: 0.13)
-    static let olxTeal = Color(red: 0.00, green: 0.68, blue: 0.61)
-    static let olxMint = Color(red: 0.18, green: 0.96, blue: 0.86)
-    static let olxGold = Color(red: 1.00, green: 0.76, blue: 0.18)
-    static let olxBg = Color(red: 0.93, green: 0.95, blue: 0.97)
-    static let olxCard = Color.white
-    static let olxMuted = Color(red: 0.40, green: 0.46, blue: 0.49)
-    static let olxBronze = Color(red: 0.45, green: 0.25, blue: 0.12)
+public enum AppThemeMode: String, CaseIterable, Codable, Sendable {
+    case light = "Светлый"
+    case dark = "Чёрный"
+}
+
+public enum FeedSortMode: String, CaseIterable, Codable, Sendable {
+    case smart = "По выгоде"
+    case priceLow = "Дешевле"
+    case priceHigh = "Дороже"
+}
+
+struct ThemePalette {
+    let isDark: Bool
+    let bg: Color
+    let card: Color
+    let headerTop: Color
+    let headerBottom: Color
+    let textPrimary: Color
+    let textSecondary: Color
+    let border: Color
+    let accent: Color
+    let mint: Color
+    let gold: Color
+
+    init(mode: AppThemeMode) {
+        self.isDark = (mode == .dark)
+        if mode == .dark {
+            self.bg = Color(red: 0.06, green: 0.07, blue: 0.10)
+            self.card = Color(red: 0.12, green: 0.14, blue: 0.19)
+            self.headerTop = Color(red: 0.04, green: 0.05, blue: 0.08)
+            self.headerBottom = Color(red: 0.10, green: 0.13, blue: 0.20)
+            self.textPrimary = Color.white
+            self.textSecondary = Color(red: 0.68, green: 0.73, blue: 0.80)
+            self.border = Color.white.opacity(0.16)
+            self.accent = Color(red: 0.08, green: 0.78, blue: 0.68)
+            self.mint = Color(red: 0.22, green: 0.96, blue: 0.84)
+            self.gold = Color(red: 1.00, green: 0.78, blue: 0.22)
+        } else {
+            self.bg = Color(red: 0.95, green: 0.96, blue: 0.99)
+            self.card = Color.white
+            self.headerTop = Color(red: 0.05, green: 0.14, blue: 0.24)
+            self.headerBottom = Color(red: 0.02, green: 0.48, blue: 0.52)
+            self.textPrimary = Color(red: 0.08, green: 0.11, blue: 0.18)
+            self.textSecondary = Color(red: 0.42, green: 0.47, blue: 0.55)
+            self.border = Color(red: 0.08, green: 0.11, blue: 0.18).opacity(0.14)
+            self.accent = Color(red: 0.00, green: 0.65, blue: 0.58)
+            self.mint = Color(red: 0.20, green: 0.95, blue: 0.82)
+            self.gold = Color(red: 1.00, green: 0.74, blue: 0.15)
+        }
+    }
 }
 
 public enum PhoneCondition: String, CaseIterable, Codable, Sendable {
@@ -34,37 +74,37 @@ public enum PhoneCondition: String, CaseIterable, Codable, Sendable {
         case .weakBattery: return 0.72
         case .dirtyOrBug: return 0.76
         case .good: return 0.95
-        case .refurbished: return 1.14
+        case .refurbished: return 1.15
         }
     }
 
     var badgeColor: Color {
         switch self {
-        case .brokenScreen: return Color(red: 0.90, green: 0.20, blue: 0.24)
-        case .weakBattery: return Color(red: 0.95, green: 0.50, blue: 0.08)
-        case .dirtyOrBug: return Color(red: 0.55, green: 0.28, blue: 0.90)
-        case .good: return Color(red: 0.12, green: 0.54, blue: 0.95)
-        case .refurbished: return Color(red: 0.04, green: 0.65, blue: 0.44)
+        case .brokenScreen: return Color(red: 0.95, green: 0.22, blue: 0.28)
+        case .weakBattery: return Color(red: 0.98, green: 0.54, blue: 0.10)
+        case .dirtyOrBug: return Color(red: 0.62, green: 0.30, blue: 0.96)
+        case .good: return Color(red: 0.14, green: 0.58, blue: 0.98)
+        case .refurbished: return Color(red: 0.05, green: 0.72, blue: 0.46)
         }
     }
 
     var batteryHealth: Int {
         switch self {
         case .brokenScreen: return 84
-        case .weakBattery: return 63
-        case .dirtyOrBug: return 79
-        case .good: return 91
+        case .weakBattery: return 61
+        case .dirtyOrBug: return 78
+        case .good: return 92
         case .refurbished: return 100
         }
     }
 
     var diagnosticsText: String {
         switch self {
-        case .brokenScreen: return "Стекло треснуто, тачскрин и биометрия работают"
-        case .weakBattery: return "Износ батареи ~37%, быстро садится под нагрузкой"
-        case .dirtyOrBug: return "Забиты сетки динамиков, система забита кэшем"
-        case .good: return "Рабочий аппарат без критичных косяков"
-        case .refurbished: return "Полный ребилд: чистка, тест модулей, новый АКБ"
+        case .brokenScreen: return "Стекло в трещинах, сенсор и биометрия откликаются"
+        case .weakBattery: return "Батарея просела, быстро садится под нагрузкой"
+        case .dirtyOrBug: return "Забиты сетки динамиков, система просит сброс/чистку"
+        case .good: return "Рабочий смартфон без критичных поломок"
+        case .refurbished: return "Полный ребилд: чистка, тест узлов, свежий АКБ"
         }
     }
 }
@@ -103,6 +143,7 @@ public struct MarketListing: Identifiable, Sendable {
     public var condition: PhoneCondition
     let seller: SellerProfile
     public var descriptionText: String
+    public var isHotDeal: Bool = false
     public var isChecked: Bool = false
     public var isSold: Bool = false
 }
@@ -132,13 +173,13 @@ public struct InventoryPhone: Identifiable, Sendable {
 
     public var currentValue: Int {
         let base = Double(catalogItem.marketPrice) * condition.priceMultiplier
-        let bonus = isPolished ? 1.05 : 1.0
+        let bonus = isPolished ? 1.06 : 1.0
         return Int(base * bonus)
     }
 
     public var refurbishedValue: Int {
         let base = Double(catalogItem.marketPrice) * PhoneCondition.refurbished.priceMultiplier
-        let bonus = isPolished ? 1.05 : 1.0
+        let bonus = isPolished ? 1.06 : 1.0
         return Int(base * bonus)
     }
 }
@@ -181,21 +222,26 @@ public struct ChatSession: Identifiable, Sendable {
     public var isWalkedAway: Bool = false
 }
 
-struct PhoneVisualPreview: View {
+struct CartoonPhoneView: View {
     let item: PhoneCatalogItem
     let condition: PhoneCondition
-    var width: CGFloat = 82
-    var height: CGFloat = 96
+    let palette: ThemePalette
+    var width: CGFloat = 84
+    var height: CGFloat = 98
 
     var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
                 .fill(
                     LinearGradient(
-                        colors: [item.accentColor.opacity(0.24), Color.olxTeal.opacity(0.10)],
+                        colors: [item.accentColor.opacity(0.32), palette.accent.opacity(0.14)],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     )
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .stroke(palette.textPrimary.opacity(0.22), lineWidth: 1.5)
                 )
                 .frame(width: width, height: height)
 
@@ -203,24 +249,24 @@ struct PhoneVisualPreview: View {
             let h = height * 0.84
 
             ZStack {
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .fill(
                         LinearGradient(
-                            colors: [item.accentColor, item.accentColor.opacity(0.55)],
+                            colors: [item.accentColor, item.accentColor.opacity(0.65)],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         )
                     )
                     .frame(width: w, height: h)
                     .overlay(
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .stroke(.white.opacity(0.6), lineWidth: 1)
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .stroke(Color.black.opacity(0.75), lineWidth: 2)
                     )
 
-                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                RoundedRectangle(cornerRadius: 9, style: .continuous)
                     .fill(
                         LinearGradient(
-                            colors: [Color(red: 0.10, green: 0.14, blue: 0.21), item.accentColor.opacity(0.35)],
+                            colors: [Color(red: 0.11, green: 0.15, blue: 0.24), item.accentColor.opacity(0.42)],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         )
@@ -229,45 +275,45 @@ struct PhoneVisualPreview: View {
 
                 if item.isApple {
                     Capsule()
-                        .fill(.black)
-                        .frame(width: w * 0.34, height: 4.5)
+                        .fill(Color.black)
+                        .frame(width: w * 0.36, height: 5)
                         .offset(y: -h * 0.33)
                 } else {
                     Circle()
-                        .fill(.black)
-                        .frame(width: 5, height: 5)
+                        .fill(Color.black)
+                        .frame(width: 6, height: 6)
                         .offset(y: -h * 0.33)
                 }
 
                 if condition == .brokenScreen {
                     Path { p in
                         p.move(to: CGPoint(x: w * 0.65, y: h * 0.15))
-                        p.addLine(to: CGPoint(x: w * 0.40, y: h * 0.40))
-                        p.addLine(to: CGPoint(x: w * 0.55, y: h * 0.58))
-                        p.addLine(to: CGPoint(x: w * 0.22, y: h * 0.80))
+                        p.addLine(to: CGPoint(x: w * 0.38, y: h * 0.40))
+                        p.addLine(to: CGPoint(x: w * 0.56, y: h * 0.58))
+                        p.addLine(to: CGPoint(x: w * 0.20, y: h * 0.82))
                     }
-                    .stroke(.white.opacity(0.9), lineWidth: 1.4)
+                    .stroke(Color.white.opacity(0.95), lineWidth: 1.8)
                     .frame(width: w - 6, height: h - 6)
                 } else if condition == .weakBattery {
                     Image(systemName: "battery.0")
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.system(size: 12, weight: .black))
                         .foregroundColor(.red)
                         .padding(4)
-                        .background(.black.opacity(0.65))
-                        .cornerRadius(5)
+                        .background(Color.black.opacity(0.72))
+                        .cornerRadius(6)
                 } else if condition == .dirtyOrBug {
                     Image(systemName: "ant.fill")
-                        .font(.system(size: 11))
-                        .foregroundColor(.olxGold)
+                        .font(.system(size: 12))
+                        .foregroundColor(palette.gold)
                         .padding(4)
-                        .background(.black.opacity(0.65))
+                        .background(Color.black.opacity(0.72))
                         .clipShape(Circle())
                 } else if condition == .refurbished {
                     Image(systemName: "checkmark.seal.fill")
-                        .font(.system(size: 12))
-                        .foregroundColor(.olxMint)
+                        .font(.system(size: 13))
+                        .foregroundColor(palette.mint)
                         .padding(3)
-                        .background(.black.opacity(0.55))
+                        .background(Color.black.opacity(0.65))
                         .clipShape(Circle())
                         .offset(x: w * 0.24, y: h * 0.24)
                 }
@@ -279,9 +325,9 @@ struct PhoneVisualPreview: View {
                         .font(.system(size: 8, weight: .black))
                         .padding(.horizontal, 5)
                         .padding(.vertical, 2)
-                        .background(.black.opacity(0.75))
-                        .foregroundColor(.olxMint)
-                        .cornerRadius(4)
+                        .background(Color.black.opacity(0.82))
+                        .foregroundColor(palette.mint)
+                        .cornerRadius(5)
                     Spacer()
                 }
                 .padding(5)
@@ -293,10 +339,17 @@ struct PhoneVisualPreview: View {
 }
 
 @MainActor
-public final class OlxResaleViewModel: ObservableObject {
+public final class LvzhShopViewModel: ObservableObject {
+    @Published public var themeMode: AppThemeMode = .light
+    @Published public var sortMode: FeedSortMode = .smart
+    @Published public var onlyProfitable: Bool = false
+
     @Published public var balance: Int = 25000
     @Published public var totalProfit: Int = 0
     @Published public var xp: Int = 0
+    @Published public var reputation: Double = 4.8
+    @Published public var bonusClaimed: Bool = false
+
     @Published public var searchText: String = ""
     @Published public var selectedModelFilter: String = "Все"
     @Published public var selectedConditionFilter: String = "Все"
@@ -318,11 +371,19 @@ public final class OlxResaleViewModel: ObservableObject {
 
     public var levelTitle: String {
         switch level {
-        case 1: return "Новичок"
-        case 2: return "Перекуп"
-        case 3: return "Мастер"
-        default: return "Магнат"
+        case 1: return "Старт в lvzh_shop"
+        case 2: return "Хантер лотов"
+        case 3: return "Мастер торга"
+        default: return "Босс реселла"
         }
+    }
+
+    public var stockEstimatedValue: Int {
+        inventory.reduce(0) { $0 + $1.currentValue }
+    }
+
+    public var netWorth: Int {
+        balance + stockEstimatedValue
     }
 
     public func effectiveRepairCost(for condition: PhoneCondition) -> Int {
@@ -335,28 +396,28 @@ public final class OlxResaleViewModel: ObservableObject {
     }
 
     public let catalog: [PhoneCatalogItem] = [
-        PhoneCatalogItem(brand: "Apple", model: "iPhone 11", storage: "128 ГБ", marketPrice: 12500, demandLabel: "Высокий спрос", accentColor: .purple, isApple: true, minLevel: 1),
-        PhoneCatalogItem(brand: "Apple", model: "iPhone 12", storage: "128 ГБ", marketPrice: 16500, demandLabel: "Хит продаж", accentColor: .blue, isApple: true, minLevel: 1),
-        PhoneCatalogItem(brand: "Samsung", model: "Galaxy A54", storage: "128 ГБ", marketPrice: 10500, demandLabel: "Стабильный", accentColor: .teal, isApple: false, minLevel: 1),
-        PhoneCatalogItem(brand: "Xiaomi", model: "Redmi Note 13 Pro", storage: "256 ГБ", marketPrice: 9500, demandLabel: "Быстрый оборот", accentColor: .cyan, isApple: false, minLevel: 1),
-        PhoneCatalogItem(brand: "Google", model: "Pixel 7a", storage: "128 ГБ", marketPrice: 12000, demandLabel: "Нишевый", accentColor: .green, isApple: false, minLevel: 1),
-        PhoneCatalogItem(brand: "Apple", model: "iPhone 13 Pro", storage: "256 ГБ", marketPrice: 27000, demandLabel: "Топ маржа", accentColor: .indigo, isApple: true, minLevel: 2),
-        PhoneCatalogItem(brand: "Apple", model: "iPhone 14", storage: "128 ГБ", marketPrice: 24000, demandLabel: "Высокий спрос", accentColor: .pink, isApple: true, minLevel: 2),
+        PhoneCatalogItem(brand: "Apple", model: "iPhone 11", storage: "128 ГБ", marketPrice: 12500, demandLabel: "Хит lvzh_shop", accentColor: .purple, isApple: true, minLevel: 1),
+        PhoneCatalogItem(brand: "Apple", model: "iPhone 12", storage: "128 ГБ", marketPrice: 16500, demandLabel: "Топ спрос", accentColor: .blue, isApple: true, minLevel: 1),
+        PhoneCatalogItem(brand: "Samsung", model: "Galaxy A54", storage: "128 ГБ", marketPrice: 10500, demandLabel: "Бодрый", accentColor: .teal, isApple: false, minLevel: 1),
+        PhoneCatalogItem(brand: "Xiaomi", model: "Redmi Note 13 Pro", storage: "256 ГБ", marketPrice: 9500, demandLabel: "Быстрый сбыт", accentColor: .cyan, isApple: false, minLevel: 1),
+        PhoneCatalogItem(brand: "Google", model: "Pixel 7a", storage: "128 ГБ", marketPrice: 12000, demandLabel: "Редкий", accentColor: .green, isApple: false, minLevel: 1),
+        PhoneCatalogItem(brand: "Apple", model: "iPhone 13 Pro", storage: "256 ГБ", marketPrice: 27000, demandLabel: "Высокая маржа", accentColor: .indigo, isApple: true, minLevel: 2),
+        PhoneCatalogItem(brand: "Apple", model: "iPhone 14", storage: "128 ГБ", marketPrice: 24000, demandLabel: "Хит lvzh_shop", accentColor: .pink, isApple: true, minLevel: 2),
         PhoneCatalogItem(brand: "Samsung", model: "Galaxy S22", storage: "128 ГБ", marketPrice: 14000, demandLabel: "Стабильный", accentColor: .green, isApple: false, minLevel: 2),
-        PhoneCatalogItem(brand: "Xiaomi", model: "13T", storage: "256 ГБ", marketPrice: 13500, demandLabel: "Быстрый оборот", accentColor: .orange, isApple: false, minLevel: 2),
-        PhoneCatalogItem(brand: "Nothing", model: "Phone (2)", storage: "256 ГБ", marketPrice: 18500, demandLabel: "Редкий лот", accentColor: .indigo, isApple: false, minLevel: 2),
-        PhoneCatalogItem(brand: "Apple", model: "iPhone 15 Pro Max", storage: "256 ГБ", marketPrice: 44000, demandLabel: "Флагман", accentColor: .olxBronze, isApple: true, minLevel: 3),
+        PhoneCatalogItem(brand: "Xiaomi", model: "13T", storage: "256 ГБ", marketPrice: 13500, demandLabel: "Быстрый сбыт", accentColor: .orange, isApple: false, minLevel: 2),
+        PhoneCatalogItem(brand: "Nothing", model: "Phone (2)", storage: "256 ГБ", marketPrice: 18500, demandLabel: "Стиль", accentColor: .indigo, isApple: false, minLevel: 2),
+        PhoneCatalogItem(brand: "Apple", model: "iPhone 15 Pro Max", storage: "256 ГБ", marketPrice: 44000, demandLabel: "Флагман", accentColor: Color(red: 0.45, green: 0.25, blue: 0.12), isApple: true, minLevel: 3),
         PhoneCatalogItem(brand: "Samsung", model: "Galaxy S24 Ultra", storage: "256 ГБ", marketPrice: 39000, demandLabel: "Флагман", accentColor: .cyan, isApple: false, minLevel: 3),
-        PhoneCatalogItem(brand: "Google", model: "Pixel 8 Pro", storage: "256 ГБ", marketPrice: 26500, demandLabel: "Топ маржа", accentColor: .blue, isApple: false, minLevel: 3),
-        PhoneCatalogItem(brand: "OnePlus", model: "12", storage: "256 ГБ", marketPrice: 25000, demandLabel: "Высокий спрос", accentColor: .red, isApple: false, minLevel: 3)
+        PhoneCatalogItem(brand: "Google", model: "Pixel 8 Pro", storage: "256 ГБ", marketPrice: 26500, demandLabel: "Высокая маржа", accentColor: .blue, isApple: false, minLevel: 3),
+        PhoneCatalogItem(brand: "OnePlus", model: "12", storage: "256 ГБ", marketPrice: 25000, demandLabel: "Топ спрос", accentColor: .red, isApple: false, minLevel: 3)
     ]
 
     private let sellers: [SellerProfile] = [
         SellerProfile(nickname: "alex_tech99", rating: 4.9, reviewsCount: 34, salesCount: 29, purchasesCount: 12, city: "Киев, Оболонь"),
-        SellerProfile(nickname: "sasha_skupka", rating: 4.5, reviewsCount: 88, salesCount: 112, purchasesCount: 45, city: "Львов, Центр"),
+        SellerProfile(nickname: "sasha_skupka", rating: 4.4, reviewsCount: 88, salesCount: 112, purchasesCount: 45, city: "Львов, Центр"),
         SellerProfile(nickname: "marina_k", rating: 5.0, reviewsCount: 11, salesCount: 4, purchasesCount: 19, city: "Днепр, Центр"),
         SellerProfile(nickname: "max_remsrv", rating: 4.8, reviewsCount: 52, salesCount: 61, purchasesCount: 9, city: "Одесса, Таирова"),
-        SellerProfile(nickname: "denis_ua", rating: 4.2, reviewsCount: 17, salesCount: 8, purchasesCount: 23, city: "Харьков, Алексеевка"),
+        SellerProfile(nickname: "denis_ua", rating: 4.1, reviewsCount: 17, salesCount: 8, purchasesCount: 23, city: "Харьков, Алексеевка"),
         SellerProfile(nickname: "katya_shop", rating: 4.9, reviewsCount: 64, salesCount: 73, purchasesCount: 15, city: "Киев, Позняки")
     ]
 
@@ -371,16 +432,26 @@ public final class OlxResaleViewModel: ObservableObject {
     }
 
     public var filteredListings: [MarketListing] {
-        listings.filter { item in
+        let base = listings.filter { item in
             guard !item.isSold else { return false }
             let matchesModel = (selectedModelFilter == "Все") || (item.catalogItem.model == selectedModelFilter)
             let matchesCond = (selectedConditionFilter == "Все") || (item.condition.rawValue == selectedConditionFilter)
+            let matchesProfit = !onlyProfitable || (estimatedNetProfit(for: item) > 0)
             let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
             let matchesQuery = q.isEmpty
                 || item.catalogItem.model.lowercased().contains(q)
                 || item.catalogItem.brand.lowercased().contains(q)
                 || item.seller.nickname.lowercased().contains(q)
-            return matchesModel && matchesCond && matchesQuery
+            return matchesModel && matchesCond && matchesProfit && matchesQuery
+        }
+
+        switch sortMode {
+        case .smart:
+            return base.sorted { estimatedNetProfit(for: $0) > estimatedNetProfit(for: $1) }
+        case .priceLow:
+            return base.sorted { $0.askPrice < $1.askPrice }
+        case .priceHigh:
+            return base.sorted { $0.askPrice > $1.askPrice }
         }
     }
 
@@ -389,25 +460,39 @@ public final class OlxResaleViewModel: ObservableObject {
         refreshAuction(showBanner: false)
     }
 
+    public func claimLvzhDrop() {
+        guard !bonusClaimed else {
+            bannerMessage = "Дроп от lvzh уже получен в этом раунде"
+            return
+        }
+        bonusClaimed = true
+        balance += 5000
+        xp += 20
+        bannerMessage = "Дроп от lvzh: +5 000 грн на баланс!"
+    }
+
     public func refreshMarket(showBanner: Bool = true) {
         let available = catalog.filter { $0.minLevel <= level + 1 }.shuffled()
         var generated: [MarketListing] = []
         for item in available.prefix(12) {
             let cond = PhoneCondition.allCases.randomElement()!
             let seller = sellers.randomElement()!
-            let rawAsk = Double(item.marketPrice) * cond.priceMultiplier * Double.random(in: 0.85...1.02)
+            let isHot = Bool.random()
+            let discountFactor = isHot ? Double.random(in: 0.78...0.90) : Double.random(in: 0.86...1.02)
+            let rawAsk = Double(item.marketPrice) * cond.priceMultiplier * discountFactor
             let ask = max(1500, Int(rawAsk / 50) * 50)
             generated.append(MarketListing(
                 catalogItem: item,
                 askPrice: ask,
                 condition: cond,
                 seller: seller,
-                descriptionText: makeDescription(for: item, condition: cond)
+                descriptionText: makeDescription(for: item, condition: cond),
+                isHotDeal: isHot
             ))
         }
         listings = generated
         if showBanner {
-            bannerMessage = "Лента обновлена — появились новые телефоны"
+            bannerMessage = "Лента lvzh_shop обновлена"
         }
     }
 
@@ -426,14 +511,14 @@ public final class OlxResaleViewModel: ObservableObject {
             )
         }
         if showBanner {
-            bannerMessage = "Аукцион обновлён — новые лоты на торгах"
+            bannerMessage = "Аукцион lvzh_shop обновлён"
         }
     }
 
     public func placeAuctionBid(_ lotId: UUID, amount: Int) {
         guard let idx = auctionLots.firstIndex(where: { $0.id == lotId }), !auctionLots[idx].isClaimed else { return }
         guard balance >= amount else {
-            bannerMessage = "Недостаточно средств для ставки \(amount) грн"
+            bannerMessage = "Не хватает средств: нужно \(amount) грн"
             return
         }
         balance -= amount
@@ -448,7 +533,7 @@ public final class OlxResaleViewModel: ObservableObject {
             condition: auctionLots[idx].condition
         )
         inventory.insert(item, at: 0)
-        bannerMessage = "Ставка \(amount) грн сыграла! \(auctionLots[idx].catalogItem.model) на складе"
+        bannerMessage = "Лот \(auctionLots[idx].catalogItem.model) забрал за \(amount) грн"
     }
 
     private func makeDescription(for item: PhoneCatalogItem, condition: PhoneCondition) -> String {
@@ -479,10 +564,10 @@ public final class OlxResaleViewModel: ObservableObject {
         if listings[idx].seller.rating < 4.5 && Bool.random() {
             let extraCond: PhoneCondition = [.brokenScreen, .weakBattery, .dirtyOrBug].randomElement()!
             listings[idx].condition = extraCond
-            listings[idx].descriptionText += " [Проверка выявила: \(extraCond.rawValue.lowercased())]"
-            bannerMessage = "Проверка нашла косяк: \(extraCond.rawValue)!"
+            listings[idx].descriptionText += " [Осмотр выявил: \(extraCond.rawValue.lowercased())]"
+            bannerMessage = "Нашли скрытый косяк: \(extraCond.rawValue)!"
         } else {
-            bannerMessage = "Проверка пройдена: дефекты совпадают с описанием"
+            bannerMessage = "Осмотр пройден: состояние соответствует"
         }
     }
 
@@ -524,7 +609,7 @@ public final class OlxResaleViewModel: ObservableObject {
             ]
         )
         chats.insert(session, at: 0)
-        bannerMessage = "Начат торг с @\(listing.seller.nickname) во вкладке «Чаты»"
+        bannerMessage = "Чат с @\(listing.seller.nickname) открыт"
     }
 
     public func buyListing(_ listing: MarketListing, price: Int) {
@@ -544,6 +629,22 @@ public final class OlxResaleViewModel: ObservableObject {
         )
         inventory.insert(item, at: 0)
         bannerMessage = "Куплено: \(listing.catalogItem.model) за \(price) грн (+25 XP)"
+    }
+
+    public func quickFlipPhone(_ phoneId: UUID) {
+        guard let idx = inventory.firstIndex(where: { $0.id == phoneId }) else { return }
+        let phone = inventory[idx]
+        let quickPrice = max(1000, Int(Double(phone.currentValue) * 0.88 / 50) * 50)
+        let profit = quickPrice - phone.totalInvested
+        balance += quickPrice
+        totalProfit += profit
+        xp += 20
+        dealsHistory.insert(
+            DealRecord(title: "\(phone.catalogItem.model) (срочно)", buyPrice: phone.totalInvested, sellPrice: quickPrice, netProfit: profit, partnerName: "lvzh_outlet"),
+            at: 0
+        )
+        inventory.remove(at: idx)
+        bannerMessage = "Срочный сбыт за \(quickPrice) грн (\(profit >= 0 ? "+\(profit)" : "\(profit)") грн)"
     }
 
     public func repairPhone(_ phoneId: UUID) {
@@ -568,14 +669,14 @@ public final class OlxResaleViewModel: ObservableObject {
         guard let idx = inventory.firstIndex(where: { $0.id == phoneId }), !inventory[idx].isPolished else { return }
         let cost = 350
         guard balance >= cost else {
-            bannerMessage = "Нужно \(cost) грн на чистку и предпродажку"
+            bannerMessage = "Нужно \(cost) грн на чистку"
             return
         }
         balance -= cost
         inventory[idx].spentOnPrep += cost
         inventory[idx].isPolished = true
         xp += 15
-        bannerMessage = "Сделана чистка и настройка (+5% к оценке)"
+        bannerMessage = "Чистка выполнена (+6% к оценке)"
     }
 
     public func listPhoneForSale(_ phoneId: UUID, price: Int) {
@@ -659,6 +760,7 @@ public final class OlxResaleViewModel: ObservableObject {
                 if session.patience <= 0 {
                     session.isClosed = true
                     session.isWalkedAway = true
+                    reputation = max(1.0, (reputation - 0.1).rounded(toPlaces: 1))
                     return "Не, \(proposed) грн вообще не вариант. Я пас, удачи в поиске!"
                 }
                 let counter = max(minAcceptable, Int(Double(proposed + minAcceptable) / 2.0 / 50) * 50)
@@ -676,6 +778,7 @@ public final class OlxResaleViewModel: ObservableObject {
                 if session.patience <= 0 {
                     session.isClosed = true
                     session.isWalkedAway = true
+                    reputation = max(1.0, (reputation - 0.1).rounded(toPlaces: 1))
                     return "Слишком задираешь цену (\(proposed) грн). Я тогда возьму другой вариант, пока!"
                 }
                 let counter = min(maxBudget, Int(Double(proposed + session.currentOffer) / 2.0 / 50) * 50)
@@ -732,6 +835,7 @@ public final class OlxResaleViewModel: ObservableObject {
             }
             balance -= price
             xp += 30
+            reputation = min(5.0, (reputation + 0.1).rounded(toPlaces: 1))
             if let lIdx = listings.firstIndex(where: { $0.id == listingId }) {
                 listings[lIdx].isSold = true
                 let owned = InventoryPhone(
@@ -751,6 +855,7 @@ public final class OlxResaleViewModel: ObservableObject {
             balance += price
             totalProfit += profit
             xp += 60
+            reputation = min(5.0, (reputation + 0.1).rounded(toPlaces: 1))
             chats[idx].isClosed = true
             chats[idx].messages.append(ChatMessage(isFromUser: false, text: "Отлично, беру за \(price) грн! Оплату отправил.", time: nowString()))
             dealsHistory.insert(
@@ -762,16 +867,23 @@ public final class OlxResaleViewModel: ObservableObject {
         }
     }
 
+    public func clearClosedChats() {
+        chats.removeAll { $0.isClosed }
+        bannerMessage = "Закрытые чаты очищены"
+    }
+
     public func resetProgress() {
         balance = 25000
         totalProfit = 0
         xp = 0
+        reputation = 4.8
+        bonusClaimed = false
         inventory.removeAll()
         chats.removeAll()
         dealsHistory.removeAll()
         refreshMarket(showBanner: false)
         refreshAuction(showBanner: false)
-        bannerMessage = "Прогресс обнулён — стартуем с 25 000 грн"
+        bannerMessage = "Прогресс сброшен — старт в lvzh_shop с 25 000 грн"
     }
 
     private func nowString() -> String {
@@ -789,46 +901,49 @@ extension Double {
 }
 
 public struct ContentView: View {
-    @StateObject private var vm = OlxResaleViewModel()
+    @StateObject private var vm = LvzhShopViewModel()
 
     public init() {}
 
     public var body: some View {
+        let palette = ThemePalette(mode: vm.themeMode)
+
         ZStack(alignment: .bottom) {
             TabView {
-                MarketTabView(vm: vm)
+                MarketTabView(vm: vm, palette: palette)
                     .tabItem {
                         Label("Лента", systemImage: "bag.fill")
                     }
 
-                StockTabView(vm: vm)
+                StockTabView(vm: vm, palette: palette)
                     .tabItem {
                         Label("Склад", systemImage: "wrench.and.screwdriver.fill")
                     }
 
-                ChatsTabView(vm: vm)
+                ChatsTabView(vm: vm, palette: palette)
                     .tabItem {
                         Label("Чаты", systemImage: "bubble.left.and.bubble.right.fill")
                     }
 
-                AuctionTabView(vm: vm)
+                AuctionTabView(vm: vm, palette: palette)
                     .tabItem {
                         Label("Аукцион", systemImage: "flame.fill")
                     }
 
-                ProfileTabView(vm: vm)
+                SettingsProfileTabView(vm: vm, palette: palette)
                     .tabItem {
-                        Label("Профиль", systemImage: "person.crop.circle.fill")
+                        Label("Настройки", systemImage: "gearshape.fill")
                     }
             }
-            .tint(.olxTeal)
+            .tint(palette.accent)
+            .preferredColorScheme(palette.isDark ? .dark : .light)
 
             if let msg = vm.bannerMessage {
                 HStack(spacing: 8) {
                     Image(systemName: "bolt.fill")
-                        .foregroundColor(.olxGold)
+                        .foregroundColor(palette.gold)
                     Text(msg)
-                        .font(.caption.weight(.semibold))
+                        .font(.caption.weight(.bold))
                         .foregroundColor(.white)
                         .lineLimit(2)
                     Spacer()
@@ -841,12 +956,12 @@ public struct ContentView: View {
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 9)
-                .background(Color.olxDarker)
+                .background(Color.black.opacity(0.92))
                 .overlay(
-                    RoundedRectangle(cornerRadius: 12)
-                        .stroke(Color.olxMint.opacity(0.4), lineWidth: 1)
+                    RoundedRectangle(cornerRadius: 14)
+                        .stroke(palette.mint.opacity(0.55), lineWidth: 1.5)
                 )
-                .cornerRadius(12)
+                .cornerRadius(14)
                 .shadow(radius: 8)
                 .padding(.horizontal, 12)
                 .padding(.bottom, 58)
@@ -857,7 +972,8 @@ public struct ContentView: View {
 }
 
 struct MarketTabView: View {
-    @ObservedObject var vm: OlxResaleViewModel
+    @ObservedObject var vm: LvzhShopViewModel
+    let palette: ThemePalette
     @State private var selectedListing: MarketListing? = nil
 
     var body: some View {
@@ -865,27 +981,27 @@ struct MarketTabView: View {
             VStack(spacing: 0) {
                 VStack(spacing: 10) {
                     HStack(spacing: 8) {
-                        HStack(spacing: 5) {
-                            Text("OLX")
-                                .font(.title2.weight(.black))
-                                .foregroundColor(.olxMint)
+                        HStack(spacing: 6) {
+                            Text("lvzh_shop")
+                                .font(.title3.weight(.black))
+                                .foregroundColor(palette.mint)
                                 .fixedSize()
-                            Text("FLIP")
+                            Text("v1.0")
                                 .font(.caption2.weight(.black))
                                 .padding(.horizontal, 6)
                                 .padding(.vertical, 2)
-                                .background(Color.olxGold)
-                                .foregroundColor(.olxDarker)
-                                .cornerRadius(5)
+                                .background(palette.gold)
+                                .foregroundColor(Color.black)
+                                .cornerRadius(6)
                                 .fixedSize()
                         }
 
                         VStack(alignment: .leading, spacing: 1) {
                             Text("Ур. \(vm.level) • \(vm.levelTitle)")
                                 .font(.caption2.weight(.bold))
-                                .foregroundColor(.olxMint)
+                                .foregroundColor(palette.mint)
                                 .lineLimit(1)
-                            Text("Профит: \(vm.totalProfit >= 0 ? "+\(vm.totalProfit)" : "\(vm.totalProfit)") грн")
+                            Text("Капитал: \(vm.netWorth) грн")
                                 .font(.caption2)
                                 .foregroundColor(.white.opacity(0.85))
                                 .lineLimit(1)
@@ -896,7 +1012,7 @@ struct MarketTabView: View {
                         HStack(spacing: 4) {
                             Image(systemName: "wallet.pass.fill")
                                 .font(.caption)
-                                .foregroundColor(.olxMint)
+                                .foregroundColor(palette.mint)
                             Text("\(vm.balance) грн")
                                 .font(.footnote.weight(.black))
                                 .foregroundColor(.white)
@@ -904,7 +1020,7 @@ struct MarketTabView: View {
                         }
                         .padding(.horizontal, 10)
                         .padding(.vertical, 6)
-                        .background(.white.opacity(0.12))
+                        .background(.white.opacity(0.14))
                         .cornerRadius(12)
 
                         Button {
@@ -912,41 +1028,89 @@ struct MarketTabView: View {
                         } label: {
                             Image(systemName: "arrow.clockwise")
                                 .font(.footnote.weight(.bold))
-                                .foregroundColor(.olxDarker)
+                                .foregroundColor(Color.black)
                                 .padding(8)
-                                .background(Color.olxMint)
+                                .background(palette.mint)
                                 .clipShape(Circle())
                         }
                     }
 
                     HStack(spacing: 8) {
                         Image(systemName: "magnifyingglass")
-                            .foregroundColor(.olxTeal)
-                        TextField("Поиск модели или продавца...", text: $vm.searchText)
-                            .foregroundColor(.olxDark)
+                            .foregroundColor(palette.accent)
+                        TextField("Поиск в lvzh_shop...", text: $vm.searchText)
+                            .foregroundColor(palette.textPrimary)
                         if !vm.searchText.isEmpty {
                             Button {
                                 vm.searchText = ""
                             } label: {
                                 Image(systemName: "xmark.circle.fill")
-                                    .foregroundColor(.olxMuted)
+                                    .foregroundColor(palette.textSecondary)
                             }
                         }
                     }
                     .padding(.horizontal, 12)
                     .padding(.vertical, 9)
-                    .background(.white)
-                    .cornerRadius(10)
+                    .background(palette.card)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 12)
+                            .stroke(palette.border, lineWidth: 1.5)
+                    )
+                    .cornerRadius(12)
                 }
                 .padding(.horizontal, 14)
                 .padding(.vertical, 12)
                 .background(
                     LinearGradient(
-                        colors: [Color.olxDarker, Color.olxDark],
+                        colors: [palette.headerTop, palette.headerBottom],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     )
                 )
+
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 6) {
+                        Button {
+                            vm.onlyProfitable.toggle()
+                        } label: {
+                            Text(vm.onlyProfitable ? "Только профит ✓" : "Все лоты")
+                                .font(.caption2.weight(.black))
+                                .fixedSize()
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 6)
+                                .background(vm.onlyProfitable ? palette.mint : palette.card)
+                                .foregroundColor(vm.onlyProfitable ? Color.black : palette.textPrimary)
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 14)
+                                        .stroke(Color.black.opacity(0.45), lineWidth: 1.5)
+                                )
+                                .cornerRadius(14)
+                        }
+
+                        ForEach(FeedSortMode.allCases, id: \.self) { mode in
+                            let active = (vm.sortMode == mode)
+                            Button {
+                                vm.sortMode = mode
+                            } label: {
+                                Text(mode.rawValue)
+                                    .font(.caption2.weight(.bold))
+                                    .fixedSize()
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 6)
+                                    .background(active ? palette.gold : palette.card)
+                                    .foregroundColor(active ? Color.black : palette.textPrimary)
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 14)
+                                            .stroke(Color.black.opacity(0.35), lineWidth: 1)
+                                    )
+                                    .cornerRadius(14)
+                            }
+                        }
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.top, 8)
+                }
+                .background(palette.bg)
 
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 6) {
@@ -960,16 +1124,20 @@ struct MarketTabView: View {
                                     .fixedSize()
                                     .padding(.horizontal, 10)
                                     .padding(.vertical, 6)
-                                    .background(active ? Color.olxGold : .white)
-                                    .foregroundColor(active ? .olxDarker : .olxDark)
+                                    .background(active ? palette.accent : palette.card)
+                                    .foregroundColor(active ? Color.white : palette.textPrimary)
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 14)
+                                            .stroke(Color.black.opacity(0.35), lineWidth: 1)
+                                    )
                                     .cornerRadius(14)
                             }
                         }
                     }
                     .padding(.horizontal, 14)
-                    .padding(.top, 8)
+                    .padding(.top, 6)
                 }
-                .background(Color.olxBg)
+                .background(palette.bg)
 
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
@@ -983,8 +1151,12 @@ struct MarketTabView: View {
                                     .fixedSize()
                                     .padding(.horizontal, 12)
                                     .padding(.vertical, 7)
-                                    .background(active ? Color.olxTeal : .white)
-                                    .foregroundColor(active ? .white : .olxDark)
+                                    .background(active ? palette.accent : palette.card)
+                                    .foregroundColor(active ? Color.white : palette.textPrimary)
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 16)
+                                            .stroke(Color.black.opacity(0.35), lineWidth: 1)
+                                    )
                                     .cornerRadius(16)
                             }
                         }
@@ -992,12 +1164,12 @@ struct MarketTabView: View {
                     .padding(.horizontal, 14)
                     .padding(.vertical, 8)
                 }
-                .background(Color.olxBg)
+                .background(palette.bg)
 
                 ScrollView {
                     LazyVStack(spacing: 10) {
                         ForEach(vm.filteredListings) { listing in
-                            ListingCardView(vm: vm, listing: listing) {
+                            ListingCardView(vm: vm, listing: listing, palette: palette) {
                                 selectedListing = listing
                             }
                         }
@@ -1005,37 +1177,50 @@ struct MarketTabView: View {
                     .padding(.horizontal, 14)
                     .padding(.bottom, 24)
                 }
-                .background(Color.olxBg)
+                .background(palette.bg)
             }
             .toolbar(.hidden, for: .navigationBar)
             .sheet(item: $selectedListing) { listing in
-                ListingInspectView(vm: vm, listing: listing)
+                ListingInspectView(vm: vm, listing: listing, palette: palette)
             }
         }
     }
 }
 
 struct ListingCardView: View {
-    @ObservedObject var vm: OlxResaleViewModel
+    @ObservedObject var vm: LvzhShopViewModel
     let listing: MarketListing
+    let palette: ThemePalette
     let onTap: () -> Void
 
     var body: some View {
         Button(action: onTap) {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .top, spacing: 12) {
-                    PhoneVisualPreview(item: listing.catalogItem, condition: listing.condition)
+                    CartoonPhoneView(item: listing.catalogItem, condition: listing.condition, palette: palette)
 
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("\(listing.catalogItem.model) • \(listing.catalogItem.storage)")
-                            .font(.subheadline.weight(.bold))
-                            .foregroundColor(.olxDark)
-                            .lineLimit(1)
+                        HStack(spacing: 6) {
+                            Text("\(listing.catalogItem.model) • \(listing.catalogItem.storage)")
+                                .font(.subheadline.weight(.black))
+                                .foregroundColor(palette.textPrimary)
+                                .lineLimit(1)
+                            if listing.isHotDeal {
+                                Text("СКИДКА")
+                                    .font(.system(size: 8, weight: .black))
+                                    .padding(.horizontal, 5)
+                                    .padding(.vertical, 2)
+                                    .background(palette.gold)
+                                    .foregroundColor(Color.black)
+                                    .cornerRadius(5)
+                                    .fixedSize()
+                            }
+                        }
 
                         HStack(spacing: 6) {
                             Text("\(listing.askPrice) грн")
                                 .font(.headline.weight(.black))
-                                .foregroundColor(.olxDark)
+                                .foregroundColor(palette.textPrimary)
                                 .fixedSize()
 
                             let profit = vm.estimatedNetProfit(for: listing)
@@ -1045,9 +1230,9 @@ struct ListingCardView: View {
                                     .fixedSize()
                                     .padding(.horizontal, 6)
                                     .padding(.vertical, 2)
-                                    .background(Color.green.opacity(0.15))
-                                    .foregroundColor(Color(red: 0.04, green: 0.62, blue: 0.30))
-                                    .cornerRadius(5)
+                                    .background(Color.green.opacity(0.18))
+                                    .foregroundColor(Color(red: 0.04, green: 0.65, blue: 0.32))
+                                    .cornerRadius(6)
                             }
                         }
 
@@ -1057,19 +1242,19 @@ struct ListingCardView: View {
                                 .fixedSize()
                                 .padding(.horizontal, 7)
                                 .padding(.vertical, 2)
-                                .background(listing.condition.badgeColor.opacity(0.14))
+                                .background(listing.condition.badgeColor.opacity(0.16))
                                 .foregroundColor(listing.condition.badgeColor)
-                                .cornerRadius(5)
+                                .cornerRadius(6)
 
-                            Text(listing.catalogItem.demandLabel)
+                            Text("АКБ \(listing.condition.batteryHealth)%")
                                 .font(.caption2.weight(.semibold))
-                                .foregroundColor(.olxTeal)
+                                .foregroundColor(palette.textSecondary)
                                 .fixedSize()
                         }
 
-                        Text("\(listing.seller.city) • Открыть осмотр")
-                            .font(.caption2)
-                            .foregroundColor(.olxMuted)
+                        Text("\(listing.seller.city) • Нажми для осмотра")
+                            .font(.caption2.weight(.semibold))
+                            .foregroundColor(palette.accent)
                             .lineLimit(1)
                     }
                     Spacer(minLength: 0)
@@ -1080,27 +1265,32 @@ struct ListingCardView: View {
                 HStack {
                     Text("@\(listing.seller.nickname)")
                         .font(.caption.weight(.bold))
-                        .foregroundColor(.olxDark)
+                        .foregroundColor(palette.textPrimary)
                     Text("★ \(String(format: "%.1f", listing.seller.rating))")
                         .font(.caption.weight(.bold))
-                        .foregroundColor(.olxGold)
+                        .foregroundColor(palette.gold)
                     Spacer()
                     Text("Продаж: \(listing.seller.salesCount)")
                         .font(.caption2)
-                        .foregroundColor(.olxMuted)
+                        .foregroundColor(palette.textSecondary)
                 }
             }
             .padding(12)
-            .background(Color.olxCard)
-            .cornerRadius(12)
+            .background(palette.card)
+            .overlay(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .stroke(Color.black.opacity(palette.isDark ? 0.45 : 0.25), lineWidth: 1.5)
+            )
+            .cornerRadius(16)
         }
         .buttonStyle(.plain)
     }
 }
 
 struct ListingInspectView: View {
-    @ObservedObject var vm: OlxResaleViewModel
+    @ObservedObject var vm: LvzhShopViewModel
     let listing: MarketListing
+    let palette: ThemePalette
     @Environment(\.dismiss) private var dismiss
     @State private var customPrice: String = ""
 
@@ -1113,75 +1303,80 @@ struct ListingInspectView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     HStack(spacing: 14) {
-                        PhoneVisualPreview(item: currentListing.catalogItem, condition: currentListing.condition, width: 108, height: 126)
+                        CartoonPhoneView(item: currentListing.catalogItem, condition: currentListing.condition, palette: palette, width: 108, height: 126)
 
                         VStack(alignment: .leading, spacing: 5) {
                             Text("\(currentListing.catalogItem.brand) \(currentListing.catalogItem.model)")
                                 .font(.title3.weight(.black))
-                                .foregroundColor(.olxDark)
+                                .foregroundColor(palette.textPrimary)
                             Text("Память: \(currentListing.catalogItem.storage) • \(currentListing.catalogItem.demandLabel)")
                                 .font(.caption)
-                                .foregroundColor(.olxMuted)
+                                .foregroundColor(palette.textSecondary)
                             Text("Цена лота: \(currentListing.askPrice) грн")
                                 .font(.headline.weight(.bold))
-                                .foregroundColor(.olxTeal)
+                                .foregroundColor(palette.accent)
                             Text("После ремонта: ~\(Int(Double(currentListing.catalogItem.marketPrice) * PhoneCondition.refurbished.priceMultiplier)) грн")
                                 .font(.caption.weight(.bold))
-                                .foregroundColor(Color(red: 0.04, green: 0.62, blue: 0.30))
+                                .foregroundColor(Color(red: 0.04, green: 0.65, blue: 0.32))
                         }
                     }
 
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Диагностика")
                             .font(.subheadline.weight(.bold))
+                            .foregroundColor(palette.textPrimary)
                         Text("• Состояние: \(currentListing.condition.rawValue)")
                             .font(.caption.weight(.bold))
                             .foregroundColor(currentListing.condition.badgeColor)
                         Text("• АКБ: \(currentListing.condition.batteryHealth)%")
                             .font(.caption)
+                            .foregroundColor(palette.textPrimary)
                         Text("• \(currentListing.condition.diagnosticsText)")
                             .font(.caption)
-                            .foregroundColor(.olxMuted)
+                            .foregroundColor(palette.textSecondary)
                     }
                     .padding(12)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(.white)
-                    .cornerRadius(12)
+                    .background(palette.card)
+                    .cornerRadius(14)
 
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Описание")
                             .font(.subheadline.weight(.bold))
+                            .foregroundColor(palette.textPrimary)
                         Text(currentListing.descriptionText)
                             .font(.subheadline)
+                            .foregroundColor(palette.textPrimary)
                     }
                     .padding(12)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(.white)
-                    .cornerRadius(12)
+                    .background(palette.card)
+                    .cornerRadius(14)
 
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Продавец: @\(currentListing.seller.nickname)")
                             .font(.subheadline.weight(.bold))
+                            .foregroundColor(palette.textPrimary)
                         Text("★ \(String(format: "%.1f", currentListing.seller.rating)) (\(currentListing.seller.reviewsCount)) • Продаж: \(currentListing.seller.salesCount) • \(currentListing.seller.city)")
                             .font(.caption)
-                            .foregroundColor(.olxMuted)
+                            .foregroundColor(palette.textSecondary)
                     }
                     .padding(12)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(.white)
-                    .cornerRadius(12)
+                    .background(palette.card)
+                    .cornerRadius(14)
 
                     HStack(spacing: 10) {
                         Button {
                             vm.inspectListing(currentListing.id)
                         } label: {
                             Text(currentListing.isChecked ? "Проверено" : "Проверка (250)")
-                                .font(.caption.weight(.bold))
+                                .font(.caption.weight(.black))
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 12)
-                                .background(currentListing.isChecked ? Color.gray.opacity(0.25) : Color.olxGold)
-                                .foregroundColor(currentListing.isChecked ? .olxMuted : .olxDarker)
-                                .cornerRadius(10)
+                                .background(currentListing.isChecked ? Color.gray.opacity(0.25) : palette.gold)
+                                .foregroundColor(currentListing.isChecked ? palette.textSecondary : Color.black)
+                                .cornerRadius(12)
                         }
                         .disabled(currentListing.isChecked)
 
@@ -1190,12 +1385,12 @@ struct ListingInspectView: View {
                             dismiss()
                         } label: {
                             Text("Поторговаться")
-                                .font(.caption.weight(.bold))
+                                .font(.caption.weight(.black))
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 12)
-                                .background(Color.olxTeal)
-                                .foregroundColor(.white)
-                                .cornerRadius(10)
+                                .background(palette.accent)
+                                .foregroundColor(Color.white)
+                                .cornerRadius(12)
                         }
                     }
 
@@ -1204,19 +1399,20 @@ struct ListingInspectView: View {
                         dismiss()
                     } label: {
                         Text("Купить за \(currentListing.askPrice) грн")
-                            .font(.headline.weight(.bold))
+                            .font(.headline.weight(.black))
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 13)
-                            .background(Color.olxDark)
-                            .foregroundColor(.olxMint)
-                            .cornerRadius(12)
+                            .background(Color.black)
+                            .foregroundColor(palette.mint)
+                            .cornerRadius(14)
                     }
 
                     HStack(spacing: 8) {
                         TextField("Своя цена (грн)", text: $customPrice)
+                            .foregroundColor(palette.textPrimary)
                             .padding(10)
-                            .background(.white)
-                            .cornerRadius(10)
+                            .background(palette.card)
+                            .cornerRadius(12)
 
                         Button("Взять") {
                             if let p = Int(customPrice), p > 0 {
@@ -1224,18 +1420,18 @@ struct ListingInspectView: View {
                                 dismiss()
                             }
                         }
-                        .font(.caption.weight(.bold))
+                        .font(.caption.weight(.black))
                         .padding(.horizontal, 14)
                         .padding(.vertical, 11)
-                        .background(Color.olxTeal)
-                        .foregroundColor(.white)
-                        .cornerRadius(10)
+                        .background(palette.accent)
+                        .foregroundColor(Color.white)
+                        .cornerRadius(12)
                     }
                 }
                 .padding(14)
             }
-            .background(Color.olxBg)
-            .navigationTitle("Осмотр телефона")
+            .background(palette.bg)
+            .navigationTitle("Осмотр в lvzh_shop")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -1247,7 +1443,8 @@ struct ListingInspectView: View {
 }
 
 struct StockTabView: View {
-    @ObservedObject var vm: OlxResaleViewModel
+    @ObservedObject var vm: LvzhShopViewModel
+    let palette: ThemePalette
 
     var body: some View {
         NavigationStack {
@@ -1258,38 +1455,41 @@ struct StockTabView: View {
                             Text("Баланс: \(vm.balance) грн")
                                 .font(.headline.weight(.bold))
                                 .foregroundColor(.white)
-                            Text("Профит: \(vm.totalProfit >= 0 ? "+\(vm.totalProfit)" : "\(vm.totalProfit)") грн")
+                            Text("Профит: \(vm.totalProfit >= 0 ? "+\(vm.totalProfit)" : "\(vm.totalProfit)") грн • Склад: \(vm.stockEstimatedValue) грн")
                                 .font(.caption)
-                                .foregroundColor(.olxMint)
+                                .foregroundColor(palette.mint)
                         }
                         Spacer()
-                        Text("Склад: \(vm.inventory.count)")
-                            .font(.subheadline.weight(.bold))
-                            .foregroundColor(.olxGold)
+                        Text("\(vm.inventory.count) шт.")
+                            .font(.subheadline.weight(.black))
+                            .foregroundColor(palette.gold)
                     }
                     .padding(14)
-                    .background(Color.olxDark)
-                    .cornerRadius(12)
+                    .background(
+                        LinearGradient(colors: [palette.headerTop, palette.headerBottom], startPoint: .leading, endPoint: .trailing)
+                    )
+                    .cornerRadius(16)
 
                     if vm.inventory.isEmpty {
                         VStack(spacing: 8) {
                             Image(systemName: "wrench.and.screwdriver.fill")
                                 .font(.system(size: 36))
-                                .foregroundColor(.olxTeal)
+                                .foregroundColor(palette.accent)
                             Text("Склад пуст")
                                 .font(.headline)
-                            Text("Купи телефон в «Ленте» или «Аукционе», почини при необходимости и выставь на продажу.")
+                                .foregroundColor(palette.textPrimary)
+                            Text("Купи лот в «Ленте» или «Аукционе», почини при необходимости и выставь на продажу.")
                                 .font(.caption)
-                                .foregroundColor(.olxMuted)
+                                .foregroundColor(palette.textSecondary)
                                 .multilineTextAlignment(.center)
                         }
                         .padding(28)
                         .frame(maxWidth: .infinity)
-                        .background(.white)
-                        .cornerRadius(12)
+                        .background(palette.card)
+                        .cornerRadius(16)
                     } else {
                         ForEach(vm.inventory) { phone in
-                            StockItemCard(vm: vm, phone: phone)
+                            StockItemCard(vm: vm, phone: phone, palette: palette)
                         }
                     }
 
@@ -1297,60 +1497,64 @@ struct StockTabView: View {
                         VStack(alignment: .leading, spacing: 8) {
                             Text("История сделок")
                                 .font(.subheadline.weight(.bold))
+                                .foregroundColor(palette.textPrimary)
                             ForEach(vm.dealsHistory) { deal in
                                 HStack {
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(deal.title)
                                             .font(.caption.weight(.bold))
+                                            .foregroundColor(palette.textPrimary)
                                         Text("@\(deal.partnerName) • Вложено \(deal.buyPrice) → Продажа \(deal.sellPrice)")
                                             .font(.caption2)
-                                            .foregroundColor(.olxMuted)
+                                            .foregroundColor(palette.textSecondary)
                                     }
                                     Spacer()
                                     Text(deal.netProfit >= 0 ? "+\(deal.netProfit) грн" : "\(deal.netProfit) грн")
                                         .font(.caption.weight(.black))
-                                        .foregroundColor(deal.netProfit >= 0 ? Color(red: 0.04, green: 0.62, blue: 0.30) : .red)
+                                        .foregroundColor(deal.netProfit >= 0 ? Color(red: 0.04, green: 0.65, blue: 0.32) : .red)
                                 }
                                 .padding(8)
-                                .background(Color.olxBg)
-                                .cornerRadius(8)
+                                .background(palette.bg)
+                                .cornerRadius(10)
                             }
                         }
                         .padding(12)
-                        .background(.white)
-                        .cornerRadius(12)
+                        .background(palette.card)
+                        .cornerRadius(16)
                     }
                 }
                 .padding(14)
                 .padding(.bottom, 24)
             }
-            .background(Color.olxBg)
-            .navigationTitle("Склад и ремонт")
+            .background(palette.bg)
+            .navigationTitle("Склад lvzh_shop")
         }
     }
 }
 
 struct StockItemCard: View {
-    @ObservedObject var vm: OlxResaleViewModel
+    @ObservedObject var vm: LvzhShopViewModel
     let phone: InventoryPhone
+    let palette: ThemePalette
     @State private var priceText: String = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 12) {
-                PhoneVisualPreview(item: phone.catalogItem, condition: phone.condition, width: 80, height: 94)
+                CartoonPhoneView(item: phone.catalogItem, condition: phone.condition, palette: palette, width: 80, height: 94)
                 VStack(alignment: .leading, spacing: 4) {
                     Text("\(phone.catalogItem.model) • \(phone.catalogItem.storage)")
                         .font(.headline.weight(.bold))
+                        .foregroundColor(palette.textPrimary)
                     Text("Вложено всего: \(phone.totalInvested) грн")
                         .font(.caption)
-                        .foregroundColor(.olxMuted)
+                        .foregroundColor(palette.textSecondary)
                     Text("Состояние: \(phone.condition.rawValue)\(phone.isPolished ? " + Чистка" : "")")
                         .font(.caption.weight(.bold))
                         .foregroundColor(phone.condition.badgeColor)
                     Text("Оценка: ~\(phone.currentValue) грн • Топ: ~\(phone.refurbishedValue) грн")
                         .font(.caption.weight(.bold))
-                        .foregroundColor(.olxTeal)
+                        .foregroundColor(palette.accent)
                 }
             }
 
@@ -1361,12 +1565,12 @@ struct StockItemCard: View {
                         vm.repairPhone(phone.id)
                     } label: {
                         Text("Починить (\(repCost))")
-                            .font(.caption.weight(.bold))
+                            .font(.caption.weight(.black))
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 10)
                             .background(Color.orange)
                             .foregroundColor(.white)
-                            .cornerRadius(10)
+                            .cornerRadius(12)
                     }
                 }
 
@@ -1375,21 +1579,34 @@ struct StockItemCard: View {
                         vm.polishPhone(phone.id)
                     } label: {
                         Text("Чистка (350)")
-                            .font(.caption.weight(.bold))
+                            .font(.caption.weight(.black))
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 10)
-                            .background(Color.olxDark)
-                            .foregroundColor(.olxMint)
-                            .cornerRadius(10)
+                            .background(Color.black)
+                            .foregroundColor(palette.mint)
+                            .cornerRadius(12)
                     }
+                }
+
+                Button {
+                    vm.quickFlipPhone(phone.id)
+                } label: {
+                    Text("Срочно сбыть")
+                        .font(.caption.weight(.black))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 10)
+                        .background(palette.gold)
+                        .foregroundColor(Color.black)
+                        .cornerRadius(12)
                 }
             }
 
             HStack(spacing: 8) {
                 TextField("Цена продажи", text: $priceText)
+                    .foregroundColor(palette.textPrimary)
                     .padding(10)
-                    .background(Color.olxBg)
-                    .cornerRadius(10)
+                    .background(palette.bg)
+                    .cornerRadius(12)
                     .onAppear {
                         if priceText.isEmpty { priceText = "\(phone.currentValue)" }
                     }
@@ -1398,22 +1615,27 @@ struct StockItemCard: View {
                     let p = Int(priceText) ?? phone.currentValue
                     vm.listPhoneForSale(phone.id, price: max(1000, p))
                 }
-                .font(.caption.weight(.bold))
+                .font(.caption.weight(.black))
                 .padding(.horizontal, 14)
                 .padding(.vertical, 11)
-                .background(Color.olxTeal)
+                .background(palette.accent)
                 .foregroundColor(.white)
-                .cornerRadius(10)
+                .cornerRadius(12)
             }
         }
         .padding(12)
-        .background(.white)
-        .cornerRadius(12)
+        .background(palette.card)
+        .overlay(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .stroke(Color.black.opacity(palette.isDark ? 0.45 : 0.25), lineWidth: 1.5)
+        )
+        .cornerRadius(16)
     }
 }
 
 struct ChatsTabView: View {
-    @ObservedObject var vm: OlxResaleViewModel
+    @ObservedObject var vm: LvzhShopViewModel
+    let palette: ThemePalette
 
     var body: some View {
         NavigationStack {
@@ -1421,12 +1643,12 @@ struct ChatsTabView: View {
                 if vm.chats.isEmpty {
                     Text("Чатов пока нет. Открой телефон в «Ленте» для торга или выставь свой аппарат со «Склада».")
                         .font(.subheadline)
-                        .foregroundColor(.olxMuted)
+                        .foregroundColor(palette.textSecondary)
                         .padding(.vertical)
                 } else {
                     ForEach(vm.chats) { session in
                         NavigationLink {
-                            ChatRoomView(vm: vm, chatId: session.id)
+                            ChatRoomView(vm: vm, chatId: session.id, palette: palette)
                         } label: {
                             VStack(alignment: .leading, spacing: 4) {
                                 HStack {
@@ -1434,15 +1656,15 @@ struct ChatsTabView: View {
                                         .font(.headline.weight(.bold))
                                     Text("★ \(String(format: "%.1f", session.partnerRating))")
                                         .font(.caption.weight(.bold))
-                                        .foregroundColor(.olxGold)
+                                        .foregroundColor(palette.gold)
                                     Spacer()
                                     Text(session.isWalkedAway ? "Ушёл" : (session.isClosed ? "Закрыто" : "\(session.currentOffer) грн"))
                                         .font(.caption.weight(.black))
-                                        .foregroundColor(session.isClosed ? .gray : .olxTeal)
+                                        .foregroundColor(session.isClosed ? .gray : palette.accent)
                                 }
                                 Text("\(session.title) • \(session.style.rawValue)")
                                     .font(.caption2)
-                                    .foregroundColor(.olxMuted)
+                                    .foregroundColor(palette.textSecondary)
                                 Text(session.messages.last?.text ?? "")
                                     .font(.caption)
                                     .lineLimit(1)
@@ -1453,13 +1675,24 @@ struct ChatsTabView: View {
                 }
             }
             .navigationTitle("Чаты (\(vm.chats.filter { !$0.isClosed }.count))")
+            .toolbar {
+                if vm.chats.contains(where: { $0.isClosed }) {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("Очистить") {
+                            vm.clearClosedChats()
+                        }
+                        .font(.caption.weight(.bold))
+                    }
+                }
+            }
         }
     }
 }
 
 struct ChatRoomView: View {
-    @ObservedObject var vm: OlxResaleViewModel
+    @ObservedObject var vm: LvzhShopViewModel
     let chatId: UUID
+    let palette: ThemePalette
     @State private var draft: String = ""
 
     private var chat: ChatSession? {
@@ -1473,10 +1706,11 @@ struct ChatRoomView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("@\(chat.partnerName) • \(chat.style.rawValue)")
                             .font(.subheadline.weight(.bold))
+                            .foregroundColor(palette.textPrimary)
                             .lineLimit(1)
                         Text("Оффер: \(chat.currentOffer) грн • Терпение: \(max(0, chat.patience))/3")
                             .font(.caption)
-                            .foregroundColor(.olxTeal)
+                            .foregroundColor(palette.accent)
                     }
                     Spacer()
                     if !chat.isClosed {
@@ -1487,13 +1721,13 @@ struct ChatRoomView: View {
                         .fixedSize()
                         .padding(.horizontal, 10)
                         .padding(.vertical, 8)
-                        .background(Color.olxDark)
-                        .foregroundColor(.olxMint)
-                        .cornerRadius(8)
+                        .background(Color.black)
+                        .foregroundColor(palette.mint)
+                        .cornerRadius(10)
                     }
                 }
                 .padding(10)
-                .background(.white)
+                .background(palette.card)
 
                 ScrollView {
                     LazyVStack(spacing: 8) {
@@ -1503,53 +1737,55 @@ struct ChatRoomView: View {
                                 VStack(alignment: msg.isFromUser ? .trailing : .leading, spacing: 2) {
                                     Text(msg.text)
                                         .font(.subheadline)
-                                        .foregroundColor(msg.isFromUser ? .white : .olxDark)
+                                        .foregroundColor(msg.isFromUser ? .white : palette.textPrimary)
                                     Text(msg.time)
                                         .font(.system(size: 10))
-                                        .foregroundColor(msg.isFromUser ? .white.opacity(0.75) : .olxMuted)
+                                        .foregroundColor(msg.isFromUser ? .white.opacity(0.75) : palette.textSecondary)
                                 }
                                 .padding(10)
-                                .background(msg.isFromUser ? Color.olxTeal : .white)
-                                .cornerRadius(12)
+                                .background(msg.isFromUser ? palette.accent : palette.card)
+                                .cornerRadius(14)
                                 if !msg.isFromUser { Spacer() }
                             }
                         }
                     }
                     .padding(12)
                 }
-                .background(Color.olxBg)
+                .background(palette.bg)
 
                 if !chat.isClosed {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
                             ForEach([
+                                ("-1000 грн", { vm.adjustOffer(in: chatId, delta: -1000) }),
                                 ("-500 грн", { vm.adjustOffer(in: chatId, delta: -500) }),
                                 ("+500 грн", { vm.adjustOffer(in: chatId, delta: 500) }),
-                                ("Забирай сегодня", { vm.sendMessage(in: chatId, text: "Забирай сегодня, договорились!") }),
-                                ("Состояние топ", { vm.sendMessage(in: chatId, text: "Аппарат живой, состояние топ.") })
+                                ("Согласен на твою", { vm.completeDeal(in: chatId) }),
+                                ("Забирай сегодня", { vm.sendMessage(in: chatId, text: "Забирай сегодня, договорились!") })
                             ], id: \.0) { label, action in
                                 Button(action: action) {
                                     Text(label)
-                                        .font(.caption.weight(.bold))
+                                        .font(.caption.weight(.black))
                                         .padding(.horizontal, 10)
                                         .padding(.vertical, 7)
-                                        .background(Color.olxTeal)
+                                        .background(palette.accent)
                                         .foregroundColor(.white)
-                                        .cornerRadius(8)
+                                        .cornerRadius(10)
                                 }
                             }
                         }
                         .padding(.horizontal, 12)
                         .padding(.vertical, 6)
                     }
-                    .background(Color.olxBg)
+                    .background(palette.bg)
                 }
 
                 HStack(spacing: 8) {
                     TextField("Сообщение...", text: $draft)
+                        .foregroundColor(palette.textPrimary)
                         .padding(10)
-                        .background(Color.olxBg)
-                        .cornerRadius(10)
+                        .background(palette.bg)
+                        .cornerRadius(12)
 
                     Button {
                         vm.sendMessage(in: chatId, text: draft)
@@ -1558,12 +1794,12 @@ struct ChatRoomView: View {
                         Image(systemName: "paperplane.fill")
                             .foregroundColor(.white)
                             .padding(10)
-                            .background(Color.olxTeal)
+                            .background(palette.accent)
                             .clipShape(Circle())
                     }
                 }
                 .padding(10)
-                .background(.white)
+                .background(palette.card)
             }
         }
         .navigationTitle(chat?.title ?? "Чат")
@@ -1572,7 +1808,8 @@ struct ChatRoomView: View {
 }
 
 struct AuctionTabView: View {
-    @ObservedObject var vm: OlxResaleViewModel
+    @ObservedObject var vm: LvzhShopViewModel
+    let palette: ThemePalette
 
     var body: some View {
         NavigationStack {
@@ -1580,60 +1817,63 @@ struct AuctionTabView: View {
                 VStack(spacing: 12) {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("Горячий аукцион")
+                            Text("Аукцион lvzh_shop")
                                 .font(.headline.weight(.bold))
                                 .foregroundColor(.white)
                             Text("Баланс: \(vm.balance) грн")
                                 .font(.caption)
-                                .foregroundColor(.olxMint)
+                                .foregroundColor(palette.mint)
                         }
                         Spacer()
                         Button {
                             vm.refreshAuction()
                         } label: {
                             Image(systemName: "arrow.clockwise")
-                                .foregroundColor(.olxDarker)
+                                .foregroundColor(Color.black)
                                 .padding(8)
-                                .background(Color.olxGold)
+                                .background(palette.gold)
                                 .clipShape(Circle())
                         }
                     }
                     .padding(14)
-                    .background(Color.olxDark)
-                    .cornerRadius(12)
+                    .background(
+                        LinearGradient(colors: [palette.headerTop, palette.headerBottom], startPoint: .leading, endPoint: .trailing)
+                    )
+                    .cornerRadius(16)
 
                     ForEach(vm.auctionLots) { lot in
                         VStack(alignment: .leading, spacing: 10) {
                             HStack(spacing: 12) {
-                                PhoneVisualPreview(item: lot.catalogItem, condition: lot.condition, width: 78, height: 92)
+                                CartoonPhoneView(item: lot.catalogItem, condition: lot.condition, palette: palette, width: 78, height: 92)
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text("\(lot.catalogItem.model) • \(lot.catalogItem.storage)")
                                         .font(.headline.weight(.bold))
+                                        .foregroundColor(palette.textPrimary)
                                     Text("Состояние: \(lot.condition.rawValue)")
                                         .font(.caption.weight(.bold))
                                         .foregroundColor(lot.condition.badgeColor)
-                                    Text("Текущая ставка: \(lot.currentBid) грн (ставок: \(lot.bidsCount))")
+                                    Text("Ставка: \(lot.currentBid) грн (ставок: \(lot.bidsCount))")
                                         .font(.caption.weight(.bold))
-                                        .foregroundColor(.olxTeal)
+                                        .foregroundColor(palette.accent)
                                 }
                             }
 
                             if lot.isClaimed {
                                 Text("Лот выкуплен тобой")
                                     .font(.caption.weight(.bold))
-                                    .foregroundColor(.olxMuted)
+                                    .foregroundColor(palette.textSecondary)
                             } else {
                                 HStack(spacing: 8) {
                                     Button {
                                         vm.placeAuctionBid(lot.id, amount: lot.currentBid + 500)
                                     } label: {
                                         Text("Ставка \(lot.currentBid + 500)")
-                                            .font(.caption.weight(.bold))
+                                            .font(.caption.weight(.black))
                                             .frame(maxWidth: .infinity)
                                             .padding(.vertical, 10)
-                                            .background(Color.olxTeal)
+                                            .background(palette.accent)
                                             .foregroundColor(.white)
-                                            .cornerRadius(10)
+                                            .cornerRadius(12)
                                     }
 
                                     Button {
@@ -1643,34 +1883,63 @@ struct AuctionTabView: View {
                                             .font(.caption.weight(.black))
                                             .frame(maxWidth: .infinity)
                                             .padding(.vertical, 10)
-                                            .background(Color.olxGold)
-                                            .foregroundColor(.olxDarker)
-                                            .cornerRadius(10)
+                                            .background(palette.gold)
+                                            .foregroundColor(Color.black)
+                                            .cornerRadius(12)
                                     }
                                 }
                             }
                         }
                         .padding(12)
-                        .background(.white)
-                        .cornerRadius(12)
+                        .background(palette.card)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                .stroke(Color.black.opacity(palette.isDark ? 0.45 : 0.25), lineWidth: 1.5)
+                        )
+                        .cornerRadius(16)
                     }
                 }
                 .padding(14)
                 .padding(.bottom, 24)
             }
-            .background(Color.olxBg)
+            .background(palette.bg)
             .navigationTitle("Аукцион")
         }
     }
 }
 
-struct ProfileTabView: View {
-    @ObservedObject var vm: OlxResaleViewModel
+struct SettingsProfileTabView: View {
+    @ObservedObject var vm: LvzhShopViewModel
+    let palette: ThemePalette
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("Настройки оформления")
+                            .font(.headline.weight(.bold))
+                            .foregroundColor(palette.textPrimary)
+
+                        Picker("Тема", selection: $vm.themeMode) {
+                            ForEach(AppThemeMode.allCases, id: \.self) { mode in
+                                Text(mode.rawValue).tag(mode)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+
+                        Text("Выбери светлый или чёрный стиль интерфейса lvzh_shop.")
+                            .font(.caption)
+                            .foregroundColor(palette.textSecondary)
+                    }
+                    .padding(14)
+                    .background(palette.card)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            .stroke(Color.black.opacity(palette.isDark ? 0.45 : 0.25), lineWidth: 1.5)
+                    )
+                    .cornerRadius(16)
+
                     VStack(alignment: .leading, spacing: 8) {
                         HStack {
                             Text("Уровень \(vm.level) • \(vm.levelTitle)")
@@ -1679,54 +1948,68 @@ struct ProfileTabView: View {
                             Spacer()
                             Text("\(vm.xpInCurrentLevel)/150 XP")
                                 .font(.caption.weight(.bold))
-                                .foregroundColor(.olxMint)
+                                .foregroundColor(palette.mint)
                         }
                         ProgressView(value: Double(vm.xpInCurrentLevel), total: 150)
-                            .tint(.olxMint)
+                            .tint(palette.mint)
 
-                        Text("Баланс: \(vm.balance) грн • Чистый профит: \(vm.totalProfit >= 0 ? "+\(vm.totalProfit)" : "\(vm.totalProfit)") грн")
+                        Text("Репутация: ★ \(String(format: "%.1f", vm.reputation)) • Профит: \(vm.totalProfit >= 0 ? "+\(vm.totalProfit)" : "\(vm.totalProfit)") грн")
                             .font(.caption)
-                            .foregroundColor(.white.opacity(0.85))
+                            .foregroundColor(.white.opacity(0.88))
+
+                        if !vm.bonusClaimed {
+                            Button {
+                                vm.claimLvzhDrop()
+                            } label: {
+                                Text("Забрать бонус от lvzh (+5 000 грн)")
+                                    .font(.caption.weight(.black))
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 10)
+                                    .background(palette.gold)
+                                    .foregroundColor(Color.black)
+                                    .cornerRadius(12)
+                            }
+                        }
                     }
                     .padding(14)
-                    .background(Color.olxDark)
-                    .cornerRadius(12)
+                    .background(
+                        LinearGradient(colors: [palette.headerTop, palette.headerBottom], startPoint: .leading, endPoint: .trailing)
+                    )
+                    .cornerRadius(16)
 
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Достижения")
                             .font(.subheadline.weight(.bold))
+                            .foregroundColor(palette.textPrimary)
                         Label("Первый флип — закрыто сделок: \(vm.dealsHistory.count)", systemImage: vm.dealsHistory.count >= 1 ? "checkmark.circle.fill" : "circle")
                             .font(.caption)
-                            .foregroundColor(vm.dealsHistory.count >= 1 ? .olxTeal : .olxMuted)
+                            .foregroundColor(vm.dealsHistory.count >= 1 ? palette.accent : palette.textSecondary)
                         Label("Мастер торга — достигнут 2+ уровень", systemImage: vm.level >= 2 ? "checkmark.circle.fill" : "circle")
                             .font(.caption)
-                            .foregroundColor(vm.level >= 2 ? .olxTeal : .olxMuted)
-                        Label("Опытный магнат — профит от 20 000 грн", systemImage: vm.totalProfit >= 20000 ? "checkmark.circle.fill" : "circle")
+                            .foregroundColor(vm.level >= 2 ? palette.accent : palette.textSecondary)
+                        Label("Магнат lvzh_shop — профит от 20 000 грн", systemImage: vm.totalProfit >= 20000 ? "checkmark.circle.fill" : "circle")
                             .font(.caption)
-                            .foregroundColor(vm.totalProfit >= 20000 ? .olxTeal : .olxMuted)
+                            .foregroundColor(vm.totalProfit >= 20000 ? palette.accent : palette.textSecondary)
                     }
                     .padding(14)
-                    .background(.white)
-                    .cornerRadius(12)
+                    .background(palette.card)
+                    .cornerRadius(16)
 
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Рыночные ориентиры")
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("О приложении")
+                            .font(.headline.weight(.bold))
+                            .foregroundColor(palette.textPrimary)
+                        Text("Создатель: lvzh")
                             .font(.subheadline.weight(.bold))
-                        ForEach(vm.catalog) { item in
-                            HStack {
-                                Text("\(item.model) • \(item.demandLabel)")
-                                    .font(.caption.weight(.semibold))
-                                Spacer()
-                                Text("~\(item.marketPrice) грн")
-                                    .font(.caption.weight(.bold))
-                                    .foregroundColor(.olxTeal)
-                            }
-                            .padding(.vertical, 2)
-                        }
+                            .foregroundColor(palette.accent)
+                        Text("Версия 1.0")
+                            .font(.caption.weight(.semibold))
+                            .foregroundColor(palette.textSecondary)
                     }
                     .padding(14)
-                    .background(.white)
-                    .cornerRadius(12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(palette.card)
+                    .cornerRadius(16)
 
                     Button(role: .destructive) {
                         vm.resetProgress()
@@ -1735,15 +2018,15 @@ struct ProfileTabView: View {
                             .font(.caption.weight(.bold))
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 11)
-                            .background(.white)
-                            .cornerRadius(10)
+                            .background(palette.card)
+                            .cornerRadius(12)
                     }
                 }
                 .padding(14)
                 .padding(.bottom, 24)
             }
-            .background(Color.olxBg)
-            .navigationTitle("Профиль")
+            .background(palette.bg)
+            .navigationTitle("Настройки")
         }
     }
 }
