@@ -1,6 +1,5 @@
 import SwiftUI
 import AVFoundation
-import AuthenticationServices
 
 // MARK: - 1. Distinct Multi-Track Music & SFX Engine
 
@@ -11,9 +10,9 @@ public enum MusicTrack: String, CaseIterable, Codable, Sendable {
 
     var hint: String {
         switch self {
-        case .cheerfulPop: return "Бодрая поп-мелодия в высоком темпе"
-        case .neonArcade: return "Пульсирующий электро-драйв с басом"
-        case .chillMarket: return "Спокойные мягкие аккорды для неспешного торга"
+        case .cheerfulPop: return "Бодрый мажорный перебор — легко и весело"
+        case .neonArcade: return "Пульсирующий аркадный грув с басом — для драйва"
+        case .chillMarket: return "Плавные мягкие аккорды — спокойно для торга и склада"
         }
     }
 }
@@ -84,7 +83,7 @@ final class CartoonSoundEngine: ObservableObject {
     }
 
     enum SfxKind {
-        case click, coin, spin, win, chat, repair, alert, ai, fun
+        case click, coin, spin, win, lose, chat, repair, alert, ai, fun
     }
 
     private func buildDistinctTrackWavData(track: MusicTrack) -> Data? {
@@ -114,7 +113,7 @@ final class CartoonSoundEngine: ObservableObject {
 
         let totalSamples = Int(Double(sampleRate) * duration)
         var samples = [Float](repeating: 0, count: totalSamples)
-        let stepSamples = totalSamples / freqs.count
+        let stepSamples = max(1, totalSamples / freqs.count)
 
         for i in 0..<totalSamples {
             let noteIdx = min(freqs.count - 1, i / stepSamples)
@@ -149,13 +148,14 @@ final class CartoonSoundEngine: ObservableObject {
         case .coin: freqs = [987.77, 1318.51]; noteLen = 0.08
         case .spin: freqs = [440, 554.37, 659.25, 880, 659.25, 1046.50]; noteLen = 0.06
         case .win: freqs = [523.25, 659.25, 783.99, 1046.50, 1318.51]; noteLen = 0.09
+        case .lose: freqs = [349.23, 311.13, 261.63]; noteLen = 0.09
         case .chat: freqs = [587.33, 880.00]; noteLen = 0.07
         case .repair: freqs = [392.0, 523.25, 659.25]; noteLen = 0.08
         case .alert: freqs = [330.0, 261.63]; noteLen = 0.10
         case .ai: freqs = [783.99, 1046.50, 1318.51]; noteLen = 0.07
         case .fun: freqs = [659.25, 880.00, 1174.66, 1567.98]; noteLen = 0.065
         }
-        let perNote = Int(Double(sampleRate) * noteLen)
+        let perNote = max(1, Int(Double(sampleRate) * noteLen))
         let totalSamples = perNote * freqs.count
         var samples = [Float](repeating: 0, count: totalSamples)
 
@@ -289,7 +289,7 @@ struct CartoonTermLabel: View {
                 .font(.system(.subheadline, design: .rounded).weight(.black))
                 .foregroundColor(palette.textPrimary)
             Text(meaning)
-                .font(.system(.caption2, design: .rounded).weight(.medium))
+                .font(.system(.caption2, design: .rounded).weight(.semibold))
                 .foregroundColor(palette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -381,14 +381,14 @@ public enum BuyCategory: String, CaseIterable, Codable, Sendable {
 
     var shortHint: String {
         switch self {
-        case .phones: return "50+ моделей смартфонов — быстрый оборот и спрос"
-        case .computers: return "50+ ноутов и ПК — крупный чек и мощный апгрейд"
-        case .consoles: return "50+ консолей и геймпадов — стабильный спрос"
-        case .cars: return "50+ авто — жирный профит и торг"
-        case .vacuums: return "50+ пылесосов и роботов — чистота и сезонность"
-        case .tablets: return "50+ планшетов — экраны, стилусы и работа"
-        case .audio: return "50+ наушников, колонок и камер — быстрые лоты"
-        case .wearables: return "50+ часов, браслетов и дронов — трендовые вещи"
+        case .phones: return "52 смартфона — быстрый оборот и спрос"
+        case .computers: return "52 ноутбука и ПК — крупный чек и мощный апгрейд"
+        case .consoles: return "52 консоли и геймпада — стабильный спрос"
+        case .cars: return "52 авто — жирный профит и торг"
+        case .vacuums: return "52 пылесоса и робота — чистота и сезонность"
+        case .tablets: return "52 планшета — экраны, стилусы и работа"
+        case .audio: return "52 товара аудио и фото — быстрые лоты"
+        case .wearables: return "52 часов, браслета и дрона — трендовые вещи"
         }
     }
 }
@@ -541,8 +541,8 @@ public enum LotCondition: String, CaseIterable, Codable, Sendable {
 
     var plainExplanation: String {
         switch self {
-        case .broken: return "Есть поломка или трещина — можно починить и продать дороже"
-        case .weakPart: return "Слабый аккумулятор или деталь — замена повысит цену"
+        case .broken: return "Есть поломка или трещина — можно починить на складе и продать дороже"
+        case .weakPart: return "Слабый аккумулятор или узел — замена поднимет цену"
         case .dirtyBug: return "Запылился или глючит софт — чистка и настройка быстро исправят"
         case .good: return "Рабочий товар без серьёзных проблем"
         case .refurbished: return "Полностью проверен и восстановлен — максимальная цена"
@@ -676,18 +676,19 @@ public struct InventoryLot: Identifiable, Codable, Sendable {
 
     public var totalInvested: Int { buyPrice + spentOnPrep }
 
-    public var currentValue: Int {
-        let newMult = isNewItem ? 1.09 : 1.0
-        let badgeMult: Double
+    private var badgeMultiplier: Double {
         switch editionBadge {
-        case .none: badgeMult = 1.0
-        case .lvzhGold: badgeMult = 1.07
-        case .cyberWave: badgeMult = 1.06
-        case .proVerified: badgeMult = 1.05
-        case .turboSticker: badgeMult = 1.10
-        case .megaGlare: badgeMult = 1.08
+        case .none: return 1.0
+        case .lvzhGold: return 1.07
+        case .cyberWave: return 1.06
+        case .proVerified: return 1.05
+        case .turboSticker: return 1.10
+        case .megaGlare: return 1.08
         }
-        let extras = 1.0
+    }
+
+    private var extrasMultiplier: Double {
+        1.0
             + (isPolished ? 0.06 : 0.0)
             + (hasBatterySwap ? 0.08 : 0.0)
             + (hasGlassOrProtect ? 0.04 : 0.0)
@@ -695,29 +696,16 @@ public struct InventoryLot: Identifiable, Codable, Sendable {
             + (isBoosted ? 0.04 : 0.0)
             + (isInsured ? 0.03 : 0.0)
             + (hasGlareWrap ? 0.05 : 0.0)
-        return Int(Double(item.marketPrice) * condition.priceMultiplier * extras * newMult * badgeMult)
+    }
+
+    public var currentValue: Int {
+        let newMult = isNewItem ? 1.09 : 1.0
+        return Int(Double(item.marketPrice) * condition.priceMultiplier * extrasMultiplier * newMult * badgeMultiplier)
     }
 
     public var refurbishedValue: Int {
         let newMult = isNewItem ? 1.09 : 1.0
-        let badgeMult: Double
-        switch editionBadge {
-        case .none: badgeMult = 1.0
-        case .lvzhGold: badgeMult = 1.07
-        case .cyberWave: badgeMult = 1.06
-        case .proVerified: badgeMult = 1.05
-        case .turboSticker: badgeMult = 1.10
-        case .megaGlare: badgeMult = 1.08
-        }
-        let extras = 1.0
-            + (isPolished ? 0.06 : 0.0)
-            + (hasBatterySwap ? 0.08 : 0.0)
-            + (hasGlassOrProtect ? 0.04 : 0.0)
-            + (hasExtraKit ? 0.05 : 0.0)
-            + (isBoosted ? 0.04 : 0.0)
-            + (isInsured ? 0.03 : 0.0)
-            + (hasGlareWrap ? 0.05 : 0.0)
-        return Int(Double(item.marketPrice) * LotCondition.refurbished.priceMultiplier * extras * newMult * badgeMult)
+        return Int(Double(item.marketPrice) * LotCondition.refurbished.priceMultiplier * extrasMultiplier * newMult * badgeMultiplier)
     }
 }
 
@@ -1112,11 +1100,11 @@ struct StudioProductArtworkView: View {
     }
 }
 
-// MARK: - 6. ViewModel (50+ Items Per Category, Smart Chat Replies, All-Topic AI + Creators)
+// MARK: - 6. ViewModel (40% Win / 60% Loss Roulette, Bug-Free, 52+ Items Per Tab)
 
 @MainActor
 public final class LvzhShopViewModel: ObservableObject {
-    private let saveKey = "lvzh_shop_ultimate_v20"
+    private let saveKey = "lvzh_shop_clean_v21"
 
     @Published public var googleAccount: GoogleAccountProfile = GoogleAccountProfile(
         isSignedIn: false,
@@ -1318,7 +1306,6 @@ public final class LvzhShopViewModel: ObservableObject {
         return topPrice - listing.askPrice - effectiveRepairCost(for: listing.condition) - currentDeliveryFee
     }
 
-    // Builds >= 50 items per category (400 total)
     private func buildFiftyPlusCatalog() -> [CatalogLotItem] {
         let catSpecs: [(BuyCategory, VisualArtworkKind, [(String, String, Int, String, String)])] = [
             (.phones, .phonePro, [
@@ -1527,7 +1514,6 @@ public final class LvzhShopViewModel: ObservableObject {
         ]
     }
 
-    // Answers ANY question — including creators (user's nickname + Максим)
     public func askGameAi(_ rawQuestion: String) {
         let q = rawQuestion.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !q.isEmpty else { return }
@@ -1543,7 +1529,7 @@ public final class LvzhShopViewModel: ObservableObject {
         } else if lower.contains("покупат") || lower.contains("выгод") || lower.contains("лот") || lower.contains("что брать") {
             reply = "Выгоднее всего брать лоты со значком «ВЫГОДА» или в состоянии «Битый / Ремонт» и «Села батарея»: делаешь ребилд и апгрейды на складе, добавляешь блик/бейдж и продаёшь дороже вложений."
         } else if lower.contains("играт") || lower.contains("как") || lower.contains("тактик") || lower.contains("совет") {
-            reply = "Совет от lvzh_AI: 1) Забирай ежедневный приз в «Рулетке». 2) Выбирай выгодные лоты (в каждой категории их больше 50!). 3) На «Складе» улучшай товар и клей бейдж. 4) Продавай в «Чатах» или сбывай быстро, а прибыль вкладывай в «Бизнес и топ»."
+            reply = "Совет от lvzh_AI: 1) Забирай ежедневный приз в «Рулетке» (40% шанс выигрыша). 2) Выбирай выгодные лоты (в каждой категории их 52!). 3) На «Складе» улучшай товар и клей бейдж. 4) Продавай в «Чатах» или сбывай быстро, а прибыль вкладывай в «Бизнес и топ»."
         } else if lower.contains("привет") || lower.contains("хай") || lower.contains("здаров") {
             reply = "Привет, @\(activeDisplayName)! Я на связи и готов ответить на любой вопрос — про игру, создателей (@\(activeDisplayName) и Максим) или любую тему."
         } else {
@@ -1554,7 +1540,6 @@ public final class LvzhShopViewModel: ObservableObject {
         CartoonSoundEngine.shared.playSfx(.ai)
     }
 
-    // Extra Fun Trick Action
     public func triggerFunTrick() {
         funActionsUsed += 1
         let bonus = 1200
@@ -1635,21 +1620,23 @@ public final class LvzhShopViewModel: ObservableObject {
         CartoonSoundEngine.shared.playSfx(.click)
     }
 
+    // 40% win / 60% loss
     public func playQuickFlipMiniGame(guessHigher: Bool) {
         let cost = 1500
         guard balance >= cost else { bannerMessage = "Нужно \(cost) грн на мини-игру"; return }
         balance -= cost
         miniGamesPlayed += 1
         let roll = Int.random(in: 1...100)
-        let won = guessHigher ? (roll >= 50) : (roll < 50)
+        let won = roll <= 40
         if won {
-            let prize = 3400
+            let prize = 3200
             balance += prize; totalProfit += (prize - cost); xp += 25
-            bannerMessage = "🎯 Выпало \(roll) — выигрыш +3 400 грн!"
+            bannerMessage = "🎯 Повезло (40%): \(roll) — выигрыш +3 200 грн!"
             CartoonSoundEngine.shared.playSfx(.win)
         } else {
-            bannerMessage = "🎲 Выпало \(roll) — попробуй ещё!"
-            CartoonSoundEngine.shared.playSfx(.click)
+            totalProfit -= cost
+            bannerMessage = "🎲 Мимо (60%): \(roll) — попробуй ещё!"
+            CartoonSoundEngine.shared.playSfx(.lose)
         }
     }
 
@@ -1658,7 +1645,7 @@ public final class LvzhShopViewModel: ObservableObject {
         guard balance >= cost else { bannerMessage = "Нужно \(cost) грн на посылку"; return }
         balance -= cost; mysteryOpenedCount += 1
         let item = catalog.randomElement()!
-        let cond: LotCondition = [.good, .refurbished, .weakPart].randomElement()!
+        let cond: LotCondition = [.good, .refurbished, .weakPart, .broken].randomElement()!
         let isNew = Bool.random()
         xp += 45
         inventory.insert(InventoryLot(item: item, buyPrice: cost, spentOnPrep: 0, condition: cond, isNewItem: isNew, hasGlareWrap: Bool.random(), deliveryInfo: currentDeliveryInfo()), at: 0)
@@ -1667,21 +1654,43 @@ public final class LvzhShopViewModel: ObservableObject {
         CartoonSoundEngine.shared.playSfx(.win)
     }
 
-    public func spinLuckyWheel() {
+    // 40% win / 60% loss on spin wheel
+    @discardableResult
+    public func spinLuckyWheel(extraBonus: Int = 0, labelPrefix: String = "Колесо удачи") -> (won: Bool, title: String, desc: String) {
         let cost = 2000
-        guard balance >= cost else { bannerMessage = "Нужно \(cost) грн на прокрут"; return }
-        balance -= cost; spinsCount += 1
-        let rewards = [12000, 5500, 3500, 2500, 7500]
-        let prize = rewards.randomElement()!
-        balance += prize; xp += 30
-        bannerMessage = "🎡 Выигрыш +\(prize) грн!"
-        CartoonSoundEngine.shared.playSfx(.coin)
+        guard balance >= cost else {
+            bannerMessage = "Нужно \(cost) грн на прокрут"
+            return (false, "Не хватает средств", "Нужно \(cost) грн для прокрута")
+        }
+        balance -= cost
+        spinsCount += 1
+        let roll = Int.random(in: 1...100)
+        let won = roll <= 40
+
+        if won {
+            let rewards = [12000, 6500, 4500, 8500]
+            let prize = (rewards.randomElement() ?? 6500) + extraBonus
+            balance += prize
+            totalProfit += (prize - cost)
+            xp += 35
+            spinHistory.insert(SpinHistoryEntry(prizeTitle: "\(labelPrefix): Выигрыш", rewardText: "+\(prize) грн", dayLabel: "День \(worldDay)"), at: 0)
+            bannerMessage = "🎉 Выигрыш (40%): +\(prize) грн!"
+            CartoonSoundEngine.shared.playSfx(.win)
+            return (true, "Выигрыш +\(prize) грн!", "Шанс выигрыша 40% — сегодня повезло!")
+        } else {
+            totalProfit -= cost
+            spinHistory.insert(SpinHistoryEntry(prizeTitle: "\(labelPrefix): Проигрыш", rewardText: "-\(cost) грн", dayLabel: "День \(worldDay)"), at: 0)
+            bannerMessage = "😅 Проигрыш (60%): барабан не принёс приз (-2 000 грн)"
+            CartoonSoundEngine.shared.playSfx(.lose)
+            return (false, "Проигрыш (-2 000 грн)", "Шанс выигрыша 40%, проигрыша 60% — попробуй в другой раз")
+        }
     }
 
     public func rerollListingPriceTag(listingId: UUID) {
         guard let idx = listings.firstIndex(where: { $0.id == listingId }) else { return }
         let all = PriceTagTheme.allCases
-        let nextTheme = all[(all.firstIndex(of: listings[idx].priceTagTheme) ?? 0 + 1) % all.count]
+        let currentIdx = all.firstIndex(of: listings[idx].priceTagTheme) ?? 0
+        let nextTheme = all[(currentIdx + 1) % all.count]
         listings[idx].priceTagTheme = nextTheme
         bannerMessage = "Ценник: \(nextTheme.rawValue)"
         CartoonSoundEngine.shared.playSfx(.click)
@@ -2101,7 +2110,6 @@ public final class LvzhShopViewModel: ObservableObject {
         CartoonSoundEngine.shared.playSfx(.win)
     }
 
-    // Clear, helpful answers to user questions in chat
     public func sendMessage(in chatId: UUID, text: String) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, let idx = chats.firstIndex(where: { $0.id == chatId }) else { return }
@@ -2112,17 +2120,19 @@ public final class LvzhShopViewModel: ObservableObject {
             let partner = chats[idx].partnerName
             let title = chats[idx].title
             let offer = chats[idx].currentOffer
+            let cityNow = self.selectedCity
+            let branchNow = self.selectedBranch
             let replyText: String
 
             if chats[idx].isScammer {
                 replyText = "Слушай, @\(activeDisplayName), давай без проверки по \(title) — закидывай сразу или я ухожу на \(offer) грн."
             } else if low.contains("скид") || low.contains("торг") || low.contains("дешев") || low.contains("цена") || low.contains("сколько") {
                 chats[idx].currentOffer = max(1000, offer - 300)
-                replyText = "По цене на \(title): сейчас предлагаю \(chats[idx].currentOffer) грн (стартовая была \(offer) грн). Подходит?"
+                replyText = "По цене на \(title): сейчас предлагаю \(chats[idx].currentOffer) грн (было \(offer) грн). Подходит?"
             } else if low.contains("состоян") || low.contains("батаре") || low.contains("экран") || low.contains("дефект") || low.contains("царапин") {
-                replyText = "По состоянию \(title): корпус аккуратный, экран без битых пикселей, аккумулятор и узлы проверены. Готов обсуждать за \(offer) грн."
+                replyText = "По состоянию \(title): корпус аккуратный, экран целый, узлы проверены. Готов обсуждать за \(offer) грн."
             } else if low.contains("достав") || low.contains("город") || low.contains("отправлен") || low.contains("встреч") {
-                replyText = "По доставке \(title): отправлю в \(vm.selectedCity) через \(vm.selectedBranch), всё упакую надёжно."
+                replyText = "По доставке \(title): отправлю в \(cityNow) через \(branchNow), упакую надёжно."
             } else if low.contains("обмен") || low.contains("гарант") {
                 replyText = "По \(title) можно оформить безопасную сделку на \(offer) грн — напиши, если берёшь!"
             } else {
@@ -2244,7 +2254,7 @@ public final class LvzhShopViewModel: ObservableObject {
     }
 }
 
-// MARK: - 7. Root Content View (Includes "Суть игры" Tab + Press Bounce Animation)
+// MARK: - 7. Root Content View
 
 public struct ContentView: View {
     @StateObject private var vm = LvzhShopViewModel()
@@ -2331,7 +2341,7 @@ struct GameEssenceTabView: View {
                         VStack(alignment: .leading, spacing: 3) {
                             Text("Суть игры lvzh_shop").font(.system(.headline, design: .rounded).weight(.black)).foregroundColor(.white)
                             Text("Создатели: @\(vm.activeDisplayName) и Максим").font(.system(.caption, design: .rounded).weight(.bold)).foregroundColor(palette.mint)
-                            Text("Собери империю: закупка → склад → чат/сбыт → бизнес и топ")
+                            Text("Покупай выгодно → улучшай на складе → продавай с плюсом → строй сеть бизнеса")
                                 .font(.system(.caption2, design: .rounded)).foregroundColor(.white.opacity(0.88))
                         }
                     }
@@ -2340,18 +2350,18 @@ struct GameEssenceTabView: View {
                     .cornerRadius(16)
 
                     VStack(alignment: .leading, spacing: 10) {
-                        CartoonTermLabel(term: "1. Покупки (50+ товаров в каждой вкладке)", meaning: "Выбирай из 8 категорий по 50+ позиций, смотри выгоду, торгуйся в чатах, открывай посылки или играй в 50/50.", palette: palette)
-                        CartoonTermLabel(term: "2. Склад и сервис", meaning: "Делай ремонт, меняй батареи, клей бликовую плёнку и бейджи — так стоимость товара растёт.", palette: palette)
-                        CartoonTermLabel(term: "3. Чаты и анти-скам", meaning: "Обсуждай цену и детали с покупателями и продавцами; скамеров можно банить за награду +2 000 грн.", palette: palette)
-                        CartoonTermLabel(term: "4. Бизнес и таблица лидеров", meaning: "Открывай филиалы, нанимай людей, запускай рекламу, забирай кассу и обгоняй соперников по общему капиталу.", palette: palette)
-                        CartoonTermLabel(term: "5. Рулетка и приколюхи", meaning: "Забирай ежедневные призы, переключай разные фоновые мелодии и жми на приколюхи для бонусов.", palette: palette)
+                        CartoonTermLabel(term: "1. Покупки (52 товара в каждой из 8 вкладок)", meaning: "Смотри цену, выгоду и состояние лота, торгуйся в чате, открывай посылки или играй в 50/50.", palette: palette)
+                        CartoonTermLabel(term: "2. Склад и сервис", meaning: "Делай ремонт, меняй батареи, клей блик и бейджи — так стоимость товара растёт.", palette: palette)
+                        CartoonTermLabel(term: "3. Чаты и анти-скам", meaning: "Спрашивай о скидке, состоянии и доставке; скамеров можно забанить за награду +2 000 грн.", palette: palette)
+                        CartoonTermLabel(term: "4. Бизнес и таблица лидеров", meaning: "Открывай филиалы, нанимай сотрудников, запускай рекламу, забирай кассу и обгоняй игроков по капиталу.", palette: palette)
+                        CartoonTermLabel(term: "5. Рулетка (40% выигрыш / 60% проигрыш)", meaning: "Честный шанс: 40% побед и 60% неудач. Плюс разные фоновые мелодии и приколюхи.", palette: palette)
                     }
                     .padding(14).frame(maxWidth: .infinity, alignment: .leading).background(palette.card).cornerRadius(16)
 
                     Button { vm.triggerFunTrick() } label: {
                         HStack {
                             Image(systemName: "wand.and.stars")
-                            Text("Крутая приколюха: зарядить удачу (+1 200 грн)")
+                            Text("Приколюха: зарядить удачу (+1 200 грн)")
                         }
                         .font(.system(.caption, design: .rounded).weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 12)
                         .background(palette.gold).foregroundColor(.black).cornerRadius(12)
@@ -2395,8 +2405,8 @@ struct RealGoogleSignInSheet: View {
                         HStack(spacing: 10) {
                             GameAppIconView(palette: palette, size: 42)
                             CartoonTermLabel(
-                                term: "Вход через Google и возврат в lvzh_shop",
-                                meaning: "Нажми «Открыть Google» — выберешь аккаунт и вернёшься в игру (или впиши свой Gmail ниже)",
+                                term: "Вход через Google и профиль lvzh_shop",
+                                meaning: "Укажи свой Gmail, имя и ник — сохраним профиль и начислим +10 000 грн",
                                 palette: palette
                             )
                         }
@@ -2464,7 +2474,7 @@ struct RealGoogleSignInSheet: View {
                         } label: {
                             HStack(spacing: 8) {
                                 Image(systemName: "person.crop.circle.badge.checkmark")
-                                Text("Подтвердить и вернуться в игру")
+                                Text("Подтвердить и сохранить")
                             }
                             .font(.system(.subheadline, design: .rounded).weight(.black))
                             .frame(maxWidth: .infinity).padding(.vertical, 12)
@@ -2574,7 +2584,7 @@ struct GameOnlyAiSheetView: View {
     }
 }
 
-// MARK: - 10. Market Tab (50+ Items Per Tab + App Icon + Fun Trick Button)
+// MARK: - 10. Market Tab
 
 struct MarketTabView: View {
     @ObservedObject var vm: LvzhShopViewModel
@@ -2705,13 +2715,13 @@ struct MarketTabView: View {
                                 .background(palette.gold).foregroundColor(.black).cornerRadius(12)
                         }
                         Button { vm.spinLuckyWheel() } label: {
-                            Text("🎡 Колесо (2000)")
+                            Text("🎡 Колесо 40/60 (2000)")
                                 .font(.system(.caption2, design: .rounded).weight(.black)).fixedSize()
                                 .padding(.horizontal, 9).padding(.vertical, 6)
                                 .background(palette.mint).foregroundColor(.black).cornerRadius(12)
                         }
                         Button { vm.playQuickFlipMiniGame(guessHigher: true) } label: {
-                            Text("🎯 Игра 50/50 (1500)")
+                            Text("🎯 Игра 40/60 (1500)")
                                 .font(.system(.caption2, design: .rounded).weight(.black)).fixedSize()
                                 .padding(.horizontal, 9).padding(.vertical, 6)
                                 .background(palette.accent).foregroundColor(.white).cornerRadius(12)
@@ -3196,14 +3206,15 @@ struct ChatRoomView: View {
                 if !chat.isClosed {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
-                            ForEach([
-                                ("-1000 грн", { vm.adjustOffer(in: chatId, delta: -1000) }),
-                                ("-500 грн", { vm.adjustOffer(in: chatId, delta: -500) }),
-                                ("+500 грн", { vm.adjustOffer(in: chatId, delta: 500) }),
-                                ("Какое состояние?", { vm.sendMessage(in: chatId, text: "Какое состояние?") }),
-                                ("Сделаешь скидку?", { vm.sendMessage(in: chatId, text: "Сделаешь скидку?") })
-                            ], id: \.0) { label, action in
-                                Button(action: action) {
+                            ForEach(["-1000 грн", "-500 грн", "+500 грн", "Какое состояние?", "Сделаешь скидку?"], id: \.self) { label in
+                                Button {
+                                    switch label {
+                                    case "-1000 грн": vm.adjustOffer(in: chatId, delta: -1000)
+                                    case "-500 грн": vm.adjustOffer(in: chatId, delta: -500)
+                                    case "+500 грн": vm.adjustOffer(in: chatId, delta: 500)
+                                    default: vm.sendMessage(in: chatId, text: label)
+                                    }
+                                } label: {
                                     Text(label).font(.system(.caption, design: .rounded).weight(.black)).padding(.horizontal, 10).padding(.vertical, 7).background(palette.accent).foregroundColor(.white).cornerRadius(10)
                                 }
                             }
@@ -3401,23 +3412,14 @@ struct BusinessAndLeadersTabView: View {
     }
 }
 
-// MARK: - 14. Daily Roulette Tab
+// MARK: - 14. Daily Roulette Tab (40% Win / 60% Loss)
 
 struct DailyRouletteTabView: View {
     @ObservedObject var vm: LvzhShopViewModel
     let palette: ThemePalette
 
-    private let prizes: [(title: String, desc: String, money: Int, xpGain: Int)] = [
-        ("Мега-джекпот lvzh", "Крупный бонус деньгами и опытом", 15000, 70),
-        ("Скидка перекупа", "Дополнительный капитал на закупку", 7500, 35),
-        ("Экспресс-доставка", "Возврат расходов на путь", 4500, 25),
-        ("Опыт мастера", "Быстрый рост уровня", 3000, 60),
-        ("Турбо-касса", "Усиление баланса", 9500, 40),
-        ("Счастливый день", "Приятный приз", 6000, 30)
-    ]
-
-    @State private var resultTitle: String = "Рулетка готова"
-    @State private var resultDesc: String = "Забери ежедневный приз или крути барабан за монеты"
+    @State private var resultTitle: String = "Рулетка готова (40% выигрыш / 60% проигрыш)"
+    @State private var resultDesc: String = "Шанс выигрыша — 40%, проигрыша — 60%. Выбери ежедневный приз или крутку за 2 000 грн"
 
     var body: some View {
         NavigationStack {
@@ -3427,15 +3429,15 @@ struct DailyRouletteTabView: View {
                         HStack(spacing: 8) {
                             GameAppIconView(palette: palette, size: 38)
                             VStack(alignment: .leading, spacing: 1) {
-                                Text("Ежедневная рулетка lvzh_shop")
+                                Text("Рулетка lvzh_shop (40% / 60%)")
                                     .font(.system(.title3, design: .rounded).weight(.black)).foregroundColor(.white)
                                 Text("Серия дней: \(vm.rouletteStreak) • День \(vm.worldDay) • Баланс: \(vm.balance) грн")
                                     .font(.system(.caption, design: .rounded).weight(.bold)).foregroundColor(palette.mint)
                             }
                         }
                         CartoonTermLabel(
-                            term: "Ежедневный приз (раз в игровой день)",
-                            meaning: "Повышенная награда раз в день + крутки за монеты в любое время",
+                            term: "Шансы: 40% выигрыш, 60% проигрыш",
+                            meaning: "Каждый прокрут проверяет удачу 40/60: при победе получаешь крупный приз, при проигрыше теряешь ставку",
                             palette: palette
                         )
                     }
@@ -3454,13 +3456,13 @@ struct DailyRouletteTabView: View {
                                 .frame(width: 76, height: 76)
                                 .overlay(
                                     VStack(spacing: 1) {
-                                        Text("LVZH").font(.system(.caption, design: .rounded).weight(.black)).foregroundColor(palette.accent)
-                                        Text("ПРИЗ").font(.system(.caption2, design: .rounded).weight(.bold)).foregroundColor(palette.textSecondary)
+                                        Text("40 / 60").font(.system(.caption2, design: .rounded).weight(.black)).foregroundColor(palette.accent)
+                                        Text("LVZH").font(.system(.caption, design: .rounded).weight(.black)).foregroundColor(palette.textPrimary)
                                     }
                                 )
                         }
 
-                        Text(resultTitle).font(.system(.headline, design: .rounded).weight(.black)).foregroundColor(palette.textPrimary)
+                        Text(resultTitle).font(.system(.headline, design: .rounded).weight(.black)).foregroundColor(palette.textPrimary).multilineTextAlignment(.center)
                         Text(resultDesc).font(.system(.caption, design: .rounded)).foregroundColor(palette.textSecondary).multilineTextAlignment(.center)
 
                         let canDaily = vm.dailyRouletteClaimedDay != vm.worldDay
@@ -3468,24 +3470,19 @@ struct DailyRouletteTabView: View {
                         HStack(spacing: 10) {
                             Button {
                                 CartoonSoundEngine.shared.playSfx(.spin)
-                                let p = prizes.randomElement()!
                                 if canDaily {
                                     vm.dailyRouletteClaimedDay = vm.worldDay
                                     vm.rouletteStreak += 1
-                                    let gain = p.money + 2500
-                                    vm.balance += gain; vm.xp += p.xpGain + 20; vm.spinsCount += 1
-                                    vm.spinHistory.insert(SpinHistoryEntry(prizeTitle: "Ежедневный: \(p.title)", rewardText: "+\(gain) грн", dayLabel: "День \(vm.worldDay)"), at: 0)
-                                    resultTitle = "Ежедневный: \(p.title)"
-                                    resultDesc = "+\(gain) грн и +\(p.xpGain + 20) XP!"
-                                    vm.bannerMessage = "Ежедневный приз: +\(gain) грн!"
-                                    CartoonSoundEngine.shared.playSfx(.win)
+                                    let res = vm.spinLuckyWheel(extraBonus: 2500, labelPrefix: "Ежедневный")
+                                    resultTitle = res.title
+                                    resultDesc = res.desc
                                 } else {
-                                    vm.spinLuckyWheel()
-                                    resultTitle = "Ежедневный уже забран"
-                                    resultDesc = "Крути барабан за 2 000 грн!"
+                                    let res = vm.spinLuckyWheel(extraBonus: 0, labelPrefix: "Колесо")
+                                    resultTitle = res.title
+                                    resultDesc = res.desc
                                 }
                             } label: {
-                                Text(canDaily ? "Ежедневный приз" : "Забрано ✓")
+                                Text(canDaily ? "Ежедневный (40/60)" : "Ежедневный ✓")
                                     .font(.system(.caption, design: .rounded).weight(.black))
                                     .frame(maxWidth: .infinity).padding(.vertical, 12)
                                     .background(canDaily ? palette.mint : palette.elevatedCard)
@@ -3495,14 +3492,9 @@ struct DailyRouletteTabView: View {
 
                             Button {
                                 CartoonSoundEngine.shared.playSfx(.spin)
-                                let before = vm.balance
-                                vm.spinLuckyWheel()
-                                if vm.balance != before {
-                                    let p = prizes.randomElement()!
-                                    vm.spinHistory.insert(SpinHistoryEntry(prizeTitle: p.title, rewardText: "Колесо удачи", dayLabel: "День \(vm.worldDay)"), at: 0)
-                                    resultTitle = p.title
-                                    resultDesc = p.desc
-                                }
+                                let res = vm.spinLuckyWheel(extraBonus: 0, labelPrefix: "Колесо")
+                                resultTitle = res.title
+                                resultDesc = res.desc
                             } label: {
                                 Text("Крутить (2 000)")
                                     .font(.system(.caption, design: .rounded).weight(.black))
@@ -3523,12 +3515,12 @@ struct DailyRouletteTabView: View {
 
                     if !vm.spinHistory.isEmpty {
                         VStack(alignment: .leading, spacing: 8) {
-                            CartoonTermLabel(term: "История прокрутов", meaning: "Последние выигрыши в рулетке", palette: palette)
+                            CartoonTermLabel(term: "История прокрутов", meaning: "Последние результаты (40% выигрыш / 60% проигрыш)", palette: palette)
                             ForEach(vm.spinHistory.prefix(6)) { item in
                                 HStack {
                                     Text("\(item.prizeTitle) (\(item.dayLabel))").font(.system(.caption, design: .rounded).weight(.bold)).foregroundColor(palette.textPrimary)
                                     Spacer()
-                                    Text(item.rewardText).font(.system(.caption, design: .rounded).weight(.black)).foregroundColor(palette.accent)
+                                    Text(item.rewardText).font(.system(.caption, design: .rounded).weight(.black)).foregroundColor(item.rewardText.hasPrefix("+") ? palette.accent : .red)
                                 }
                                 .padding(8).background(palette.bg).cornerRadius(10)
                             }
@@ -3561,7 +3553,7 @@ struct SettingsTabView: View {
                             GameAppIconView(palette: palette, size: 48)
                             CartoonTermLabel(
                                 term: "Иконка lvzh_shop, профиль и вход через Google",
-                                meaning: "Подключает твой Google-аккаунт с возвратом в игру и даёт бонус +10 000 грн",
+                                meaning: "Подключает твой Google-аккаунт и даёт бонус +10 000 грн",
                                 palette: palette
                             )
                         }
@@ -3588,7 +3580,7 @@ struct SettingsTabView: View {
                     .padding(14).background(palette.card).cornerRadius(16)
 
                     VStack(alignment: .leading, spacing: 10) {
-                        Text("Стиль, цвета, звуки и мелодии").font(.system(.headline, design: .rounded).weight(.black)).foregroundColor(palette.textPrimary)
+                        CartoonTermLabel(term: "Стиль, цвета, звуки и мелодии", meaning: "Настрой внешний вид и звук под себя", palette: palette)
 
                         CartoonTermLabel(term: "Режим дизайна карточек", meaning: vm.designMode.hint, palette: palette)
                         Picker("Режим дизайна", selection: $vm.designMode) {
