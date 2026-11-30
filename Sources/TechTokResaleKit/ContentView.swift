@@ -17,9 +17,13 @@ private func formatGrn(_ value: Int) -> String {
     return "\(sign)\(formatted) грн"
 }
 
-private func roundToHundreds(_ value: Int, minFloor: Int = 500) -> Int {
-    let rounded = Int((Double(value) / 100.0).rounded()) * 100
+private func roundToHundreds(_ value: Double, minFloor: Int = 500) -> Int {
+    let rounded = Int((value / 100.0).rounded()) * 100
     return max(minFloor, rounded)
+}
+
+private func roundToHundreds(_ value: Int, minFloor: Int = 500) -> Int {
+    roundToHundreds(Double(value), minFloor: minFloor)
 }
 
 private func hideKeyboard() {
@@ -119,11 +123,11 @@ private func generateSmartReply(
         return "Всё в норме, держу «\(contextTitle)» за \(formatGrn(offer)). Как тебе вариант?"
     }
     if low.contains("нет") || low.contains("неа") || low.contains("не хочу") || low.contains("дорого") {
-        let lowerOffer = roundToHundreds(Int(Double(offer) * 0.94), minFloor: 500)
+        let lowerOffer = roundToHundreds(Double(offer) * 0.94, minFloor: 500)
         return "Понял, тогда могу предложить \(formatGrn(lowerOffer)) за «\(contextTitle)». Так устроит?"
     }
     if low.contains("скид") || low.contains("торг") || low.contains("дешев") || low.contains("уступ") || low.contains("цена") || low.contains("сколько") {
-        let nextOffer = roundToHundreds(Int(Double(offer) * 0.95), minFloor: 500)
+        let nextOffer = roundToHundreds(Double(offer) * 0.95, minFloor: 500)
         return "Могу уступить до \(formatGrn(nextOffer)) за «\(contextTitle)». Подходит?"
     }
     if low.contains("состоян") || low.contains("батаре") || low.contains("экран") || low.contains("дефект") || low.contains("работает") {
@@ -142,7 +146,7 @@ private func generateSmartReply(
     return "Понял! По «\(contextTitle)» сейчас цена \(formatGrn(offer)) — напиши, если хочешь поторговаться или закрыть сделку."
 }
 
-// MARK: - Button Pointer Bot Guide (Mandatory Onboarding + Interactive Button Guide)
+// MARK: - Button Pointer Bot Guide
 
 public enum ButtonPointerDirection: String, Sendable {
     case upLeft, upRight, downLeft, downRight, center
@@ -185,12 +189,10 @@ struct ButtonPointerBotOverlay: View {
                 : max(125, targetY - 178)
 
             ZStack {
-                // Слегка прозрачный фон, чтобы интерфейс игры был хорошо виден
                 Color.black.opacity(isOnboarding ? 0.16 : 0.22)
                     .ignoresSafeArea()
                     .allowsHitTesting(false)
 
-                // Точка наводки и палец бота на конкретную кнопку
                 ZStack {
                     Circle()
                         .stroke(palette.gold, lineWidth: 3)
@@ -216,7 +218,6 @@ struct ButtonPointerBotOverlay: View {
                 .position(x: targetX, y: targetY)
                 .allowsHitTesting(false)
 
-                // Полупрозрачная карточка бота-помощника
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(spacing: 10) {
                         ZStack {
@@ -1086,7 +1087,7 @@ extension Color {
     }
 }
 
-// MARK: - Realistic Hardware Artwork (Phones, PCs, Consoles, Cars, Gear)
+// MARK: - Realistic Hardware Artwork
 
 struct StudioProductArtworkView: View {
     let item: CatalogLotItem
@@ -1188,7 +1189,6 @@ struct StudioProductArtworkView: View {
         let w = min(width * 0.50, height * 0.64) * scale
         let h = height * 0.64 * scale
         ZStack {
-            // Металлическая рамка корпуса смартфона
             RoundedRectangle(cornerRadius: 11, style: .continuous)
                 .fill(
                     LinearGradient(
@@ -1200,7 +1200,6 @@ struct StudioProductArtworkView: View {
                 .frame(width: w, height: h)
                 .shadow(color: .black.opacity(0.45), radius: 4, x: 0, y: 2)
 
-            // Дисплей с обоями и строкой состояния
             RoundedRectangle(cornerRadius: 8.5, style: .continuous)
                 .fill(
                     LinearGradient(
@@ -1211,13 +1210,11 @@ struct StudioProductArtworkView: View {
                 )
                 .frame(width: w - 4.5, height: h - 4.5)
 
-            // Dynamic Island / вырез камеры
             Capsule()
                 .fill(Color.black)
                 .frame(width: w * 0.34, height: 4)
                 .offset(y: -h * 0.37)
 
-            // Блок камер с линзами
             VStack(spacing: 2.5) {
                 HStack(spacing: 2.5) {
                     realLens()
@@ -1231,7 +1228,6 @@ struct StudioProductArtworkView: View {
             .cornerRadius(6)
             .offset(x: -w * 0.16, y: -h * 0.15)
 
-            // Нижняя полоска жеста домой
             Capsule()
                 .fill(Color.white.opacity(0.75))
                 .frame(width: w * 0.36, height: 2)
@@ -1284,7 +1280,6 @@ struct StudioProductArtworkView: View {
                 conditionWear(w: w, h: h)
             }
 
-            // Основание корпуса с клавиатурой/выемкой
             RoundedRectangle(cornerRadius: 3, style: .continuous)
                 .fill(
                     LinearGradient(
@@ -1320,13 +1315,11 @@ struct StudioProductArtworkView: View {
                 .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.black.opacity(0.35), lineWidth: 1.2))
 
             HStack(spacing: 12) {
-                // Аналоговый стик слева
                 Circle()
                     .fill(Color(red: 0.14, green: 0.16, blue: 0.22))
                     .frame(width: 11, height: 11)
                     .overlay(Circle().stroke(Color.black.opacity(0.5), lineWidth: 1.5))
 
-                // Кнопки действий справа
                 VStack(spacing: 2) {
                     Circle().fill(Color.cyan).frame(width: 4.5, height: 4.5)
                     HStack(spacing: 4) {
@@ -1343,7 +1336,6 @@ struct StudioProductArtworkView: View {
     private func realisticCarBody(scale: CGFloat) -> some View {
         let w = width * 0.76 * scale
         VStack(spacing: -2.5) {
-            // Кабина и стёкла
             RoundedRectangle(cornerRadius: 8, style: .continuous)
                 .fill(
                     LinearGradient(
@@ -1355,7 +1347,6 @@ struct StudioProductArtworkView: View {
                 .frame(width: w * 0.62, height: 17 * scale)
                 .overlay(RoundedRectangle(cornerRadius: 8).stroke(item.accentColor.opacity(0.8), lineWidth: 1.2))
 
-            // Кузов авто
             ZStack {
                 RoundedRectangle(cornerRadius: 7, style: .continuous)
                     .fill(
@@ -1374,7 +1365,6 @@ struct StudioProductArtworkView: View {
                 }
             }
 
-            // Колёса с дисками
             HStack(spacing: w * 0.44) {
                 wheelView()
                 wheelView()
@@ -1471,18 +1461,15 @@ struct StudioProductArtworkView: View {
     @ViewBuilder
     private func realisticWatchBody(scale: CGFloat) -> some View {
         ZStack {
-            // Ремешок
             RoundedRectangle(cornerRadius: 4)
                 .fill(item.accentColor.opacity(0.85))
                 .frame(width: 24 * scale, height: 54 * scale)
 
-            // Корпус часов
             RoundedRectangle(cornerRadius: 10, style: .continuous)
                 .fill(Color(red: 0.12, green: 0.14, blue: 0.20))
                 .frame(width: 34 * scale, height: 40 * scale)
                 .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.white.opacity(0.45), lineWidth: 1.4))
 
-            // Колёсико Digital Crown
             RoundedRectangle(cornerRadius: 2)
                 .fill(Color.white.opacity(0.7))
                 .frame(width: 3, height: 9)
@@ -1533,7 +1520,7 @@ final class CartoonSoundEngine: ObservableObject {
     private init() {}
 
     func configureAudioSession() {
-        #if os(iOS)
+        #if canImport(UIKit)
         do {
             try AVAudioSession.sharedInstance().setCategory(.ambient, mode: .default, options: [.mixWithOthers])
             try AVAudioSession.sharedInstance().setActive(true)
@@ -1729,7 +1716,7 @@ public enum GameTabSelection: Int, CaseIterable, Codable, Sendable {
     case roulette = 4
 }
 
-// MARK: - ViewModel (5x Harder Economy + Storyline + Rich Leaderboard)
+// MARK: - ViewModel
 
 @MainActor
 public final class LvzhShopViewModel: ObservableObject {
@@ -1746,7 +1733,6 @@ public final class LvzhShopViewModel: ObservableObject {
         isRealUserGoogle: false
     )
 
-    // Обязательный помощник при входе в игру по умолчанию включён
     @Published public var onboardingCompleted: Bool = false
     @Published public var onboardingStepIndex: Int = 0
     @Published public var buttonBotEnabled: Bool = false
@@ -1778,7 +1764,6 @@ public final class LvzhShopViewModel: ObservableObject {
     @Published public var selectedStreet: String = "ул. Саксаганского, 42"
     @Published public var selectedBranch: String = "Отделение №14 • lvzh_shop (450 грн)"
 
-    // Сложность в 5 раз выше: старт с небольших денег (6 500 грн), подниматься надо с мелочи
     @Published public var balance: Int = 6500
     @Published public var safeVault: Int = 0
     @Published public var debtAmount: Int = 0
@@ -1839,7 +1824,6 @@ public final class LvzhShopViewModel: ObservableObject {
         }
     }
 
-    // Доставка ощутимо бьёт по карману в начале, но снижается с уровнем
     public var currentDeliveryFee: Int {
         let baseFee: Int
         if selectedBranch.contains("650") { baseFee = 650 }
@@ -1866,7 +1850,6 @@ public final class LvzhShopViewModel: ObservableObject {
         balance + safeVault + stockEstimatedValue + businessValuation + businessPendingTotal - debtAmount
     }
 
-    // Большой рейтинг с кучей игроков и крупными вершинами
     public var leaderboard: [LeaderboardEntry] {
         let rivals: [(String, String, Int, Int)] = [
             ("imperator_lvzh", "Король рынка", 14_800_000, 195),
@@ -1902,7 +1885,6 @@ public final class LvzhShopViewModel: ObservableObject {
         }
     }
 
-    // Обязательный сюжетный помощник при входе: ведёт до покупки первого телефона и говорит "Удачи в игре!"
     public func onboardingSteps() -> [ButtonGuideTip] {
         [
             ButtonGuideTip(
@@ -1998,7 +1980,6 @@ public final class LvzhShopViewModel: ObservableObject {
         if let target = phoneListings.first {
             buyListing(target, price: target.askPrice)
         } else {
-            // Если вдруг баланс совсем мал, создаём бюджетный стартовый телефон на складе
             let starterPhone = catalog.first(where: { $0.category == .phones }) ?? catalog[0]
             let price = min(balance, 3200)
             balance -= price
@@ -2010,8 +1991,7 @@ public final class LvzhShopViewModel: ObservableObject {
                     spentOnPrep: 0,
                     condition: .dirtyBug,
                     isNewItem: false,
-                    hasGlareWrap: false,
-                    glareStyle: glareStyle,
+                    hasGlareWrap: glareStyle != .classic,
                     deliveryInfo: currentDeliveryInfo()
                 ),
                 at: 0
@@ -2091,7 +2071,7 @@ public final class LvzhShopViewModel: ObservableObject {
     public func effectiveRepairCost(for condition: LotCondition) -> Int {
         guard condition.baseRepairCost > 0 else { return 0 }
         let discount = max(0.65, 1.0 - Double(workshopLevel - 1) * 0.07)
-        return roundToHundreds(Int(Double(condition.baseRepairCost) * discount), minFloor: 400)
+        return roundToHundreds(Double(condition.baseRepairCost) * discount, minFloor: 400)
     }
 
     public func estimatedNetProfit(for listing: MarketListing) -> Int {
@@ -2099,7 +2079,6 @@ public final class LvzhShopViewModel: ObservableObject {
         return targetSell - listing.askPrice - effectiveRepairCost(for: listing.condition) - currentDeliveryFee
     }
 
-    // Реалистичный каталог с доступными лотами для старта с мелочи и дорогими позициями для роста
     private func buildRealisticCatalog() -> [CatalogLotItem] {
         let catSpecs: [(BuyCategory, VisualArtworkKind, [(String, String, String, Int, String, String)])] = [
             (.phones, .phonePro, [
@@ -2420,7 +2399,6 @@ public final class LvzhShopViewModel: ObservableObject {
                 condition: cond,
                 isNewItem: isNew,
                 hasGlareWrap: glareStyle != .classic,
-                glareStyle: glareStyle,
                 deliveryInfo: currentDeliveryInfo()
             ),
             at: 0
@@ -2713,7 +2691,6 @@ public final class LvzhShopViewModel: ObservableObject {
                 condition: listing.condition,
                 isNewItem: listing.isNewItem,
                 hasGlareWrap: glareStyle != .classic,
-                glareStyle: glareStyle,
                 editionBadge: listing.editionBadge,
                 deliveryInfo: currentDeliveryInfo()
             ),
@@ -2748,7 +2725,7 @@ public final class LvzhShopViewModel: ObservableObject {
         }
         let cost = 400
         guard balance >= cost else { bannerMessage = "Нужно 400 грн"; return }
-        balance -= cost; inventory[idx].spentOnPrep += cost; inventory[idx].hasGlareWrap = true; inventory[idx].glareStyle = glareStyle; xp += 15
+        balance -= cost; inventory[idx].spentOnPrep += cost; inventory[idx].hasGlareWrap = true; xp += 15
         bannerMessage = "Блик (\(glareStyle.rawValue)) добавлен!"
         persist()
         CartoonSoundEngine.shared.playSfx(.coin)
@@ -2892,7 +2869,6 @@ public final class LvzhShopViewModel: ObservableObject {
                         condition: listings[lIdx].condition,
                         isNewItem: listings[lIdx].isNewItem,
                         hasGlareWrap: glareStyle != .classic,
-                        glareStyle: glareStyle,
                         editionBadge: listings[lIdx].editionBadge,
                         deliveryInfo: currentDeliveryInfo()
                     ),
@@ -3101,7 +3077,6 @@ public struct ContentView: View {
             .preferredColorScheme(palette.isDark ? .dark : .light)
             .transaction { $0.animation = nil }
 
-            // Обязательный помощник при первом входе до завершения обучения
             if !vm.onboardingCompleted {
                 let obSteps = vm.onboardingSteps()
                 if !obSteps.isEmpty {
@@ -3175,7 +3150,7 @@ public struct ContentView: View {
     }
 }
 
-// MARK: - Own Google Account Registration & Sign-In (No Pre-filled Random Gmail)
+// MARK: - Own Google Account Registration & Sign-In
 
 struct OwnGoogleAccountSheet: View {
     @ObservedObject var vm: LvzhShopViewModel
@@ -3214,7 +3189,6 @@ struct OwnGoogleAccountSheet: View {
                         VStack(alignment: .leading, spacing: 12) {
                             Text("Почта Google").font(.system(.caption, design: .rounded).weight(.bold)).foregroundColor(palette.textSecondary)
                             TextField("Введите вашу почту (например, имя@gmail.com)", text: $emailInput)
-                                .keyboardType(.emailAddress)
                                 .textInputAutocapitalization(.never)
                                 .autocorrectionDisabled()
                                 .foregroundColor(palette.textPrimary)
@@ -3665,10 +3639,8 @@ struct FilterSheetView: View {
                         Text("Цена от и до (грн)").font(.system(.subheadline, design: .rounded).weight(.bold)).foregroundColor(palette.textPrimary)
                         HStack(spacing: 12) {
                             TextField("От", text: $vm.minPriceFilterText)
-                                .keyboardType(.numberPad)
                                 .foregroundColor(palette.textPrimary).padding(12).background(palette.card).cornerRadius(12)
                             TextField("До", text: $vm.maxPriceFilterText)
-                                .keyboardType(.numberPad)
                                 .foregroundColor(palette.textPrimary).padding(12).background(palette.card).cornerRadius(12)
                         }
 
@@ -3904,7 +3876,6 @@ struct StockLotCard: View {
 
             HStack(spacing: 10) {
                 TextField("Цена продажи", text: $priceText)
-                    .keyboardType(.numberPad)
                     .foregroundColor(palette.textPrimary).padding(12).background(palette.bg).cornerRadius(11)
                     .onAppear { if priceText.isEmpty { priceText = "\(lot.currentValue)" } }
                 Button("Готово") { hideKeyboard() }
@@ -4144,7 +4115,6 @@ struct BusinessTabView: View {
                         .background(LinearGradient(colors: [palette.headerTop, palette.headerBottom], startPoint: .topLeading, endPoint: .bottomTrailing))
                         .cornerRadius(18)
 
-                        // Сюжетная линия
                         VStack(alignment: .leading, spacing: 10) {
                             Text("Сюжет lvzh_shop").font(.system(.subheadline, design: .rounded).weight(.black)).foregroundColor(palette.textPrimary)
                             ForEach(vm.storyChapters) { ch in
@@ -4293,7 +4263,7 @@ struct BusinessTabView: View {
     }
 }
 
-// MARK: - Daily Roulette Tab (40% / 60%)
+// MARK: - Daily Roulette Tab
 
 struct DailyRouletteTabView: View {
     @ObservedObject var vm: LvzhShopViewModel
@@ -4429,7 +4399,7 @@ struct DailyRouletteTabView: View {
     }
 }
 
-// MARK: - Settings View (Glare Choice, Background Choice, Own Google Account)
+// MARK: - Settings View
 
 struct SettingsContentView: View {
     @ObservedObject var vm: LvzhShopViewModel
