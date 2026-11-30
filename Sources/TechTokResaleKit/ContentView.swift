@@ -5,7 +5,7 @@ import AVFoundation
 import UIKit
 #endif
 
-// MARK: - Formatting & Helpers
+// MARK: - Formatting & Math Helpers
 
 private func formatGrn(_ value: Int) -> String {
     let absVal = abs(value)
@@ -38,6 +38,13 @@ private func copyToClipboard(_ text: String) {
     #endif
 }
 
+private func formatNumberClean(_ val: Double) -> String {
+    if abs(val.rounded() - val) < 0.0001 {
+        return "\(Int(val.rounded()))"
+    }
+    return String(format: "%.2f", val)
+}
+
 private func evaluateSimpleMathIfAny(_ text: String) -> String? {
     let cleaned = text.lowercased()
         .replacingOccurrences(of: "сколько будет", with: "")
@@ -63,13 +70,6 @@ private func evaluateSimpleMathIfAny(_ text: String) -> String? {
         }
     }
     return nil
-}
-
-private func formatNumberClean(_ val: Double) -> String {
-    if abs(val.rounded() - val) < 0.0001 {
-        return "\(Int(val.rounded()))"
-    }
-    return String(format: "%.2f", val)
 }
 
 private func generateSmartReply(
@@ -174,10 +174,10 @@ public struct PaymentReceipt: Codable, Sendable, Identifiable {
     public let timestamp: String
 }
 
+@MainActor
 final class RealPaymentGateway: NSObject, PKPaymentAuthorizationViewControllerDelegate {
     static let shared = RealPaymentGateway()
 
-    /// Укажи свой реальный Apple Pay Merchant ID, URL сервера списания и/или ссылку на оплату (например Mono/LiqPay/WayForPay).
     var merchantIdentifier: String = "merchant.com.lvzhshop.donate"
     var checkoutEndpointURL: URL? = nil
     var paymentPageURL: URL? = nil
@@ -186,16 +186,10 @@ final class RealPaymentGateway: NSObject, PKPaymentAuthorizationViewControllerDe
     private var activeCompletion: ((Result<PaymentReceipt, String>) -> Void)?
     private var currentPackage: MonobankDonatePackage?
 
-    func isConfiguredForRealCharge() -> Bool {
-        if checkoutEndpointURL != nil || paymentPageURL != nil { return true }
-        return !merchantIdentifier.hasPrefix("merchant.com.lvzhshop") && PKPaymentAuthorizationViewController.canMakePayments()
-    }
-
     func chargePackage(_ pack: MonobankDonatePackage, completion: @escaping (Result<PaymentReceipt, String>) -> Void) {
         currentPackage = pack
         activeCompletion = completion
 
-        // 1. Прямое списание/подтверждение через сервер
         if let url = checkoutEndpointURL {
             var request = URLRequest(url: url)
             request.httpMethod = "POST"
@@ -210,19 +204,21 @@ final class RealPaymentGateway: NSObject, PKPaymentAuthorizationViewControllerDe
 
             URLSession.shared.dataTask(with: request) { data, response, error in
                 DispatchQueue.main.async {
+                    let cb = self.activeCompletion
+                    self.activeCompletion = nil
                     if let error = error {
-                        completion(.failure("Ошибка соединения с платёжным сервером: \(error.localizedDescription)"))
+                        cb?(.failure("Ошибка сети оплаты: \(error.localizedDescription)"))
                         return
                     }
                     guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode),
                           let data = data,
                           let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                           (json["paid"] as? Bool) == true else {
-                        completion(.failure("Сервер не подтвердил списание. Средства не списаны."))
+                        cb?(.failure("Сервер не подтвердил списание. Деньги не списаны."))
                         return
                     }
                     let txId = (json["transaction_id"] as? String) ?? String(UUID().uuidString.prefix(8)).uppercased()
-                    completion(.success(PaymentReceipt(
+                    cb?(.success(PaymentReceipt(
                         id: txId,
                         grnAmount: pack.grnAmount,
                         coinsGranted: pack.coinsReward,
@@ -235,7 +231,6 @@ final class RealPaymentGateway: NSObject, PKPaymentAuthorizationViewControllerDe
             return
         }
 
-        // 2. Нативное окно Apple Pay
         if !merchantIdentifier.hasPrefix("merchant.com.lvzhshop"),
            PKPaymentAuthorizationViewController.canMakePayments(usingNetworks: [.visa, .mastercard]),
            let topVC = topViewController() {
@@ -255,7 +250,6 @@ final class RealPaymentGateway: NSObject, PKPaymentAuthorizationViewControllerDe
             }
         }
 
-        // 3. Внешняя платёжная страница (если указан paymentPageURL)
         if let pageURL = paymentPageURL {
             #if canImport(UIKit)
             var comps = URLComponents(url: pageURL, resolvingAgainstBaseURL: false)
@@ -264,12 +258,14 @@ final class RealPaymentGateway: NSObject, PKPaymentAuthorizationViewControllerDe
             items.append(URLQueryItem(name: "coins", value: "\(pack.coinsReward)"))
             comps?.queryItems = items
             let target = comps?.url ?? pageURL
+            let cb = self.activeCompletion
+            self.activeCompletion = nil
             UIApplication.shared.open(target) { opened in
                 DispatchQueue.main.async {
                     if opened {
-                        completion(.failure("Открыта страница оплаты \(pack.grnAmount) грн. Начисление произойдёт после подтверждения оплаты сервером."))
+                        cb?(.failure("Открыта страница оплаты \(pack.grnAmount) грн. Начисление произойдёт после подтверждения оплаты."))
                     } else {
-                        completion(.failure("Не удалось открыть страницу оплаты."))
+                        cb?(.failure("Не удалось открыть страницу оплаты."))
                     }
                 }
             }
@@ -277,36 +273,44 @@ final class RealPaymentGateway: NSObject, PKPaymentAuthorizationViewControllerDe
             #endif
         }
 
-        completion(.failure("Реальное списание не настроено: укажи Merchant ID Apple Pay, checkoutEndpointURL или paymentPageURL для карты \(destinationCard)."))
+        let cb = self.activeCompletion
+        self.activeCompletion = nil
+        cb?(.failure("Реальное списание не настроено: укажи Merchant ID Apple Pay, checkoutEndpointURL или paymentPageURL для карты \(destinationCard)."))
     }
 
-    func paymentAuthorizationViewController(_ controller: PKPaymentAuthorizationViewController,
-                                           didAuthorizePayment payment: PKPayment,
-                                           handler completion: @escaping (PKPaymentAuthorizationResult) -> Void) {
-        guard let pack = currentPackage, !payment.token.paymentData.isEmpty else {
+    nonisolated func paymentAuthorizationViewController(
+        _ controller: PKPaymentAuthorizationViewController,
+        didAuthorizePayment payment: PKPayment,
+        handler completion: @escaping (PKPaymentAuthorizationResult) -> Void
+    ) {
+        let hasToken = !payment.token.paymentData.isEmpty
+        if !hasToken {
             completion(PKPaymentAuthorizationResult(status: .failure, errors: []))
             return
         }
         completion(PKPaymentAuthorizationResult(status: .success, errors: []))
-        let receipt = PaymentReceipt(
-            id: "AP-\(String(UUID().uuidString.prefix(6)))",
-            grnAmount: pack.grnAmount,
-            coinsGranted: pack.coinsReward,
-            cardDestination: destinationCard,
-            method: "Apple Pay",
-            timestamp: Self.nowStamp()
-        )
-        DispatchQueue.main.async {
+        Task { @MainActor in
+            guard let pack = self.currentPackage else { return }
+            let receipt = PaymentReceipt(
+                id: "AP-\(String(UUID().uuidString.prefix(6)))",
+                grnAmount: pack.grnAmount,
+                coinsGranted: pack.coinsReward,
+                cardDestination: self.destinationCard,
+                method: "Apple Pay",
+                timestamp: Self.nowStamp()
+            )
             self.activeCompletion?(.success(receipt))
             self.activeCompletion = nil
         }
     }
 
-    func paymentAuthorizationViewControllerDidFinish(_ controller: PKPaymentAuthorizationViewController) {
+    nonisolated func paymentAuthorizationViewControllerDidFinish(_ controller: PKPaymentAuthorizationViewController) {
         controller.dismiss(animated: true) {
-            if let cb = self.activeCompletion {
-                cb(.failure("Оплата отменена. Деньги не списаны."))
-                self.activeCompletion = nil
+            Task { @MainActor in
+                if let cb = self.activeCompletion {
+                    cb(.failure("Оплата отменена. Деньги не списаны."))
+                    self.activeCompletion = nil
+                }
             }
         }
     }
@@ -863,19 +867,6 @@ public enum BuyCategory: String, CaseIterable, Codable, Sendable {
         case .wearables: return "applewatch"
         }
     }
-
-    var shortHint: String {
-        switch self {
-        case .phones: return "Смартфоны — быстрая перепродажа"
-        case .computers: return "Ноутбуки и ПК — крупный чек"
-        case .consoles: return "Консоли и геймпады — стабильный спрос"
-        case .cars: return "Машины — крупные сделки"
-        case .vacuums: return "Пылесосы и роботы — техника для дома"
-        case .tablets: return "Планшеты — экраны и работа"
-        case .audio: return "Наушники, колонки и камеры"
-        case .wearables: return "Часы, браслеты и дроны"
-        }
-    }
 }
 
 public enum ItemConditionState: String, CaseIterable, Codable, Sendable {
@@ -1005,16 +996,6 @@ public enum LotCondition: String, CaseIterable, Codable, Sendable {
         case .dirtyBug: return Color(red: 0.68, green: 0.36, blue: 1.00)
         case .good: return Color(red: 0.16, green: 0.64, blue: 1.00)
         case .refurbished: return Color(red: 0.08, green: 0.80, blue: 0.52)
-        }
-    }
-
-    var plainExplanation: String {
-        switch self {
-        case .broken: return "Требует ремонта — можно починить на складе"
-        case .weakPart: return "Слабый аккумулятор — замена поднимет цену"
-        case .dirtyBug: return "Запылился или сбоит — нужна чистка"
-        case .good: return "Рабочий товар в хорошем состоянии"
-        case .refurbished: return "Проверен и восстановлен"
         }
     }
 }
@@ -1170,11 +1151,6 @@ public struct InventoryLot: Identifiable, Codable, Sendable {
     public var currentValue: Int {
         let newMult = isNewItem ? 1.05 : 1.0
         return Int(Double(item.marketPrice) * condition.priceMultiplier * extrasMultiplier * newMult * badgeMultiplier)
-    }
-
-    public var refurbishedValue: Int {
-        let newMult = isNewItem ? 1.05 : 1.0
-        return Int(Double(item.marketPrice) * LotCondition.refurbished.priceMultiplier * extrasMultiplier * newMult * badgeMultiplier)
     }
 }
 
@@ -1555,7 +1531,15 @@ final class CartoonSoundEngine: ObservableObject {
     private func buildDistinctTrackWavData(track: MusicTrack) -> Data? {
         let sampleRate = 22050
         let duration: Double = 3.2
-        let freqs: [Double] = [523.25, 659.25, 783.99, 1046.50, 880.00, 783.99, 659.25, 783.99]
+        let freqs: [Double]
+        switch track {
+        case .cheerfulPop:
+            freqs = [523.25, 659.25, 783.99, 1046.50, 880.00, 783.99, 659.25, 783.99]
+        case .neonArcade:
+            freqs = [440.00, 554.37, 659.25, 880.00, 987.77, 880.00, 659.25, 554.37]
+        case .chillMarket:
+            freqs = [392.00, 493.88, 587.33, 783.99, 659.25, 587.33, 493.88, 392.00]
+        }
         let totalSamples = Int(Double(sampleRate) * duration)
         var samples = [Float](repeating: 0, count: totalSamples)
         let stepSamples = max(1, totalSamples / freqs.count)
@@ -1659,7 +1643,7 @@ public enum GameTabSelection: Int, CaseIterable, Codable, Sendable {
 
 @MainActor
 public final class LvzhShopViewModel: ObservableObject {
-    private let saveKey = "lvzh_shop_full_v50"
+    private let saveKey = "lvzh_shop_full_v60"
 
     @Published public var googleAccount: GoogleAccountProfile = GoogleAccountProfile(
         isSignedIn: false, fullName: "", nickname: "player_lvzh", email: "",
@@ -1886,7 +1870,7 @@ public final class LvzhShopViewModel: ObservableObject {
                 self.balance += receipt.coinsGranted
                 self.donatedGrnTotal += receipt.grnAmount
                 self.xp += receipt.grnAmount * 20
-                self.reputation += 2
+                self.reputation = min(100, self.reputation + 2)
                 self.donateReceipts.insert(receipt, at: 0)
                 self.refreshStoryProgress()
                 self.bannerMessage = "Оплата \(receipt.grnAmount) грн прошла! +\(formatGrn(receipt.coinsGranted))"
@@ -2219,12 +2203,6 @@ public final class LvzhShopViewModel: ObservableObject {
         CartoonSoundEngine.shared.playSfx(.ai)
     }
 
-    public func clearAiHistory() {
-        setupDefaultAi()
-        persist()
-        CartoonSoundEngine.shared.playSfx(.click)
-    }
-
     public func registerOrSignInGoogle(email: String, fullName: String, nickname: String) {
         let cleanMail = email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         let cleanName = fullName.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -2247,32 +2225,6 @@ public final class LvzhShopViewModel: ObservableObject {
         } else {
             bannerMessage = "Вы вошли как \(cleanMail)"
         }
-        persist()
-        CartoonSoundEngine.shared.playSfx(.win)
-    }
-
-    public func signOutGoogle() {
-        googleAccount = GoogleAccountProfile(
-            isSignedIn: false, fullName: "", nickname: googleAccount.nickname, email: "",
-            avatarInitials: String(googleAccount.nickname.prefix(2)).uppercased(),
-            badgeColorHex: "blue", cloudSyncEnabled: false, isRealUserGoogle: false
-        )
-        bannerMessage = "Выход из Google выполнен"
-        persist()
-        CartoonSoundEngine.shared.playSfx(.click)
-    }
-
-    public func openMysteryBox() {
-        let cost = 5500
-        guard balance >= cost else { bannerMessage = "Нужно 5 500 грн на посылку"; return }
-        balance -= cost; mysteryOpenedCount += 1
-        let item = catalog.randomElement()!
-        let cond: LotCondition = [.good, .refurbished, .weakPart, .broken, .dirtyBug].randomElement()!
-        let isNew = Bool.random()
-        xp += 35
-        inventory.insert(InventoryLot(item: item, buyPrice: cost, spentOnPrep: 0, condition: cond, isNewItem: isNew, hasGlareWrap: glareStyle != .classic, deliveryInfo: currentDeliveryInfo()), at: 0)
-        refreshStoryProgress()
-        bannerMessage = "На складе: \(item.title)"
         persist()
         CartoonSoundEngine.shared.playSfx(.win)
     }
@@ -2312,15 +2264,6 @@ public final class LvzhShopViewModel: ObservableObject {
         }
     }
 
-    public func rerollListingPriceTag(listingId: UUID) {
-        guard let idx = listings.firstIndex(where: { $0.id == listingId }) else { return }
-        let all = PriceTagTheme.allCases
-        let currentIdx = all.firstIndex(of: listings[idx].priceTagTheme) ?? 0
-        listings[idx].priceTagTheme = all[(currentIdx + 1) % all.count]
-        bannerMessage = "Ценник: \(listings[idx].priceTagTheme.rawValue)"
-        CartoonSoundEngine.shared.playSfx(.click)
-    }
-
     private func setupDefaultBusiness() {
         businessBranches = [
             BusinessBranch(name: "Точка lvzh_shop #1", districtName: "Центр", whatItDoes: "Приносит ежедневную выручку (аренда 900 грн/д).", level: 1, staffCount: 0, adLevel: 0, dailyIncome: 1400, pendingCash: 0, isOpen: false),
@@ -2328,15 +2271,6 @@ public final class LvzhShopViewModel: ObservableObject {
             BusinessBranch(name: "Сервис чистоты #3", districtName: "Жилой квартал", whatItDoes: "Обслуживание техники (аренда 900 грн/д).", level: 1, staffCount: 0, adLevel: 0, dailyIncome: 1600, pendingCash: 0, isOpen: false),
             BusinessBranch(name: "Галерея lvzh #4", districtName: "Деловой центр", whatItDoes: "Витрина гаджетов (аренда 900 грн/д).", level: 1, staffCount: 0, adLevel: 0, dailyIncome: 2800, pendingCash: 0, isOpen: false)
         ]
-    }
-
-    public func renameBusinessBranch(_ branchId: UUID, newName: String) {
-        let cleaned = newName.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !cleaned.isEmpty, let idx = businessBranches.firstIndex(where: { $0.id == branchId }) else { return }
-        businessBranches[idx].name = cleaned
-        bannerMessage = "Название: «\(cleaned)»"
-        persist()
-        CartoonSoundEngine.shared.playSfx(.click)
     }
 
     public func openBusinessBranch(_ branchId: UUID) {
@@ -2389,21 +2323,6 @@ public final class LvzhShopViewModel: ObservableObject {
         xp += 30
         refreshStoryProgress()
         bannerMessage = "Собрано +\(formatGrn(total))!"
-        persist()
-        CartoonSoundEngine.shared.playSfx(.win)
-    }
-
-    public func resetFilters() {
-        conditionFilter = .all; minPriceFilterText = ""; maxPriceFilterText = ""
-        onlyProfitable = false; onlyHotDeals = false; onlyRareDeals = false; searchText = ""
-        bannerMessage = "Фильтры сброшены"
-        CartoonSoundEngine.shared.playSfx(.click)
-    }
-
-    public func claimLvzhDrop() {
-        guard !bonusClaimed else { bannerMessage = "Бонус уже получен"; return }
-        bonusClaimed = true; balance += 1500; xp += 25
-        bannerMessage = "Бонус от lvzh: +1 500 грн!"
         persist()
         CartoonSoundEngine.shared.playSfx(.win)
     }
@@ -2503,16 +2422,6 @@ public final class LvzhShopViewModel: ObservableObject {
         }
     }
 
-    public func inspectListing(_ listingId: UUID) {
-        guard let idx = listings.firstIndex(where: { $0.id == listingId }), !listings[idx].isChecked else { return }
-        let cost = 350
-        guard balance >= cost else { bannerMessage = "Нужно 350 грн"; return }
-        balance -= cost; listings[idx].isChecked = true
-        bannerMessage = "Проверено: \(listings[idx].item.uniqueCode)"
-        persist()
-        CartoonSoundEngine.shared.playSfx(.click)
-    }
-
     public func placeAuctionBid(on listingId: UUID) {
         guard let idx = listings.firstIndex(where: { $0.id == listingId }), !listings[idx].isSold else { return }
         let bidPrice = roundToHundreds(Double(listings[idx].askPrice) * 0.85, minFloor: 600)
@@ -2573,21 +2482,6 @@ public final class LvzhShopViewModel: ObservableObject {
         CartoonSoundEngine.shared.playSfx(.coin)
     }
 
-    public func toggleGlareWrap(_ lotId: UUID) {
-        guard let idx = inventory.firstIndex(where: { $0.id == lotId }) else { return }
-        if inventory[idx].hasGlareWrap {
-            inventory[idx].hasGlareWrap = false
-            bannerMessage = "Блик снят"
-            persist(); CartoonSoundEngine.shared.playSfx(.click)
-            return
-        }
-        let cost = 400
-        guard balance >= cost else { bannerMessage = "Нужно 400 грн"; return }
-        balance -= cost; inventory[idx].spentOnPrep += cost; inventory[idx].hasGlareWrap = true; xp += 15
-        bannerMessage = "Блик (\(glareStyle.rawValue)) добавлен!"
-        persist(); CartoonSoundEngine.shared.playSfx(.coin)
-    }
-
     public func repairLot(_ lotId: UUID) {
         guard let idx = inventory.firstIndex(where: { $0.id == lotId }) else { return }
         let cost = effectiveRepairCost(for: inventory[idx].condition)
@@ -2604,15 +2498,6 @@ public final class LvzhShopViewModel: ObservableObject {
         guard balance >= cost else { bannerMessage = "Нужно 850 грн"; return }
         balance -= cost; inventory[idx].spentOnPrep += cost; inventory[idx].hasBatterySwap = true; xp += 20
         bannerMessage = "Батарея заменена"
-        persist(); CartoonSoundEngine.shared.playSfx(.repair)
-    }
-
-    public func polishLot(_ lotId: UUID) {
-        guard let idx = inventory.firstIndex(where: { $0.id == lotId }), !inventory[idx].isPolished else { return }
-        let cost = 450
-        guard balance >= cost else { bannerMessage = "Нужно 450 грн"; return }
-        balance -= cost; inventory[idx].spentOnPrep += cost; inventory[idx].isPolished = true; xp += 15
-        bannerMessage = "Чистка выполнена"
         persist(); CartoonSoundEngine.shared.playSfx(.repair)
     }
 
@@ -2656,16 +2541,6 @@ public final class LvzhShopViewModel: ObservableObject {
         persist(); CartoonSoundEngine.shared.playSfx(.chat)
     }
 
-    public func reportScammer(in chatId: UUID) {
-        guard let idx = chats.firstIndex(where: { $0.id == chatId }) else { return }
-        let targetName = chats[idx].partnerName
-        if !bannedNicknames.contains(targetName) { bannedNicknames.append(targetName) }
-        chats[idx].isClosed = true; chats[idx].mood = "Забанен"
-        balance += 1000; reputation = min(100, reputation + 3); xp += 40
-        bannerMessage = "@\(targetName) забанен! +1 000 грн"
-        persist(); CartoonSoundEngine.shared.playSfx(.win)
-    }
-
     public func sendMessage(in chatId: UUID, text: String) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, let idx = chats.firstIndex(where: { $0.id == chatId }) else { return }
@@ -2679,16 +2554,6 @@ public final class LvzhShopViewModel: ObservableObject {
             let replyText = generateSmartReply(for: trimmed, contextTitle: chats[idx].title, offer: chats[idx].currentOffer, city: selectedCity, branch: selectedBranch, isScammer: chats[idx].isScammer, isAiAssistant: false, playerName: activeDisplayName)
             chats[idx].messages.append(ChatMessage(isFromUser: false, text: replyText, time: nowString()))
         }
-        persist(); CartoonSoundEngine.shared.playSfx(.chat)
-    }
-
-    public func adjustOffer(in chatId: UUID, delta: Int) {
-        guard let idx = chats.firstIndex(where: { $0.id == chatId }), !chats[idx].isClosed else { return }
-        let maxCap = max(2500, Int(Double(chats[idx].askingPrice) * 1.15))
-        let updated = roundToHundreds(Double(min(maxCap, chats[idx].currentOffer + delta)), minFloor: 500)
-        chats[idx].currentOffer = updated
-        chats[idx].messages.append(ChatMessage(isFromUser: true, text: "Предлагаю \(formatGrn(updated))", time: nowString()))
-        chats[idx].messages.append(ChatMessage(isFromUser: false, text: "Хорошо, \(formatGrn(updated)) — жмём «Сделка»?", time: nowString()))
         persist(); CartoonSoundEngine.shared.playSfx(.chat)
     }
 
@@ -2721,12 +2586,6 @@ public final class LvzhShopViewModel: ObservableObject {
             bannerMessage = "Продано за \(formatGrn(price))!"
             persist(); CartoonSoundEngine.shared.playSfx(.win)
         }
-    }
-
-    public func clearClosedChats() {
-        chats.removeAll { $0.isClosed }
-        bannerMessage = "Закрытые чаты удалены"
-        persist(); CartoonSoundEngine.shared.playSfx(.click)
     }
 
     private func currentDeliveryInfo() -> DeliveryInfo {
