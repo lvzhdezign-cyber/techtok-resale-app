@@ -17,6 +17,71 @@ private func formatGrn(_ value: Int) -> String {
     return "\(sign)\(formatted) грн"
 }
 
+private func hideKeyboard() {
+    #if canImport(UIKit)
+    UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+    #endif
+}
+
+private func generateSmartReply(for question: String, contextTitle: String, offer: Int, city: String, branch: String, isScammer: Bool, isAiAssistant: Bool, playerName: String) -> String {
+    let trimmed = question.trimmingCharacters(in: .whitespacesAndNewlines)
+    let low = trimmed.lowercased()
+
+    if isScammer && !isAiAssistant {
+        return "Давай без долгих проверок — переводи задаток \(offer) грн сейчас, и сразу оформим \(contextTitle)."
+    }
+
+    if isAiAssistant {
+        if low.contains("создател") || low.contains("кто сделал") || low.contains("автор") || low.contains("максим") {
+            return "Игру lvzh_shop создали @\(playerName) и Максим."
+        }
+        if low.contains("как играт") || low.contains("совет") || low.contains("стратег") || low.contains("тактик") {
+            return "Бери лоты со значком «ВЫГОДА» или под ремонт/апгрейд, доводи до топа на складе, продавай с плюсом и вкладывай прибыль в точки бизнеса."
+        }
+        if low.contains("рулет") || low.contains("колес") || low.contains("шанс") {
+            return "В рулетке и мини-игре шанс выигрыша 40%, проигрыша — 60%. Ставку и возможный плюс всегда лучше считать с запасом на балансе."
+        }
+        if low.contains("привет") || low.contains("хай") || low.contains("здаров") || low.contains("йо") {
+            return "Привет! Я lvzh_AI. Задавай любой вопрос — помогу с игрой, расчётами, идеями или любой другой темой."
+        }
+        if low.contains("почему") || low.contains("зачем") || low.contains("как ") || low.contains("что ") || low.contains("где ") || low.contains("когда ") {
+            return "Отвечаю по сути на «\(trimmed)»: если это про lvzh_shop, следи за вложениями (покупка + доставка + ремонт), сравнивай их с ценой продажи и развивай точки бизнеса; если вопрос общий — уточни детали, и разберёмся глубже."
+        }
+        return "Понял твой вопрос «\(trimmed)». Могу помочь разобрать его с точки зрения выгоды, логики или шагов — напиши, что именно тебе важно в первую очередь."
+    }
+
+    // Живые ответы собеседников в чатах на любые вопросы
+    if low.contains("как дела") || low.contains("как сам") || low.contains("чо как") || low.contains("чё как") {
+        return "Норм, на связи! По «\(contextTitle)» актуальная сумма сейчас \(formatGrn(offer)) — как тебе такой вариант?"
+    }
+    if low.contains("скид") || low.contains("торг") || low.contains("дешев") || low.contains("уступ") || low.contains("цена") || low.contains("сколько") {
+        let stepDown = max(200, Int(Double(offer) * 0.04 / 100) * 100)
+        let nextOffer = max(1000, offer - stepDown)
+        return "За \(formatGrn(nextOffer)) смогу отдать «\(contextTitle)». Оформляем?"
+    }
+    if low.contains("состоян") || low.contains("батаре") || low.contains("экран") || low.contains("дефект") || low.contains("царапин") || low.contains("работает") || low.contains("битый") {
+        return "По состоянию: «\(contextTitle)» включается нормально, основные функции работают, мелкие следы использования если и есть — без критичных проблем."
+    }
+    if low.contains("достав") || low.contains("город") || low.contains("отправ") || low.contains("почт") || low.contains("встреч") || low.contains("куда") {
+        return "Без проблем, отправим в \(city) через \(branch). Надёжно упакую перед отправкой."
+    }
+    if low.contains("гарант") || low.contains("безопас") || low.contains("обмен") {
+        return "Да, работаем через безопасную сделку — всё прозрачно, сумма \(formatGrn(offer))."
+    }
+    if low.contains("привет") || low.contains("хай") || low.contains("здаров") || low.contains("добрый") {
+        return "Привет! По «\(contextTitle)» сейчас обсуждаем \(formatGrn(offer)). Какие вопросы есть?"
+    }
+    if low.contains("да") || low.contains("ок") || low.contains("окей") || low.contains("договорились") || low.contains("беру") || low.contains("согласен") {
+        return "Отлично, фиксируем \(formatGrn(offer)) за «\(contextTitle)» и жмём кнопку сделки!"
+    }
+    if low.contains("нет") || low.contains("дорого") || low.contains("много") {
+        let softer = max(1000, Int(Double(offer) * 0.93 / 100) * 100)
+        return "Понял, давай тогда попробуем \(formatGrn(softer)) за «\(contextTitle)» — так устроит?"
+    }
+
+    return "По «\(trimmed)»: всё актуально, «\(contextTitle)» сейчас идёт за \(formatGrn(offer)). Берём или ещё поторгуемся?"
+}
+
 // MARK: - 1. Distinct Multi-Track Music & SFX Engine
 
 public enum MusicTrack: String, CaseIterable, Codable, Sendable {
@@ -240,14 +305,15 @@ struct PressBounceStyle: ButtonStyle {
 struct GlareHighlightOverlay: View {
     var cornerRadius: CGFloat = 14
     var tint: Color = .white
+    var intensity: Double = 0.24
 
     var body: some View {
         LinearGradient(
             stops: [
                 .init(color: tint.opacity(0.0), location: 0.0),
-                .init(color: tint.opacity(0.34), location: 0.24),
-                .init(color: tint.opacity(0.05), location: 0.50),
-                .init(color: tint.opacity(0.26), location: 0.76),
+                .init(color: tint.opacity(intensity), location: 0.22),
+                .init(color: tint.opacity(0.03), location: 0.48),
+                .init(color: tint.opacity(intensity * 0.75), location: 0.74),
                 .init(color: tint.opacity(0.0), location: 1.0)
             ],
             startPoint: .topLeading,
@@ -255,6 +321,34 @@ struct GlareHighlightOverlay: View {
         )
         .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
         .allowsHitTesting(false)
+    }
+}
+
+struct NeuralBadgeButtonView: View {
+    let palette: ThemePalette
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 5) {
+                Image(systemName: "brain.head.profile")
+                    .font(.system(size: 13, weight: .black))
+                Text("AI")
+                    .font(.system(.caption, design: .rounded).weight(.black))
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 7)
+            .background(
+                LinearGradient(
+                    colors: [palette.mint, palette.gold],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+            )
+            .foregroundColor(.black)
+            .cornerRadius(10)
+            .overlay(GlareHighlightOverlay(cornerRadius: 10, tint: .white, intensity: 0.30))
+        }
     }
 }
 
@@ -287,7 +381,7 @@ struct GameAppIconView: View {
                     .cornerRadius(4)
             }
 
-            GlareHighlightOverlay(cornerRadius: size * 0.28, tint: .white)
+            GlareHighlightOverlay(cornerRadius: size * 0.28, tint: .white, intensity: 0.25)
                 .frame(width: size, height: size)
         }
         .transaction { $0.animation = nil }
@@ -300,7 +394,7 @@ struct CartoonTermLabel: View {
     let palette: ThemePalette
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: 4) {
             Text(term)
                 .font(.system(.subheadline, design: .rounded).weight(.black))
                 .foregroundColor(palette.textPrimary)
@@ -573,17 +667,6 @@ public enum NegotiatorStyle: String, CaseIterable, Codable, Sendable {
     case hurrier = "Торопыга"
     case collector = "Коллекционер"
     case scammer = "Резкий скамер"
-
-    var plainExplanation: String {
-        switch self {
-        case .bargainHunter: return "Сильно сбивает цену, любит жёсткий торг"
-        case .friendlyPupsik: return "Добрый и весёлый, легко общается и идёт навстречу"
-        case .pickyBuyer: return "Задаёт много вопросов про состояние и детали"
-        case .hurrier: return "Спешит — мало терпения, если долго тянуть или низко давать"
-        case .collector: return "Ценит редкие версии и хороший вид"
-        case .scammer: return "Пытается обмануть без оплаты — можно забанить и получить награду"
-        }
-    }
 }
 
 // MARK: - 4. Data Models
@@ -913,7 +996,7 @@ struct StudioProductArtworkView: View {
             artworkBody(scale: scale)
 
             if hasGlareWrap || editionBadge == .megaGlare || zoomed {
-                GlareHighlightOverlay(cornerRadius: palette.designMode == .cleanGlass ? 16 : 18, tint: palette.mint)
+                GlareHighlightOverlay(cornerRadius: palette.designMode == .cleanGlass ? 16 : 18, tint: palette.mint, intensity: 0.22)
                     .frame(width: width, height: height)
             }
 
@@ -1123,7 +1206,7 @@ struct StudioProductArtworkView: View {
 
 @MainActor
 public final class LvzhShopViewModel: ObservableObject {
-    private let saveKey = "lvzh_shop_clean_v24"
+    private let saveKey = "lvzh_shop_clean_v25"
 
     @Published public var googleAccount: GoogleAccountProfile = GoogleAccountProfile(
         isSignedIn: false,
@@ -1520,7 +1603,7 @@ public final class LvzhShopViewModel: ObservableObject {
 
     private func setupDefaultAi() {
         aiHistory = [
-            AiChatEntry(fromUser: false, text: "Привет! Я lvzh_AI. Спроси меня о чём угодно — сразу отвечу по делу.")
+            AiChatEntry(fromUser: false, text: "Привет! Я lvzh_AI. Спроси меня о чём угодно — отвечу прямо на любой вопрос.")
         ]
     }
 
@@ -1529,27 +1612,36 @@ public final class LvzhShopViewModel: ObservableObject {
         guard !q.isEmpty else { return }
         aiHistory.append(AiChatEntry(fromUser: true, text: q))
 
-        let lower = q.lowercased()
-        let reply: String
-
-        if lower.contains("создател") || lower.contains("кто сделал") || lower.contains("автор") || lower.contains("разработчик") || lower.contains("максим") {
-            reply = "Игру создали @\(activeDisplayName) и Максим."
-        } else if lower.contains("создан") || lower.contains("дата") || lower.contains("когда") || lower.contains("верс") {
-            reply = "lvzh_shop (версия 1.0, 2026) создан @\(activeDisplayName) и Максимом: здесь можно покупать лоты, делать ребилд на складе, торговаться в чатах и развивать бизнес."
-        } else if lower.contains("покупат") || lower.contains("выгод") || lower.contains("лот") || lower.contains("что брать") {
-            reply = "Бери лоты со значком «ВЫГОДА» или в состоянии «Битый / Ремонт» и «Села батарея»: после ремонта, апгрейдов и бейджа цена вырастает заметно выше вложений."
-        } else if lower.contains("играт") || lower.contains("как") || lower.contains("тактик") || lower.contains("совет") {
-            reply = "Выбирай выгодные лоты, на складе поднимай их стоимость ремонтами и бейджами, продавай в чатах или быстрым сбытом, а прибыль вкладывай в точки бизнеса."
-        } else if lower.contains("рулет") || lower.contains("колес") || lower.contains("шанс") {
-            reply = "В рулетке и мини-игре шанс выигрыша 40%, проигрыша — 60%."
-        } else if lower.contains("привет") || lower.contains("хай") || lower.contains("здаров") {
-            reply = "Привет! Чем помочь?"
-        } else {
-            reply = "По теме «\(q)»: если это по игре, смотри карточки лотов и вкладку «Склад» — там видны оценка и расходы; если вопрос общий — напиши детали, отвечу прямо."
-        }
+        let reply = generateSmartReply(
+            for: q,
+            contextTitle: selectedCategory.rawValue,
+            offer: balance,
+            city: selectedCity,
+            branch: selectedBranch,
+            isScammer: false,
+            isAiAssistant: true,
+            playerName: activeDisplayName
+        )
 
         aiHistory.append(AiChatEntry(fromUser: false, text: reply))
         persist()
+        CartoonSoundEngine.shared.playSfx(.ai)
+    }
+
+    public func clearAiHistory() {
+        setupDefaultAi()
+        persist()
+        CartoonSoundEngine.shared.playSfx(.click)
+    }
+
+    public func quickTipFromAi() {
+        let best = filteredListings.first
+        if let top = best {
+            let profit = estimatedNetProfit(for: top)
+            bannerMessage = "lvzh_AI советует: \(top.item.title) за \(formatGrn(top.askPrice)) (потенциал \(profit >= 0 ? "+" : "")\(formatGrn(profit)))"
+        } else {
+            bannerMessage = "lvzh_AI: проверь склад — там можно поднять цену ремонтами и бейджами"
+        }
         CartoonSoundEngine.shared.playSfx(.ai)
     }
 
@@ -2128,7 +2220,6 @@ public final class LvzhShopViewModel: ObservableObject {
     public func listLotForSale(_ lotId: UUID, price: Int) {
         guard let idx = inventory.firstIndex(where: { $0.id == lotId }) else { return }
         let lot = inventory[idx]
-        // Cap extreme/unrealistic user inputs so economy stays balanced
         let maxReasonablePrice = max(6000, Int(Double(max(lot.currentValue, lot.item.marketPrice)) * 2.0))
         let clampedPrice = max(1000, min(price, maxReasonablePrice))
 
@@ -2173,31 +2264,19 @@ public final class LvzhShopViewModel: ObservableObject {
 
         if !chats[idx].isClosed {
             let low = trimmed.lowercased()
-            let offer = chats[idx].currentOffer
-            let cityNow = self.selectedCity
-            let branchNow = self.selectedBranch
-            let replyText: String
-
-            if chats[idx].isScammer {
-                replyText = "Давай без проверок, кидай предоплату сразу — заберу за \(offer) грн."
-            } else if low.contains("скид") || low.contains("торг") || low.contains("дешев") || low.contains("цена") || low.contains("сколько") {
-                let nextOffer = max(1000, offer - 300)
-                chats[idx].currentOffer = nextOffer
-                replyText = "Могу предложить \(nextOffer) грн. Забираешь?"
-            } else if low.contains("состоян") || low.contains("батаре") || low.contains("экран") || low.contains("дефект") || low.contains("царапин") {
-                replyText = "Экран без трещин, батарея держит нормально, всё работает как надо."
-            } else if low.contains("достав") || low.contains("город") || low.contains("отправлен") || low.contains("встреч") {
-                replyText = "Отправим в \(cityNow) — \(branchNow). Упакую хорошо."
-            } else if low.contains("обмен") || low.contains("гарант") {
-                replyText = "Через безопасную сделку без проблем, за \(offer) грн оформим."
-            } else if low.contains("привет") || low.contains("хай") || low.contains("здаров") {
-                replyText = "Привет! Готов обсудить \(offer) грн — берёшь?"
-            } else if low.contains("да") || low.contains("ок") || low.contains("соглас") || low.contains("беру") {
-                replyText = "Отлично, тогда фиксируем \(offer) грн!"
-            } else {
-                replyText = "Понял тебя. Текущее предложение — \(offer) грн, закрываем сделку?"
+            if low.contains("скид") || low.contains("торг") || low.contains("дешев") || low.contains("уступ") || low.contains("много") || low.contains("дорого") {
+                chats[idx].currentOffer = max(1000, chats[idx].currentOffer - 300)
             }
-
+            let replyText = generateSmartReply(
+                for: trimmed,
+                contextTitle: chats[idx].title,
+                offer: chats[idx].currentOffer,
+                city: selectedCity,
+                branch: selectedBranch,
+                isScammer: chats[idx].isScammer,
+                isAiAssistant: false,
+                playerName: activeDisplayName
+            )
             chats[idx].messages.append(ChatMessage(isFromUser: false, text: replyText, time: nowString()))
         }
         persist()
@@ -2210,8 +2289,8 @@ public final class LvzhShopViewModel: ObservableObject {
         let maxCap = max(5000, Int(Double(chats[idx].askingPrice) * 1.5))
         let updated = max(1000, min(maxCap, chats[idx].currentOffer + step))
         chats[idx].currentOffer = updated
-        chats[idx].messages.append(ChatMessage(isFromUser: true, text: "Предлагаю \(updated) грн", time: nowString()))
-        chats[idx].messages.append(ChatMessage(isFromUser: false, text: "Принято, \(updated) грн — подтверждаем?", time: nowString()))
+        chats[idx].messages.append(ChatMessage(isFromUser: true, text: "Предлагаю \(formatGrn(updated))", time: nowString()))
+        chats[idx].messages.append(ChatMessage(isFromUser: false, text: "Принято, \(formatGrn(updated)) — подтверждаем?", time: nowString()))
         persist()
         CartoonSoundEngine.shared.playSfx(.chat)
     }
@@ -2345,17 +2424,18 @@ public struct ContentView: View {
                 )
                 .tabItem { Label("Покупки", systemImage: "bag.fill") }
 
-                StockTabView(vm: vm, palette: palette)
+                StockTabView(vm: vm, palette: palette, showGameAiSheet: $showGameAiSheet)
                     .tabItem { Label("Склад", systemImage: "wrench.and.screwdriver.fill") }
 
-                ChatsTabView(vm: vm, palette: palette)
+                ChatsTabView(vm: vm, palette: palette, showGameAiSheet: $showGameAiSheet)
                     .tabItem { Label("Чаты", systemImage: "bubble.left.and.bubble.right.fill") }
 
-                BusinessAndLeadersTabView(vm: vm, palette: palette)
+                BusinessAndLeadersTabView(vm: vm, palette: palette, showGameAiSheet: $showGameAiSheet)
                     .tabItem { Label("Бизнес", systemImage: "building.2.fill") }
 
                 DailyRouletteTabView(
                     vm: vm, palette: palette,
+                    showGameAiSheet: $showGameAiSheet,
                     showGuideSheet: $showGuideSheet,
                     showSettingsSheet: $showSettingsSheet
                 )
@@ -2377,11 +2457,12 @@ public struct ContentView: View {
                         Image(systemName: "xmark.circle.fill").foregroundColor(.white.opacity(0.75))
                     }
                 }
-                .padding(.horizontal, 14).padding(.vertical, 10)
+                .padding(.horizontal, 16).padding(.vertical, 12)
                 .background(Color.black.opacity(0.94))
-                .overlay(RoundedRectangle(cornerRadius: 15).stroke(palette.mint.opacity(0.65), lineWidth: 2))
-                .cornerRadius(15)
-                .padding(.horizontal, 14).padding(.bottom, 58)
+                .overlay(RoundedRectangle(cornerRadius: 16).stroke(palette.mint.opacity(0.65), lineWidth: 2))
+                .overlay(GlareHighlightOverlay(cornerRadius: 16, tint: palette.mint, intensity: 0.16))
+                .cornerRadius(16)
+                .padding(.horizontal, 16).padding(.bottom, 60)
             }
         }
         .onOpenURL { incomingURL in
@@ -2422,50 +2503,52 @@ struct GameEssenceContentView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 14) {
-                HStack(spacing: 12) {
+            VStack(spacing: 16) {
+                HStack(spacing: 14) {
                     GameAppIconView(palette: palette, size: 54)
-                    VStack(alignment: .leading, spacing: 4) {
+                    VStack(alignment: .leading, spacing: 5) {
                         Text("Суть игры lvzh_shop").font(.system(.headline, design: .rounded).weight(.black)).foregroundColor(.white)
                         Text("Создатели: @\(vm.activeDisplayName) и Максим").font(.system(.caption, design: .rounded).weight(.bold)).foregroundColor(palette.mint)
                         Text("Покупай выгодно → улучшай на складе → продавай с плюсом → строй сеть бизнеса")
                             .font(.system(.caption, design: .rounded)).foregroundColor(.white.opacity(0.88))
                     }
                 }
-                .padding(16)
+                .padding(18)
                 .background(LinearGradient(colors: [palette.headerTop, palette.headerBottom], startPoint: .topLeading, endPoint: .bottomTrailing))
+                .overlay(GlareHighlightOverlay(cornerRadius: 18, tint: .white, intensity: 0.16))
                 .cornerRadius(18)
 
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 14) {
                     CartoonTermLabel(term: "1. Покупки (52 товара в каждой из 8 вкладок)", meaning: "Смотри цену, выгоду и состояние лота, торгуйся в чате, открывай посылки или играй в 40/60.", palette: palette)
                     CartoonTermLabel(term: "2. Склад и сервис", meaning: "Делай ремонт, меняй батареи, клей блик и бейджи — так стоимость товара растёт.", palette: palette)
-                    CartoonTermLabel(term: "3. Чаты и анти-скам", meaning: "Спрашивай о скидке, состоянии и доставке; скамеров можно забанить за награду +2 000 грн.", palette: palette)
+                    CartoonTermLabel(term: "3. Чаты и анти-скам", meaning: "Задавай любые вопросы про скидку, состояние и доставку; скамеров можно забанить за награду +2 000 грн.", palette: palette)
                     CartoonTermLabel(term: "4. Бизнес и таблица лидеров", meaning: "Открывай филиалы, нанимай сотрудников, запускай рекламу, забирай кассу и обгоняй игроков по капиталу.", palette: palette)
                     CartoonTermLabel(term: "5. Рулетка (40% выигрыш / 60% проигрыш)", meaning: "Честный шанс: 40% побед и 60% неудач. Плюс разные фоновые мелодии и приколюхи.", palette: palette)
                 }
-                .padding(16).frame(maxWidth: .infinity, alignment: .leading).background(palette.card).cornerRadius(18)
+                .padding(18).frame(maxWidth: .infinity, alignment: .leading).background(palette.card).cornerRadius(18)
 
                 Button { vm.triggerFunTrick() } label: {
                     HStack(spacing: 8) {
                         Image(systemName: "wand.and.stars")
                         Text("Приколюха: зарядить удачу (+1 200 грн)")
                     }
-                    .font(.system(.subheadline, design: .rounded).weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 13)
+                    .font(.system(.subheadline, design: .rounded).weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 14)
                     .background(palette.gold).foregroundColor(.black).cornerRadius(14)
-                    .overlay(GlareHighlightOverlay(cornerRadius: 14))
+                    .overlay(GlareHighlightOverlay(cornerRadius: 14, tint: .white, intensity: 0.25))
                 }
 
                 Button { showGameAiSheet = true; CartoonSoundEngine.shared.playSfx(.ai) } label: {
                     HStack(spacing: 8) {
-                        Image(systemName: "sparkles")
+                        Image(systemName: "brain.head.profile")
                         Text("Спросить нейросеть lvzh_AI")
                     }
-                    .font(.system(.subheadline, design: .rounded).weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 13)
+                    .font(.system(.subheadline, design: .rounded).weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 14)
                     .background(palette.mint).foregroundColor(.black).cornerRadius(14)
                 }
             }
-            .padding(16).padding(.bottom, 24)
+            .padding(18).padding(.bottom, 28)
         }
+        .scrollDismissesKeyboard(.interactively)
         .background(palette.bg)
     }
 }
@@ -2483,20 +2566,20 @@ struct RealGoogleSignInSheet: View {
     @State private var validationError: String? = nil
 
     private let quickAccounts: [(email: String, name: String, nick: String)] = [
-        ("lvzh.player@gmail.com", "Игрок lvzh", "lvzh_pro"),
-        ("maksim.lvzh@gmail.com", "Максим", "maksim_lvzh")
+        ("maksimmartunenko47@gmail.com", "Максим", "maksim_lvzh"),
+        ("lvzh.player@gmail.com", "Игрок lvzh", "lvzh_pro")
     ]
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 18) {
+                    VStack(alignment: .leading, spacing: 10) {
                         HStack(spacing: 12) {
                             GameAppIconView(palette: palette, size: 46)
                             CartoonTermLabel(
                                 term: "Вход через Google и профиль lvzh_shop",
-                                meaning: "Выбери аккаунт или укажи свой Gmail и ник — профиль сохранится, а при первом входе придёт +10 000 грн",
+                                meaning: "Войди в один клик или укажи свой Gmail и ник — профиль сохранится в игре, а при первом входе придёт +10 000 грн",
                                 palette: palette
                             )
                         }
@@ -2506,23 +2589,30 @@ struct RealGoogleSignInSheet: View {
                                 .foregroundColor(palette.mint)
                         }
                     }
-                    .padding(16).background(palette.card).cornerRadius(18)
+                    .padding(16)
+                    .background(palette.card)
+                    .overlay(GlareHighlightOverlay(cornerRadius: 18, tint: palette.mint, intensity: 0.14))
+                    .cornerRadius(18)
 
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text("Быстрый выбор аккаунта").font(.system(.subheadline, design: .rounded).weight(.black)).foregroundColor(palette.textPrimary)
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("Быстрый вход в аккаунт").font(.system(.subheadline, design: .rounded).weight(.black)).foregroundColor(palette.textPrimary)
                         ForEach(quickAccounts, id: \.email) { acc in
                             Button {
+                                hideKeyboard()
                                 vm.saveRealGoogleAccount(email: acc.email, name: acc.name, nick: acc.nick)
                                 dismiss()
                             } label: {
-                                HStack {
-                                    Image(systemName: "person.crop.circle.fill").font(.title3).foregroundColor(palette.accent)
-                                    VStack(alignment: .leading, spacing: 2) {
+                                HStack(spacing: 12) {
+                                    Image(systemName: "person.crop.circle.fill").font(.title2).foregroundColor(palette.accent)
+                                    VStack(alignment: .leading, spacing: 3) {
                                         Text(acc.name).font(.system(.subheadline, design: .rounded).weight(.bold)).foregroundColor(palette.textPrimary)
                                         Text("\(acc.email) • @\(acc.nick)").font(.system(.caption, design: .rounded)).foregroundColor(palette.textSecondary)
                                     }
                                     Spacer()
-                                    Image(systemName: "chevron.right").foregroundColor(palette.textSecondary)
+                                    Text("Войти")
+                                        .font(.system(.caption, design: .rounded).weight(.black))
+                                        .padding(.horizontal, 10).padding(.vertical, 6)
+                                        .background(palette.accent).foregroundColor(.white).cornerRadius(8)
                                 }
                                 .padding(12).background(palette.bg).cornerRadius(12)
                             }
@@ -2531,30 +2621,31 @@ struct RealGoogleSignInSheet: View {
                     }
                     .padding(16).background(palette.card).cornerRadius(18)
 
-                    VStack(alignment: .leading, spacing: 10) {
+                    VStack(alignment: .leading, spacing: 12) {
                         Text("Свой Google-аккаунт").font(.system(.subheadline, design: .rounded).weight(.black)).foregroundColor(palette.textPrimary)
                         TextField("name@gmail.com", text: $realEmail)
                             .keyboardType(.emailAddress)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
                             .foregroundColor(palette.textPrimary)
-                            .padding(12).background(palette.bg).cornerRadius(12)
+                            .padding(13).background(palette.bg).cornerRadius(12)
 
                         TextField("Твоё имя", text: $realName)
                             .foregroundColor(palette.textPrimary)
-                            .padding(12).background(palette.bg).cornerRadius(12)
+                            .padding(13).background(palette.bg).cornerRadius(12)
 
                         TextField("Твой ник в игре", text: $realNick)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
                             .foregroundColor(palette.textPrimary)
-                            .padding(12).background(palette.bg).cornerRadius(12)
+                            .padding(13).background(palette.bg).cornerRadius(12)
 
                         if let err = validationError {
                             Text(err).font(.system(.caption, design: .rounded).weight(.bold)).foregroundColor(.red)
                         }
 
                         Button {
+                            hideKeyboard()
                             let cleanMail = realEmail.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
                             guard cleanMail.contains("@"), cleanMail.contains(".") else {
                                 validationError = "Введи корректный адрес почты (например, name@gmail.com)"
@@ -2570,8 +2661,9 @@ struct RealGoogleSignInSheet: View {
                                 Text("Войти и сохранить")
                             }
                             .font(.system(.subheadline, design: .rounded).weight(.black))
-                            .frame(maxWidth: .infinity).padding(.vertical, 13)
+                            .frame(maxWidth: .infinity).padding(.vertical, 14)
                             .background(palette.accent).foregroundColor(.white).cornerRadius(12)
+                            .overlay(GlareHighlightOverlay(cornerRadius: 12, tint: .white, intensity: 0.22))
                         }
                     }
                     .padding(16).background(palette.card).cornerRadius(18)
@@ -2583,17 +2675,24 @@ struct RealGoogleSignInSheet: View {
                         } label: {
                             Text("Выйти из Google-аккаунта")
                                 .font(.system(.caption, design: .rounded).weight(.bold))
-                                .frame(maxWidth: .infinity).padding(.vertical, 13)
+                                .frame(maxWidth: .infinity).padding(.vertical, 14)
                                 .background(palette.card).cornerRadius(12)
                         }
                     }
                 }
-                .padding(16)
+                .padding(18).padding(.bottom, 28)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .toolbar {
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Готово") { hideKeyboard() }
+                }
+                ToolbarItem(placement: .cancellationAction) { Button("Закрыть") { dismiss() } }
             }
             .background(palette.bg)
             .navigationTitle("Вход через Google")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Закрыть") { dismiss() } } }
         }
     }
 }
@@ -2606,69 +2705,78 @@ struct GameOnlyAiSheetView: View {
 
     private let quickQuestions = [
         "Кто создатель игры?",
-        "Как правильно играть?",
-        "Что лучше покупать?",
-        "Когда создана игра?"
+        "Как лучше играть и зарабатывать?",
+        "Какие шансы в рулетке?",
+        "Дай совет по текущей категории"
     ]
 
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: 12) {
                     HStack(spacing: 10) {
-                        GameAppIconView(palette: palette, size: 38)
+                        GameAppIconView(palette: palette, size: 40)
                         CartoonTermLabel(
                             term: "Нейросеть lvzh_AI",
-                            meaning: "Прямые ответы без лишних вступлений",
+                            meaning: "Отвечает на любые вопросы по игре и не только",
                             palette: palette
                         )
+                        Spacer()
+                        Button("Очистить") { vm.clearAiHistory() }
+                            .font(.system(.caption2, design: .rounded).weight(.bold))
+                            .padding(.horizontal, 9).padding(.vertical, 5)
+                            .background(palette.bg).cornerRadius(8)
                     }
 
                     ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 8) {
+                        HStack(spacing: 10) {
                             ForEach(quickQuestions, id: \.self) { q in
                                 Button(q) { vm.askGameAi(q) }
                                     .font(.system(.caption, design: .rounded).weight(.black))
-                                    .padding(.horizontal, 11).padding(.vertical, 7)
+                                    .padding(.horizontal, 12).padding(.vertical, 8)
                                     .background(palette.accent).foregroundColor(.white).cornerRadius(10)
                             }
                         }
                     }
                 }
-                .padding(14).background(palette.card)
+                .padding(16).background(palette.card)
 
                 ScrollView {
-                    LazyVStack(spacing: 10) {
+                    LazyVStack(spacing: 12) {
                         ForEach(vm.aiHistory) { msg in
                             HStack {
                                 if msg.fromUser { Spacer() }
                                 Text(msg.text)
                                     .font(.system(.subheadline, design: .rounded))
                                     .foregroundColor(msg.fromUser ? .white : palette.textPrimary)
-                                    .padding(12)
+                                    .padding(13)
                                     .background(msg.fromUser ? palette.accent : palette.card)
-                                    .cornerRadius(14)
+                                    .cornerRadius(15)
                                 if !msg.fromUser { Spacer() }
                             }
                         }
                     }
-                    .padding(14)
+                    .padding(16)
                 }
+                .scrollDismissesKeyboard(.interactively)
                 .background(palette.bg)
 
                 HStack(spacing: 10) {
-                    TextField("Напиши вопрос...", text: $question)
+                    TextField("Спроси о чём угодно...", text: $question)
                         .foregroundColor(palette.textPrimary)
-                        .padding(11).background(palette.bg).cornerRadius(12)
+                        .padding(12).background(palette.bg).cornerRadius(12)
+                    Button("Готово") { hideKeyboard() }
+                        .font(.system(.caption, design: .rounded).weight(.bold))
+                        .foregroundColor(palette.textSecondary)
                     Button {
                         vm.askGameAi(question)
                         question = ""
                     } label: {
-                        Image(systemName: "sparkles").foregroundColor(.black)
+                        Image(systemName: "brain.head.profile").foregroundColor(.black)
                             .padding(11).background(palette.mint).clipShape(Circle())
                     }
                 }
-                .padding(12).background(palette.card)
+                .padding(14).background(palette.card)
             }
             .navigationTitle("lvzh_AI")
             .navigationBarTitleDisplayMode(.inline)
@@ -2693,7 +2801,7 @@ struct MarketTabView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                VStack(spacing: 12) {
+                VStack(spacing: 14) {
                     HStack(spacing: 10) {
                         Button { showGoogleSheet = true } label: {
                             HStack(spacing: 6) {
@@ -2702,9 +2810,9 @@ struct MarketTabView: View {
                                     .font(.system(.caption, design: .rounded).weight(.black))
                                     .foregroundColor(.white).lineLimit(1).minimumScaleFactor(0.8)
                             }
-                            .padding(.horizontal, 9).padding(.vertical, 5)
+                            .padding(.horizontal, 10).padding(.vertical, 6)
                             .background(Color.white.opacity(0.16)).cornerRadius(11)
-                            .overlay(GlareHighlightOverlay(cornerRadius: 11))
+                            .overlay(GlareHighlightOverlay(cornerRadius: 11, tint: .white, intensity: 0.22))
                         }
 
                         VStack(alignment: .leading, spacing: 2) {
@@ -2724,12 +2832,10 @@ struct MarketTabView: View {
 
                         Spacer(minLength: 6)
 
-                        HStack(spacing: 7) {
-                            Button { showGameAiSheet = true; CartoonSoundEngine.shared.playSfx(.ai) } label: {
-                                Text("AI")
-                                    .font(.system(.caption, design: .rounded).weight(.black))
-                                    .padding(.horizontal, 9).padding(.vertical, 7)
-                                    .background(palette.mint).foregroundColor(.black).cornerRadius(9)
+                        HStack(spacing: 8) {
+                            NeuralBadgeButtonView(palette: palette) {
+                                showGameAiSheet = true
+                                CartoonSoundEngine.shared.playSfx(.ai)
                             }
                             Button { showGuideSheet = true } label: {
                                 Image(systemName: "questionmark.circle.fill")
@@ -2755,9 +2861,13 @@ struct MarketTabView: View {
                             .font(.system(.caption, design: .rounded).weight(.bold))
                             .foregroundColor(.white.opacity(0.92)).lineLimit(1)
                         Spacer()
+                        Button("Совет AI") { vm.quickTipFromAi() }
+                            .font(.system(.caption2, design: .rounded).weight(.black))
+                            .padding(.horizontal, 9).padding(.vertical, 5)
+                            .background(palette.mint).foregroundColor(.black).cornerRadius(7)
                         Button("Приколюха") { vm.triggerFunTrick() }
                             .font(.system(.caption2, design: .rounded).weight(.black))
-                            .padding(.horizontal, 9).padding(.vertical, 4)
+                            .padding(.horizontal, 9).padding(.vertical, 5)
                             .background(palette.gold).foregroundColor(.black).cornerRadius(7)
                     }
 
@@ -2772,18 +2882,19 @@ struct MarketTabView: View {
                                 Text("Фильтр")
                             }
                             .font(.system(.caption, design: .rounded).weight(.black))
-                            .padding(.horizontal, 10).padding(.vertical, 7)
+                            .padding(.horizontal, 11).padding(.vertical, 7)
                             .background(palette.accent).foregroundColor(.white).cornerRadius(10)
                         }
                     }
-                    .padding(.horizontal, 12).padding(.vertical, 8).background(palette.card).cornerRadius(13)
+                    .padding(.horizontal, 12).padding(.vertical, 9).background(palette.card).cornerRadius(13)
                 }
-                .padding(.horizontal, 14).padding(.vertical, 12)
+                .padding(.horizontal, 16).padding(.vertical, 14)
                 .background(LinearGradient(colors: [palette.headerTop, palette.headerBottom], startPoint: .topLeading, endPoint: .bottomTrailing))
+                .overlay(GlareHighlightOverlay(cornerRadius: 0, tint: .white, intensity: 0.10))
 
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 10) {
                     ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 8) {
+                        HStack(spacing: 10) {
                             ForEach(BuyCategory.allCases, id: \.self) { cat in
                                 let active = (vm.selectedCategory == cat)
                                 Button {
@@ -2795,7 +2906,7 @@ struct MarketTabView: View {
                                         Text(cat.rawValue)
                                     }
                                     .font(.system(.caption, design: .rounded).weight(.black))
-                                    .padding(.horizontal, 12).padding(.vertical, 8)
+                                    .padding(.horizontal, 13).padding(.vertical, 9)
                                     .background(active ? palette.accent : palette.card)
                                     .foregroundColor(active ? .white : palette.textPrimary)
                                     .overlay(RoundedRectangle(cornerRadius: 12).stroke(palette.border, lineWidth: 1.5))
@@ -2803,39 +2914,39 @@ struct MarketTabView: View {
                                 }
                             }
                         }
-                        .padding(.horizontal, 14)
+                        .padding(.horizontal, 16)
                     }
 
                     Text(vm.selectedCategory.shortHint)
                         .font(.system(.caption, design: .rounded)).foregroundColor(palette.textSecondary).lineLimit(1)
-                        .padding(.horizontal, 14)
+                        .padding(.horizontal, 16)
                 }
-                .padding(.top, 10).background(palette.bg)
+                .padding(.top, 12).background(palette.bg)
 
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
+                    HStack(spacing: 10) {
                         Button { vm.openMysteryBox() } label: {
                             Text("📦 Посылка (9 500)")
                                 .font(.system(.caption, design: .rounded).weight(.black))
-                                .padding(.horizontal, 11).padding(.vertical, 7)
+                                .padding(.horizontal, 12).padding(.vertical, 8)
                                 .background(palette.gold).foregroundColor(.black).cornerRadius(12)
                         }
                         Button { vm.spinLuckyWheel() } label: {
                             Text("🎡 Колесо 40/60 (2 000)")
                                 .font(.system(.caption, design: .rounded).weight(.black))
-                                .padding(.horizontal, 11).padding(.vertical, 7)
+                                .padding(.horizontal, 12).padding(.vertical, 8)
                                 .background(palette.mint).foregroundColor(.black).cornerRadius(12)
                         }
                         Button { vm.playQuickFlipMiniGame(guessHigher: true) } label: {
                             Text("🎯 Игра 40/60 (1 500)")
                                 .font(.system(.caption, design: .rounded).weight(.black))
-                                .padding(.horizontal, 11).padding(.vertical, 7)
+                                .padding(.horizontal, 12).padding(.vertical, 8)
                                 .background(palette.accent).foregroundColor(.white).cornerRadius(12)
                         }
                         Button { vm.onlyProfitable.toggle() } label: {
                             Text(vm.onlyProfitable ? "Профит ✓" : "Выгодные")
                                 .font(.system(.caption, design: .rounded).weight(.black))
-                                .padding(.horizontal, 11).padding(.vertical, 7)
+                                .padding(.horizontal, 12).padding(.vertical, 8)
                                 .background(vm.onlyProfitable ? palette.accent : palette.card)
                                 .foregroundColor(vm.onlyProfitable ? .white : palette.textPrimary).cornerRadius(12)
                         }
@@ -2844,29 +2955,29 @@ struct MarketTabView: View {
                             Button { vm.sortMode = mode } label: {
                                 Text(mode.rawValue)
                                     .font(.system(.caption, design: .rounded).weight(.bold))
-                                    .padding(.horizontal, 11).padding(.vertical, 7)
+                                    .padding(.horizontal, 12).padding(.vertical, 8)
                                     .background(active ? palette.accent : palette.card)
                                     .foregroundColor(active ? .white : palette.textPrimary).cornerRadius(12)
                             }
                         }
                     }
-                    .padding(.horizontal, 14).padding(.vertical, 8)
+                    .padding(.horizontal, 16).padding(.vertical, 10)
                 }
                 .background(palette.bg)
 
                 ScrollView {
-                    LazyVStack(spacing: 12) {
+                    LazyVStack(spacing: 14) {
                         ForEach(vm.filteredListings) { listing in
                             Button { selectedListing = listing } label: {
-                                HStack(alignment: .top, spacing: 12) {
+                                HStack(alignment: .top, spacing: 14) {
                                     StudioProductArtworkView(
                                         item: listing.item, condition: listing.condition, isNewItem: listing.isNewItem,
                                         editionBadge: listing.editionBadge, hasGlareWrap: listing.isRareEdition,
-                                        palette: palette, width: 92, height: 110,
+                                        palette: palette, width: 94, height: 112,
                                         phoneAnimationsEnabled: vm.phoneAnimationsEnabled
                                     )
 
-                                    VStack(alignment: .leading, spacing: 6) {
+                                    VStack(alignment: .leading, spacing: 7) {
                                         HStack(spacing: 6) {
                                             Text(listing.item.title)
                                                 .font(.system(.subheadline, design: .rounded).weight(.black))
@@ -2917,16 +3028,24 @@ struct MarketTabView: View {
                                     }
                                     Spacer(minLength: 0)
                                 }
-                                .padding(12).background(palette.card)
-                                .overlay(RoundedRectangle(cornerRadius: 16).stroke(palette.border, lineWidth: 2))
-                                .cornerRadius(16)
+                                .padding(14).background(palette.card)
+                                .overlay(RoundedRectangle(cornerRadius: 17).stroke(palette.border, lineWidth: 2))
+                                .overlay(GlareHighlightOverlay(cornerRadius: 17, tint: .white, intensity: 0.08))
+                                .cornerRadius(17)
                             }
                             .buttonStyle(.plain)
                         }
                     }
-                    .padding(.horizontal, 14).padding(.vertical, 6).padding(.bottom, 26)
+                    .padding(.horizontal, 16).padding(.vertical, 8).padding(.bottom, 28)
                 }
+                .scrollDismissesKeyboard(.interactively)
                 .background(palette.bg)
+            }
+            .toolbar {
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Готово") { hideKeyboard() }
+                }
             }
             .navigationBarHidden(true)
             .sheet(item: $selectedListing) { listing in
@@ -2947,7 +3066,7 @@ struct FilterSheetView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 18) {
                     CartoonTermLabel(term: "Состояние товара", meaning: "Новый — из коробки; Б/у — уже был у владельца", palette: palette)
                     Picker("Состояние", selection: $vm.conditionFilter) {
                         ForEach(ItemConditionState.allCases, id: \.self) { st in Text(st.rawValue).tag(st) }
@@ -2959,21 +3078,30 @@ struct FilterSheetView: View {
                     Text("Цена от и до (грн)").font(.system(.subheadline, design: .rounded).weight(.bold)).foregroundColor(palette.textPrimary)
                     HStack(spacing: 12) {
                         TextField("От какой цены", text: $vm.minPriceFilterText)
-                            .foregroundColor(palette.textPrimary).padding(11).background(palette.card).cornerRadius(12)
+                            .keyboardType(.numberPad)
+                            .foregroundColor(palette.textPrimary).padding(12).background(palette.card).cornerRadius(12)
                         TextField("До какой цены", text: $vm.maxPriceFilterText)
-                            .foregroundColor(palette.textPrimary).padding(11).background(palette.card).cornerRadius(12)
+                            .keyboardType(.numberPad)
+                            .foregroundColor(palette.textPrimary).padding(12).background(palette.card).cornerRadius(12)
                     }
 
                     HStack(spacing: 12) {
                         Button("Сбросить") { vm.resetFilters() }
-                            .font(.system(.subheadline, design: .rounded).weight(.bold)).frame(maxWidth: .infinity).padding(.vertical, 13)
+                            .font(.system(.subheadline, design: .rounded).weight(.bold)).frame(maxWidth: .infinity).padding(.vertical, 14)
                             .background(palette.card).cornerRadius(12)
-                        Button("Применить") { dismiss() }
-                            .font(.system(.subheadline, design: .rounded).weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 13)
+                        Button("Применить") { hideKeyboard(); dismiss() }
+                            .font(.system(.subheadline, design: .rounded).weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 14)
                             .background(palette.accent).foregroundColor(.white).cornerRadius(12)
                     }
                 }
-                .padding(16)
+                .padding(18)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .toolbar {
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Готово") { hideKeyboard() }
+                }
             }
             .background(palette.bg)
             .navigationTitle("Фильтр товаров")
@@ -2994,14 +3122,14 @@ struct ListingDetailSheet: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 18) {
                     HStack(spacing: 14) {
                         StudioProductArtworkView(
                             item: current.item, condition: current.condition, isNewItem: current.isNewItem,
                             editionBadge: current.editionBadge, hasGlareWrap: true, palette: palette, width: 108, height: 126,
                             zoomed: zoomPhoto, phoneAnimationsEnabled: vm.phoneAnimationsEnabled
                         )
-                        VStack(alignment: .leading, spacing: 6) {
+                        VStack(alignment: .leading, spacing: 7) {
                             Text(current.item.title)
                                 .font(.system(.title3, design: .rounded).weight(.black))
                                 .foregroundColor(palette.textPrimary).lineLimit(2)
@@ -3009,13 +3137,17 @@ struct ListingDetailSheet: View {
                                 .font(.system(.caption, design: .rounded).weight(.bold)).foregroundColor(palette.mint)
                             Text(formatGrn(current.askPrice))
                                 .font(.system(.headline, design: .rounded).weight(.black))
-                                .padding(.horizontal, 9).padding(.vertical, 4)
+                                .padding(.horizontal, 10).padding(.vertical, 5)
                                 .background(current.priceTagTheme.bg).foregroundColor(current.priceTagTheme.fg).cornerRadius(8)
+                            let est = vm.estimatedNetProfit(for: current)
+                            Text("Ориентир выгоды: \(est >= 0 ? "+" : "")\(formatGrn(est))")
+                                .font(.system(.caption, design: .rounded).weight(.bold))
+                                .foregroundColor(est >= 0 ? palette.mint : palette.textSecondary)
                             Button("Сменить цвет ценника") { vm.rerollListingPriceTag(listingId: current.id) }
-                                .font(.system(.caption, design: .rounded).weight(.bold)).padding(.horizontal, 10).padding(.vertical, 5)
+                                .font(.system(.caption, design: .rounded).weight(.bold)).padding(.horizontal, 10).padding(.vertical, 6)
                                 .background(palette.card).cornerRadius(8)
                             Button(zoomPhoto ? "Обычный ракурс" : "Осмотреть крупно") { zoomPhoto.toggle() }
-                                .font(.system(.caption, design: .rounded).weight(.bold)).padding(.horizontal, 10).padding(.vertical, 5)
+                                .font(.system(.caption, design: .rounded).weight(.bold)).padding(.horizontal, 10).padding(.vertical, 6)
                                 .background(palette.card).cornerRadius(8)
                         }
                     }
@@ -3026,9 +3158,9 @@ struct ListingDetailSheet: View {
                         Text("• \(current.condition.rawValue) — \(current.condition.plainExplanation)")
                             .font(.system(.caption, design: .rounded).weight(.bold)).foregroundColor(current.condition.badgeColor)
                     }
-                    .padding(14).frame(maxWidth: .infinity, alignment: .leading).background(palette.card).cornerRadius(16)
+                    .padding(16).frame(maxWidth: .infinity, alignment: .leading).background(palette.card).cornerRadius(16)
 
-                    VStack(alignment: .leading, spacing: 8) {
+                    VStack(alignment: .leading, spacing: 10) {
                         CartoonTermLabel(term: "Доставка и отделение", meaning: "Куда приедет товар после покупки", palette: palette)
                         Picker("Город", selection: $vm.selectedCity) {
                             ForEach(vm.cities, id: \.self) { Text($0).tag($0) }
@@ -3040,29 +3172,31 @@ struct ListingDetailSheet: View {
                             ForEach(vm.branches, id: \.self) { Text($0).tag($0) }
                         }
                     }
-                    .padding(14).background(palette.card).cornerRadius(16)
+                    .padding(16).background(palette.card).cornerRadius(16)
 
                     HStack(spacing: 12) {
                         Button { vm.inspectListing(current.id) } label: {
                             Text(current.isChecked ? "Осмотрено ✓" : "Осмотр (250)")
-                                .font(.system(.caption, design: .rounded).weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 13)
+                                .font(.system(.caption, design: .rounded).weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 14)
                                 .background(palette.gold).foregroundColor(.black).cornerRadius(12)
                         }
                         Button { vm.openSellerChat(for: current); dismiss() } label: {
                             Text("Торг в чате")
-                                .font(.system(.caption, design: .rounded).weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 13)
+                                .font(.system(.caption, design: .rounded).weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 14)
                                 .background(palette.accent).foregroundColor(.white).cornerRadius(12)
                         }
                     }
 
                     Button { vm.buyListing(current, price: current.askPrice); dismiss() } label: {
                         Text("Купить за \(formatGrn(current.askPrice + vm.currentDeliveryFee))")
-                            .font(.system(.subheadline, design: .rounded).weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 14)
+                            .font(.system(.subheadline, design: .rounded).weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 15)
                             .background(Color.black).foregroundColor(palette.mint).cornerRadius(14)
+                            .overlay(GlareHighlightOverlay(cornerRadius: 14, tint: palette.mint, intensity: 0.18))
                     }
                 }
-                .padding(16)
+                .padding(18)
             }
+            .scrollDismissesKeyboard(.interactively)
             .background(palette.bg)
             .navigationTitle("Карточка товара")
             .navigationBarTitleDisplayMode(.inline)
@@ -3076,13 +3210,14 @@ struct ListingDetailSheet: View {
 struct StockTabView: View {
     @ObservedObject var vm: LvzhShopViewModel
     let palette: ThemePalette
+    @Binding var showGameAiSheet: Bool
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 14) {
+                VStack(spacing: 16) {
                     HStack(spacing: 12) {
-                        VStack(alignment: .leading, spacing: 4) {
+                        VStack(alignment: .leading, spacing: 5) {
                             CartoonTermLabel(
                                 term: "Мастерская ур. \(vm.workshopLevel)",
                                 meaning: "Снижает цену ремонта и повышает качество подготовки вещей к продаже",
@@ -3095,11 +3230,14 @@ struct StockTabView: View {
                         Button { vm.upgradeWorkshop() } label: {
                             Text("Апгрейд (\(formatGrn(vm.workshopLevel * 4500)))")
                                 .font(.system(.caption, design: .rounded).weight(.black))
-                                .padding(.horizontal, 11).padding(.vertical, 9)
+                                .padding(.horizontal, 12).padding(.vertical, 10)
                                 .background(palette.gold).foregroundColor(.black).cornerRadius(11)
                         }
                     }
-                    .padding(16).background(LinearGradient(colors: [palette.headerTop, palette.headerBottom], startPoint: .leading, endPoint: .trailing)).cornerRadius(18)
+                    .padding(16)
+                    .background(LinearGradient(colors: [palette.headerTop, palette.headerBottom], startPoint: .leading, endPoint: .trailing))
+                    .overlay(GlareHighlightOverlay(cornerRadius: 18, tint: .white, intensity: 0.12))
+                    .cornerRadius(18)
 
                     if vm.inventory.isEmpty {
                         Text("На складе пока пусто. Выбери товар в «Покупках» или открой посылку.")
@@ -3110,7 +3248,20 @@ struct StockTabView: View {
                         }
                     }
                 }
-                .padding(16).padding(.bottom, 26)
+                .padding(18).padding(.bottom, 28)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .toolbar {
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Готово") { hideKeyboard() }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    NeuralBadgeButtonView(palette: palette) {
+                        showGameAiSheet = true
+                        CartoonSoundEngine.shared.playSfx(.ai)
+                    }
+                }
             }
             .background(palette.bg)
             .navigationTitle("Склад и сервис")
@@ -3129,15 +3280,15 @@ struct StockLotCard: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 12) {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 14) {
                 StudioProductArtworkView(
                     item: lot.item, condition: lot.condition, isNewItem: lot.isNewItem,
                     editionBadge: lot.editionBadge, hasGlareWrap: lot.hasGlareWrap,
-                    palette: palette, width: 84, height: 98,
+                    palette: palette, width: 88, height: 102,
                     phoneAnimationsEnabled: vm.phoneAnimationsEnabled
                 )
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: 5) {
                     Text(lot.item.title).font(.system(.headline, design: .rounded).weight(.bold)).foregroundColor(palette.textPrimary)
                     Text("Вложено: \(formatGrn(lot.totalInvested))").font(.system(.caption, design: .rounded)).foregroundColor(palette.textSecondary)
                     Text("Сейчас: ~\(formatGrn(lot.currentValue))").font(.system(.caption, design: .rounded).weight(.bold)).foregroundColor(palette.accent)
@@ -3148,62 +3299,62 @@ struct StockLotCard: View {
             }
 
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
+                HStack(spacing: 9) {
                     Button { vm.toggleGlareWrap(lot.id) } label: {
                         Text(lot.hasGlareWrap ? "Блик ✓" : "Блик (400)")
                             .font(.system(.caption, design: .rounded).weight(.black))
-                            .padding(.horizontal, 11).padding(.vertical, 8)
+                            .padding(.horizontal, 12).padding(.vertical, 8)
                             .background(palette.mint).foregroundColor(.black).cornerRadius(10)
                     }
                     let rep = vm.effectiveRepairCost(for: lot.condition)
                     if rep > 0 {
                         Button { vm.repairLot(lot.id) } label: {
-                            Text("Ремонт (\(rep))").font(.system(.caption, design: .rounded).weight(.black)).padding(.horizontal, 11).padding(.vertical, 8).background(Color.orange).foregroundColor(.white).cornerRadius(10)
+                            Text("Ремонт (\(rep))").font(.system(.caption, design: .rounded).weight(.black)).padding(.horizontal, 12).padding(.vertical, 8).background(Color.orange).foregroundColor(.white).cornerRadius(10)
                         }
                     }
                     if !lot.hasBatterySwap {
                         Button { vm.swapBattery(lot.id) } label: {
-                            Text("Батарея (600)").font(.system(.caption, design: .rounded).weight(.black)).padding(.horizontal, 11).padding(.vertical, 8).background(palette.accent).foregroundColor(.white).cornerRadius(10)
+                            Text("Батарея (600)").font(.system(.caption, design: .rounded).weight(.black)).padding(.horizontal, 12).padding(.vertical, 8).background(palette.accent).foregroundColor(.white).cornerRadius(10)
                         }
                     }
                     if !lot.isPolished {
                         Button { vm.polishLot(lot.id) } label: {
-                            Text("Чистка (350)").font(.system(.caption, design: .rounded).weight(.black)).padding(.horizontal, 11).padding(.vertical, 8).background(Color.black).foregroundColor(palette.mint).cornerRadius(10)
+                            Text("Чистка (350)").font(.system(.caption, design: .rounded).weight(.black)).padding(.horizontal, 12).padding(.vertical, 8).background(Color.black).foregroundColor(palette.mint).cornerRadius(10)
                         }
                     }
                     if !lot.hasGlassOrProtect {
                         Button { vm.addProtection(lot.id) } label: {
-                            Text("Защита (250)").font(.system(.caption, design: .rounded).weight(.black)).padding(.horizontal, 11).padding(.vertical, 8).background(palette.accent).foregroundColor(.white).cornerRadius(10)
+                            Text("Защита (250)").font(.system(.caption, design: .rounded).weight(.black)).padding(.horizontal, 12).padding(.vertical, 8).background(palette.accent).foregroundColor(.white).cornerRadius(10)
                         }
                     }
                     if !lot.hasExtraKit {
                         Button { vm.addKit(lot.id) } label: {
-                            Text("Комплект (450)").font(.system(.caption, design: .rounded).weight(.black)).padding(.horizontal, 11).padding(.vertical, 8).background(palette.accent).foregroundColor(.white).cornerRadius(10)
+                            Text("Комплект (450)").font(.system(.caption, design: .rounded).weight(.black)).padding(.horizontal, 12).padding(.vertical, 8).background(palette.accent).foregroundColor(.white).cornerRadius(10)
                         }
                     }
                     if !lot.isBoosted {
                         Button { vm.boostLot(lot.id) } label: {
-                            Text("ТОП (500)").font(.system(.caption, design: .rounded).weight(.black)).padding(.horizontal, 11).padding(.vertical, 8).background(palette.gold).foregroundColor(.black).cornerRadius(10)
+                            Text("ТОП (500)").font(.system(.caption, design: .rounded).weight(.black)).padding(.horizontal, 12).padding(.vertical, 8).background(palette.gold).foregroundColor(.black).cornerRadius(10)
                         }
                     }
                     if !lot.isInsured {
                         Button { vm.insureLot(lot.id) } label: {
-                            Text("Страховка (300)").font(.system(.caption, design: .rounded).weight(.black)).padding(.horizontal, 11).padding(.vertical, 8).background(palette.mint).foregroundColor(.black).cornerRadius(10)
+                            Text("Страховка (300)").font(.system(.caption, design: .rounded).weight(.black)).padding(.horizontal, 12).padding(.vertical, 8).background(palette.mint).foregroundColor(.black).cornerRadius(10)
                         }
                     }
                     Button { vm.quickFlipLot(lot.id) } label: {
-                        Text("Быстрый сбыт").font(.system(.caption, design: .rounded).weight(.black)).padding(.horizontal, 11).padding(.vertical, 8).background(palette.gold).foregroundColor(.black).cornerRadius(10)
+                        Text("Быстрый сбыт").font(.system(.caption, design: .rounded).weight(.black)).padding(.horizontal, 12).padding(.vertical, 8).background(palette.gold).foregroundColor(.black).cornerRadius(10)
                     }
                 }
             }
 
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
+                HStack(spacing: 9) {
                     ForEach(CustomEditionBadge.allCases.filter { $0 != .none }, id: \.self) { badge in
                         Button { vm.applyEditionBadge(badge, to: lot.id) } label: {
                             Text("+ \(badge.rawValue) (700)")
                                 .font(.system(.caption, design: .rounded).weight(.black))
-                                .padding(.horizontal, 10).padding(.vertical, 7)
+                                .padding(.horizontal, 11).padding(.vertical, 7)
                                 .background(lot.editionBadge == badge ? palette.gold : palette.bg)
                                 .foregroundColor(lot.editionBadge == badge ? .black : palette.textPrimary)
                                 .cornerRadius(9)
@@ -3215,16 +3366,20 @@ struct StockLotCard: View {
             HStack(spacing: 10) {
                 TextField("Цена продажи", text: $priceText)
                     .keyboardType(.numberPad)
-                    .foregroundColor(palette.textPrimary).padding(11).background(palette.bg).cornerRadius(11)
+                    .foregroundColor(palette.textPrimary).padding(12).background(palette.bg).cornerRadius(11)
                     .onAppear { if priceText.isEmpty { priceText = "\(lot.currentValue)" } }
+                Button("Готово") { hideKeyboard() }
+                    .font(.system(.caption, design: .rounded).weight(.bold))
+                    .foregroundColor(palette.textSecondary)
                 Button("В чат на продажу") {
+                    hideKeyboard()
                     let p = Int(priceText) ?? lot.currentValue
                     vm.listLotForSale(lot.id, price: max(1000, p))
                 }
-                .font(.system(.caption, design: .rounded).weight(.black)).padding(.horizontal, 13).padding(.vertical, 11).background(palette.accent).foregroundColor(.white).cornerRadius(11)
+                .font(.system(.caption, design: .rounded).weight(.black)).padding(.horizontal, 13).padding(.vertical, 12).background(palette.accent).foregroundColor(.white).cornerRadius(11)
             }
         }
-        .padding(14).background(palette.card).overlay(RoundedRectangle(cornerRadius: 18).stroke(palette.border, lineWidth: 2)).cornerRadius(18)
+        .padding(16).background(palette.card).overlay(RoundedRectangle(cornerRadius: 18).stroke(palette.border, lineWidth: 2)).cornerRadius(18)
     }
 }
 
@@ -3233,6 +3388,7 @@ struct StockLotCard: View {
 struct ChatsTabView: View {
     @ObservedObject var vm: LvzhShopViewModel
     let palette: ThemePalette
+    @Binding var showGameAiSheet: Bool
 
     var body: some View {
         NavigationStack {
@@ -3243,9 +3399,9 @@ struct ChatsTabView: View {
                 } else {
                     ForEach(vm.chats) { session in
                         NavigationLink {
-                            ChatRoomView(vm: vm, chatId: session.id, palette: palette)
+                            ChatRoomView(vm: vm, chatId: session.id, palette: palette, showGameAiSheet: $showGameAiSheet)
                         } label: {
-                            VStack(alignment: .leading, spacing: 5) {
+                            VStack(alignment: .leading, spacing: 6) {
                                 HStack {
                                     Text("@\(session.partnerName)").font(.system(.headline, design: .rounded).weight(.bold))
                                     if session.isScammer {
@@ -3261,13 +3417,20 @@ struct ChatsTabView: View {
                                 Text("\(session.title) • \(session.style.rawValue)").font(.system(.caption, design: .rounded)).foregroundColor(palette.textSecondary).lineLimit(1)
                                 Text(session.messages.last?.text ?? "").font(.system(.caption, design: .rounded)).lineLimit(1)
                             }
-                            .padding(.vertical, 4)
+                            .padding(.vertical, 6)
                         }
                     }
                 }
             }
+            .scrollDismissesKeyboard(.interactively)
             .navigationTitle("Чаты (\(vm.chats.count))")
             .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    NeuralBadgeButtonView(palette: palette) {
+                        showGameAiSheet = true
+                        CartoonSoundEngine.shared.playSfx(.ai)
+                    }
+                }
                 if vm.chats.contains(where: { $0.isClosed }) {
                     ToolbarItem(placement: .topBarTrailing) { Button("Очистить") { vm.clearClosedChats() } }
                 }
@@ -3280,6 +3443,7 @@ struct ChatRoomView: View {
     @ObservedObject var vm: LvzhShopViewModel
     let chatId: UUID
     let palette: ThemePalette
+    @Binding var showGameAiSheet: Bool
     @State private var draft: String = ""
 
     private var chat: ChatSession? { vm.chats.first(where: { $0.id == chatId }) }
@@ -3287,7 +3451,7 @@ struct ChatRoomView: View {
     var body: some View {
         VStack(spacing: 0) {
             if let chat = chat {
-                VStack(spacing: 8) {
+                VStack(spacing: 10) {
                     HStack(spacing: 10) {
                         VStack(alignment: .leading, spacing: 3) {
                             Text("@\(chat.partnerName)")
@@ -3301,7 +3465,7 @@ struct ChatRoomView: View {
                         if !chat.isClosed {
                             Button("Сделка \(formatGrn(chat.currentOffer))") { vm.completeDeal(in: chatId) }
                                 .font(.system(.caption, design: .rounded).weight(.black))
-                                .padding(.horizontal, 11).padding(.vertical, 8)
+                                .padding(.horizontal, 12).padding(.vertical, 8)
                                 .background(Color.black).foregroundColor(palette.mint).cornerRadius(10)
                         }
                     }
@@ -3309,15 +3473,15 @@ struct ChatRoomView: View {
                     if !chat.isClosed {
                         Button { vm.reportScammer(in: chatId) } label: {
                             Text("🚨 Забанить скамера (+2 000 грн)")
-                                .font(.system(.caption, design: .rounded).weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 7)
+                                .font(.system(.caption, design: .rounded).weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 8)
                                 .background(Color.red.opacity(0.16)).foregroundColor(.red).cornerRadius(9)
                         }
                     }
                 }
-                .padding(12).background(palette.card)
+                .padding(14).background(palette.card)
 
                 ScrollView {
-                    LazyVStack(spacing: 10) {
+                    LazyVStack(spacing: 12) {
                         ForEach(chat.messages) { msg in
                             HStack(alignment: .bottom) {
                                 if msg.isFromUser { Spacer() }
@@ -3325,19 +3489,20 @@ struct ChatRoomView: View {
                                     Text(msg.text).font(.system(.subheadline, design: .rounded)).foregroundColor(msg.isFromUser ? .white : palette.textPrimary)
                                     Text(msg.time).font(.system(size: 10, design: .rounded)).foregroundColor(msg.isFromUser ? .white.opacity(0.75) : palette.textSecondary)
                                 }
-                                .padding(11).background(msg.isFromUser ? palette.accent : palette.card).cornerRadius(14)
+                                .padding(12).background(msg.isFromUser ? palette.accent : palette.card).cornerRadius(14)
                                 if !msg.isFromUser { Spacer() }
                             }
                         }
                     }
-                    .padding(14)
+                    .padding(16)
                 }
+                .scrollDismissesKeyboard(.interactively)
                 .background(palette.bg)
 
                 if !chat.isClosed {
                     ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 8) {
-                            ForEach(["-1 000 грн", "-500 грн", "+500 грн", "Какое состояние?", "Сделаешь скидку?"], id: \.self) { label in
+                        HStack(spacing: 9) {
+                            ForEach(["-1 000 грн", "-500 грн", "+500 грн", "Какое состояние?", "Сделаешь скидку?", "Как дела?"], id: \.self) { label in
                                 Button {
                                     switch label {
                                     case "-1 000 грн": vm.adjustOffer(in: chatId, delta: -1000)
@@ -3346,18 +3511,21 @@ struct ChatRoomView: View {
                                     default: vm.sendMessage(in: chatId, text: label)
                                     }
                                 } label: {
-                                    Text(label).font(.system(.caption, design: .rounded).weight(.black)).padding(.horizontal, 11).padding(.vertical, 8).background(palette.accent).foregroundColor(.white).cornerRadius(10)
+                                    Text(label).font(.system(.caption, design: .rounded).weight(.black)).padding(.horizontal, 12).padding(.vertical, 8).background(palette.accent).foregroundColor(.white).cornerRadius(10)
                                 }
                             }
                         }
-                        .padding(.horizontal, 14).padding(.vertical, 8)
+                        .padding(.horizontal, 16).padding(.vertical, 9)
                     }
                     .background(palette.bg)
                 }
 
                 HStack(spacing: 10) {
-                    TextField("Напиши сообщение...", text: $draft)
+                    TextField("Напиши любой вопрос...", text: $draft)
                         .foregroundColor(palette.textPrimary).padding(11).background(palette.bg).cornerRadius(12)
+                    Button("Готово") { hideKeyboard() }
+                        .font(.system(.caption, design: .rounded).weight(.bold))
+                        .foregroundColor(palette.textSecondary)
                     Button {
                         vm.sendMessage(in: chatId, text: draft)
                         draft = ""
@@ -3370,6 +3538,14 @@ struct ChatRoomView: View {
         }
         .navigationTitle(chat?.title ?? "Чат")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                NeuralBadgeButtonView(palette: palette) {
+                    showGameAiSheet = true
+                    CartoonSoundEngine.shared.playSfx(.ai)
+                }
+            }
+        }
     }
 }
 
@@ -3378,22 +3554,23 @@ struct ChatRoomView: View {
 struct BusinessAndLeadersTabView: View {
     @ObservedObject var vm: LvzhShopViewModel
     let palette: ThemePalette
+    @Binding var showGameAiSheet: Bool
     @State private var branchRenameDrafts: [UUID: String] = [:]
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 14) {
-                    VStack(alignment: .leading, spacing: 12) {
+                VStack(spacing: 16) {
+                    VStack(alignment: .leading, spacing: 14) {
                         HStack(spacing: 10) {
-                            VStack(alignment: .leading, spacing: 3) {
+                            VStack(alignment: .leading, spacing: 4) {
                                 Text("Мой бизнес lvzh_shop").font(.system(.headline, design: .rounded).weight(.black)).foregroundColor(.white)
                                 Text("Касса: \(formatGrn(vm.businessPendingTotal)) • Сеть: \(formatGrn(vm.businessValuation))")
                                     .font(.system(.caption, design: .rounded)).foregroundColor(palette.mint)
                             }
                             Spacer()
                             Button { vm.collectBusinessCash() } label: {
-                                Text("Забрать").font(.system(.caption, design: .rounded).weight(.black)).padding(.horizontal, 12).padding(.vertical, 8).background(palette.gold).foregroundColor(.black).cornerRadius(10)
+                                Text("Забрать").font(.system(.caption, design: .rounded).weight(.black)).padding(.horizontal, 13).padding(.vertical, 9).background(palette.gold).foregroundColor(.black).cornerRadius(10)
                             }
                         }
 
@@ -3401,7 +3578,7 @@ struct BusinessAndLeadersTabView: View {
                             .font(.system(.caption, design: .rounded)).foregroundColor(.white.opacity(0.9))
 
                         ForEach(vm.businessBranches) { branch in
-                            VStack(alignment: .leading, spacing: 8) {
+                            VStack(alignment: .leading, spacing: 9) {
                                 HStack {
                                     Text(branch.name).font(.system(.subheadline, design: .rounded).weight(.black)).foregroundColor(palette.textPrimary)
                                     Spacer()
@@ -3411,47 +3588,51 @@ struct BusinessAndLeadersTabView: View {
                                 Text(branch.whatItDoes).font(.system(.caption, design: .rounded)).foregroundColor(palette.textSecondary)
 
                                 if branch.isOpen {
-                                    HStack(spacing: 8) {
+                                    HStack(spacing: 9) {
                                         TextField("Новое название точки", text: Binding(
                                             get: { branchRenameDrafts[branch.id] ?? "" },
                                             set: { branchRenameDrafts[branch.id] = $0 }
                                         ))
                                         .font(.system(.caption, design: .rounded)).foregroundColor(palette.textPrimary)
-                                        .padding(.horizontal, 10).padding(.vertical, 7).background(palette.bg).cornerRadius(9)
+                                        .padding(.horizontal, 11).padding(.vertical, 8).background(palette.bg).cornerRadius(9)
 
                                         Button("Сохранить") {
+                                            hideKeyboard()
                                             let n = branchRenameDrafts[branch.id] ?? ""
                                             vm.renameBusinessBranch(branch.id, newName: n)
                                             branchRenameDrafts[branch.id] = ""
                                         }
                                         .font(.system(.caption, design: .rounded).weight(.black))
-                                        .padding(.horizontal, 10).padding(.vertical, 7).background(palette.mint).foregroundColor(.black).cornerRadius(9)
+                                        .padding(.horizontal, 11).padding(.vertical, 8).background(palette.mint).foregroundColor(.black).cornerRadius(9)
                                     }
 
-                                    HStack(spacing: 8) {
+                                    HStack(spacing: 9) {
                                         Button { vm.upgradeBusinessBranch(branch.id) } label: {
-                                            Text("Ур. (\(branch.level * 8000))").font(.system(.caption2, design: .rounded).weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 8).background(palette.accent).foregroundColor(.white).cornerRadius(9)
+                                            Text("Ур. (\(branch.level * 8000))").font(.system(.caption2, design: .rounded).weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 9).background(palette.accent).foregroundColor(.white).cornerRadius(9)
                                         }
                                         Button { vm.hireBranchStaff(branch.id) } label: {
-                                            Text("Штат (4000)").font(.system(.caption2, design: .rounded).weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 8).background(palette.mint).foregroundColor(.black).cornerRadius(9)
+                                            Text("Штат (4000)").font(.system(.caption2, design: .rounded).weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 9).background(palette.mint).foregroundColor(.black).cornerRadius(9)
                                         }
                                         Button { vm.boostBranchAds(branch.id) } label: {
-                                            Text("Реклама (3500)").font(.system(.caption2, design: .rounded).weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 8).background(palette.gold).foregroundColor(.black).cornerRadius(9)
+                                            Text("Реклама (3500)").font(.system(.caption2, design: .rounded).weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 9).background(palette.gold).foregroundColor(.black).cornerRadius(9)
                                         }
                                     }
                                 } else {
                                     Button { vm.openBusinessBranch(branch.id) } label: {
                                         Text("Открыть точку за 15 000 грн (+\(formatGrn(branch.dailyIncome))/день)")
-                                            .font(.system(.caption, design: .rounded).weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 9).background(palette.gold).foregroundColor(.black).cornerRadius(9)
+                                            .font(.system(.caption, design: .rounded).weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 10).background(palette.gold).foregroundColor(.black).cornerRadius(9)
                                     }
                                 }
                             }
-                            .padding(12).background(palette.card).cornerRadius(14)
+                            .padding(13).background(palette.card).cornerRadius(14)
                         }
                     }
-                    .padding(16).background(LinearGradient(colors: [palette.headerTop, palette.headerBottom], startPoint: .topLeading, endPoint: .bottomTrailing)).cornerRadius(18)
+                    .padding(16)
+                    .background(LinearGradient(colors: [palette.headerTop, palette.headerBottom], startPoint: .topLeading, endPoint: .bottomTrailing))
+                    .overlay(GlareHighlightOverlay(cornerRadius: 18, tint: .white, intensity: 0.12))
+                    .cornerRadius(18)
 
-                    VStack(alignment: .leading, spacing: 10) {
+                    VStack(alignment: .leading, spacing: 11) {
                         CartoonTermLabel(term: "Таблица лидеров lvzh_shop", meaning: "Рейтинг игроков по общему капиталу (деньги + вещи + бизнес)", palette: palette)
                         ForEach(vm.leaderboard) { entry in
                             HStack(spacing: 10) {
@@ -3466,15 +3647,15 @@ struct BusinessAndLeadersTabView: View {
                                     Text("Очки: \(entry.score)").font(.system(.caption2, design: .rounded)).foregroundColor(palette.textSecondary)
                                 }
                             }
-                            .padding(11).background(entry.isPlayer ? palette.accent.opacity(0.14) : palette.bg).cornerRadius(12)
+                            .padding(12).background(entry.isPlayer ? palette.accent.opacity(0.14) : palette.bg).cornerRadius(12)
                         }
                     }
                     .padding(16).background(palette.card).cornerRadius(18)
 
-                    VStack(alignment: .leading, spacing: 10) {
+                    VStack(alignment: .leading, spacing: 11) {
                         CartoonTermLabel(term: "Сейф, займы и навыки", meaning: "Сейф хранит деньги; займ даёт деньги под +15%; навыки усиливают игру", palette: palette)
                         Text("Сейф: \(formatGrn(vm.safeVault)) • Долг: \(formatGrn(vm.debtAmount))").font(.system(.caption, design: .rounded)).foregroundColor(palette.textSecondary)
-                        HStack(spacing: 8) {
+                        HStack(spacing: 9) {
                             Button { vm.moveToSafe(amount: 5000) } label: {
                                 Text("В сейф 5 000").font(.system(.caption, design: .rounded).weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 10).background(palette.mint).foregroundColor(.black).cornerRadius(10)
                             }
@@ -3492,33 +3673,33 @@ struct BusinessAndLeadersTabView: View {
                             }
                         }
 
-                        HStack(spacing: 8) {
+                        HStack(spacing: 9) {
                             Button { vm.upgradePerk("eye") } label: {
-                                Text("Осмотр ур.\(vm.perkEye)").font(.system(.caption, design: .rounded).weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 9).background(palette.bg).cornerRadius(10)
+                                Text("Осмотр ур.\(vm.perkEye)").font(.system(.caption, design: .rounded).weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 10).background(palette.bg).cornerRadius(10)
                             }
                             Button { vm.upgradePerk("talk") } label: {
-                                Text("Торг ур.\(vm.perkTalk)").font(.system(.caption, design: .rounded).weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 9).background(palette.bg).cornerRadius(10)
+                                Text("Торг ур.\(vm.perkTalk)").font(.system(.caption, design: .rounded).weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 10).background(palette.bg).cornerRadius(10)
                             }
                             Button { vm.upgradePerk("radar") } label: {
-                                Text("Доставка ур.\(vm.perkRadar)").font(.system(.caption, design: .rounded).weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 9).background(palette.bg).cornerRadius(10)
+                                Text("Доставка ур.\(vm.perkRadar)").font(.system(.caption, design: .rounded).weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 10).background(palette.bg).cornerRadius(10)
                             }
                         }
                     }
                     .padding(16).background(palette.card).cornerRadius(18)
 
-                    VStack(alignment: .leading, spacing: 10) {
+                    VStack(alignment: .leading, spacing: 11) {
                         CartoonTermLabel(term: "Аукцион и контракты", meaning: "Аукцион — быстрый выкуп лота; контракты — награды за цели", palette: palette)
                         ForEach(vm.auctionLots.filter { !$0.isClaimed }) { lot in
                             HStack {
-                                VStack(alignment: .leading, spacing: 2) {
+                                VStack(alignment: .leading, spacing: 3) {
                                     Text(lot.item.title).font(.system(.subheadline, design: .rounded).weight(.bold)).foregroundColor(palette.textPrimary)
                                     Text("Старт: \(formatGrn(lot.currentBid)) • Блиц: \(formatGrn(lot.buyNowPrice))").font(.system(.caption, design: .rounded)).foregroundColor(palette.textSecondary)
                                 }
                                 Spacer()
                                 Button("Взять") { vm.placeAuctionBid(lot.id, amount: lot.buyNowPrice) }
-                                    .font(.system(.caption, design: .rounded).weight(.black)).padding(.horizontal, 11).padding(.vertical, 8).background(palette.accent).foregroundColor(.white).cornerRadius(9)
+                                    .font(.system(.caption, design: .rounded).weight(.black)).padding(.horizontal, 12).padding(.vertical, 8).background(palette.accent).foregroundColor(.white).cornerRadius(9)
                             }
-                            .padding(10).background(palette.bg).cornerRadius(12)
+                            .padding(11).background(palette.bg).cornerRadius(12)
                         }
 
                         ForEach(vm.contracts) { task in
@@ -3531,12 +3712,25 @@ struct BusinessAndLeadersTabView: View {
                                 Spacer()
                                 Text(task.isCompleted ? "Готово ✓" : "В работе").font(.system(.caption, design: .rounded).weight(.black)).foregroundColor(task.isCompleted ? .green : palette.textSecondary)
                             }
-                            .padding(10).background(palette.bg).cornerRadius(12)
+                            .padding(11).background(palette.bg).cornerRadius(12)
                         }
                     }
                     .padding(16).background(palette.card).cornerRadius(18)
                 }
-                .padding(16).padding(.bottom, 26)
+                .padding(18).padding(.bottom, 28)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .toolbar {
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Готово") { hideKeyboard() }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    NeuralBadgeButtonView(palette: palette) {
+                        showGameAiSheet = true
+                        CartoonSoundEngine.shared.playSfx(.ai)
+                    }
+                }
             }
             .background(palette.bg)
             .navigationTitle("Бизнес и лидеры")
@@ -3549,6 +3743,7 @@ struct BusinessAndLeadersTabView: View {
 struct DailyRouletteTabView: View {
     @ObservedObject var vm: LvzhShopViewModel
     let palette: ThemePalette
+    @Binding var showGameAiSheet: Bool
     @Binding var showGuideSheet: Bool
     @Binding var showSettingsSheet: Bool
 
@@ -3558,8 +3753,8 @@ struct DailyRouletteTabView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 14) {
-                    VStack(alignment: .leading, spacing: 8) {
+                VStack(spacing: 16) {
+                    VStack(alignment: .leading, spacing: 10) {
                         HStack(spacing: 10) {
                             GameAppIconView(palette: palette, size: 42)
                             VStack(alignment: .leading, spacing: 2) {
@@ -3569,6 +3764,10 @@ struct DailyRouletteTabView: View {
                                     .font(.system(.caption, design: .rounded).weight(.bold)).foregroundColor(palette.mint)
                             }
                             Spacer()
+                            NeuralBadgeButtonView(palette: palette) {
+                                showGameAiSheet = true
+                                CartoonSoundEngine.shared.playSfx(.ai)
+                            }
                             Button { showGuideSheet = true } label: {
                                 Image(systemName: "questionmark.circle.fill").foregroundColor(.white).padding(7).background(Color.white.opacity(0.15)).clipShape(Circle())
                             }
@@ -3584,17 +3783,18 @@ struct DailyRouletteTabView: View {
                     }
                     .padding(16)
                     .background(LinearGradient(colors: [palette.headerTop, palette.headerBottom], startPoint: .topLeading, endPoint: .bottomTrailing))
+                    .overlay(GlareHighlightOverlay(cornerRadius: 18, tint: .white, intensity: 0.14))
                     .cornerRadius(18)
 
-                    VStack(spacing: 12) {
+                    VStack(spacing: 14) {
                         ZStack {
                             Circle()
                                 .fill(AngularGradient(colors: [palette.accent, palette.gold, palette.mint, Color.pink, Color.cyan, palette.accent], center: .center))
-                                .frame(width: 144, height: 144)
+                                .frame(width: 148, height: 148)
                                 .overlay(Circle().stroke(palette.textPrimary.opacity(0.35), lineWidth: 3))
                             Circle()
                                 .fill(palette.card)
-                                .frame(width: 78, height: 78)
+                                .frame(width: 80, height: 80)
                                 .overlay(
                                     VStack(spacing: 2) {
                                         Text("40 / 60").font(.system(.caption2, design: .rounded).weight(.black)).foregroundColor(palette.accent)
@@ -3625,7 +3825,7 @@ struct DailyRouletteTabView: View {
                             } label: {
                                 Text(canDaily ? "Ежедневный" : "Ежедневный ✓")
                                     .font(.system(.caption, design: .rounded).weight(.black))
-                                    .frame(maxWidth: .infinity).padding(.vertical, 13)
+                                    .frame(maxWidth: .infinity).padding(.vertical, 14)
                                     .background(canDaily ? palette.mint : palette.elevatedCard)
                                     .foregroundColor(canDaily ? .black : palette.textSecondary)
                                     .cornerRadius(12)
@@ -3639,14 +3839,15 @@ struct DailyRouletteTabView: View {
                             } label: {
                                 Text("Крутить (2 000)")
                                     .font(.system(.caption, design: .rounded).weight(.black))
-                                    .frame(maxWidth: .infinity).padding(.vertical, 13)
+                                    .frame(maxWidth: .infinity).padding(.vertical, 14)
                                     .background(palette.gold).foregroundColor(.black).cornerRadius(12)
+                                    .overlay(GlareHighlightOverlay(cornerRadius: 12, tint: .white, intensity: 0.22))
                             }
                         }
                     }
-                    .padding(16).background(palette.card).overlay(RoundedRectangle(cornerRadius: 18).stroke(palette.border, lineWidth: 2)).cornerRadius(18)
+                    .padding(18).background(palette.card).overlay(RoundedRectangle(cornerRadius: 18).stroke(palette.border, lineWidth: 2)).cornerRadius(18)
 
-                    VStack(alignment: .leading, spacing: 10) {
+                    VStack(alignment: .leading, spacing: 11) {
                         CartoonTermLabel(term: "Выбор фоновой мелодии", meaning: vm.musicTrack.hint, palette: palette)
                         Picker("Мелодия", selection: $vm.musicTrack) {
                             ForEach(MusicTrack.allCases, id: \.self) { t in Text(t.rawValue).tag(t) }
@@ -3656,7 +3857,7 @@ struct DailyRouletteTabView: View {
                     .padding(16).background(palette.card).cornerRadius(18)
 
                     if !vm.spinHistory.isEmpty {
-                        VStack(alignment: .leading, spacing: 10) {
+                        VStack(alignment: .leading, spacing: 11) {
                             CartoonTermLabel(term: "История прокрутов", meaning: "Последние результаты (40% выигрыш / 60% проигрыш)", palette: palette)
                             ForEach(vm.spinHistory.prefix(6)) { item in
                                 HStack {
@@ -3664,13 +3865,13 @@ struct DailyRouletteTabView: View {
                                     Spacer()
                                     Text(item.rewardText).font(.system(.caption, design: .rounded).weight(.black)).foregroundColor(item.rewardText.hasPrefix("+") ? palette.accent : .red)
                                 }
-                                .padding(10).background(palette.bg).cornerRadius(11)
+                                .padding(11).background(palette.bg).cornerRadius(11)
                             }
                         }
                         .padding(16).background(palette.card).cornerRadius(18)
                     }
                 }
-                .padding(16).padding(.bottom, 26)
+                .padding(18).padding(.bottom, 28)
             }
             .background(palette.bg)
             .navigationTitle("Рулетка")
@@ -3688,8 +3889,8 @@ struct SettingsContentView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 14) {
-                VStack(alignment: .leading, spacing: 10) {
+            VStack(spacing: 16) {
+                VStack(alignment: .leading, spacing: 12) {
                     HStack(spacing: 12) {
                         GameAppIconView(palette: palette, size: 48)
                         CartoonTermLabel(
@@ -3701,7 +3902,7 @@ struct SettingsContentView: View {
                     HStack(spacing: 12) {
                         Circle().fill(Color.fromHex(vm.googleAccount.badgeColorHex)).frame(width: 44, height: 44)
                             .overlay(Text(vm.googleAccount.avatarInitials).font(.system(.subheadline, design: .rounded).weight(.black)).foregroundColor(.white))
-                        VStack(alignment: .leading, spacing: 2) {
+                        VStack(alignment: .leading, spacing: 3) {
                             Text("@\(vm.activeDisplayName)").font(.system(.subheadline, design: .rounded).weight(.black)).foregroundColor(palette.textPrimary)
                             Text(vm.googleAccount.email).font(.system(.caption, design: .rounded)).foregroundColor(palette.textSecondary)
                         }
@@ -3711,16 +3912,16 @@ struct SettingsContentView: View {
                     }
                     Button { showGameAiSheet = true; CartoonSoundEngine.shared.playSfx(.ai) } label: {
                         HStack(spacing: 8) {
-                            Image(systemName: "sparkles")
+                            Image(systemName: "brain.head.profile")
                             Text("Открыть нейросеть lvzh_AI")
                         }
-                        .font(.system(.caption, design: .rounded).weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 11)
+                        .font(.system(.caption, design: .rounded).weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 12)
                         .background(palette.mint).foregroundColor(.black).cornerRadius(12)
                     }
                 }
                 .padding(16).background(palette.card).cornerRadius(18)
 
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 13) {
                     CartoonTermLabel(term: "Стиль, цвета, звуки и мелодии", meaning: "Настрой внешний вид и звук под себя", palette: palette)
 
                     CartoonTermLabel(term: "Режим дизайна карточек", meaning: vm.designMode.hint, palette: palette)
@@ -3737,7 +3938,7 @@ struct SettingsContentView: View {
 
                     CartoonTermLabel(term: "Цвет акцента", meaning: vm.accentPreset.hint, palette: palette)
                     ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 8) {
+                        HStack(spacing: 9) {
                             ForEach(CartoonAccentPreset.allCases, id: \.self) { p in
                                 let active = (vm.accentPreset == p)
                                 Button(p.rawValue) { vm.accentPreset = p; vm.persist(); CartoonSoundEngine.shared.playSfx(.click) }
@@ -3778,7 +3979,7 @@ struct SettingsContentView: View {
 
                     if !vm.bonusClaimed {
                         Button { vm.claimLvzhDrop() } label: {
-                            Text("Забрать бонус от lvzh (+8 000 грн)").font(.system(.caption, design: .rounded).weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 11).background(palette.gold).foregroundColor(.black).cornerRadius(12)
+                            Text("Забрать бонус от lvzh (+8 000 грн)").font(.system(.caption, design: .rounded).weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 12).background(palette.gold).foregroundColor(.black).cornerRadius(12)
                         }
                     }
                 }
@@ -3792,10 +3993,10 @@ struct SettingsContentView: View {
                 .padding(16).frame(maxWidth: .infinity, alignment: .leading).background(palette.card).cornerRadius(18)
 
                 Button(role: .destructive) { vm.resetGame() } label: {
-                    Text("Сбросить прогресс").font(.system(.caption, design: .rounded).weight(.bold)).frame(maxWidth: .infinity).padding(.vertical, 13).background(palette.card).cornerRadius(12)
+                    Text("Сбросить прогресс").font(.system(.caption, design: .rounded).weight(.bold)).frame(maxWidth: .infinity).padding(.vertical, 14).background(palette.card).cornerRadius(12)
                 }
             }
-            .padding(16).padding(.bottom, 26)
+            .padding(18).padding(.bottom, 28)
         }
         .background(palette.bg)
     }
