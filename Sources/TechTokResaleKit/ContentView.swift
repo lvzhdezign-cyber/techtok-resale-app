@@ -1,4 +1,594 @@
-RoundedRectangle(cornerRadius: size * 0.28, style: .continuous)
+import SwiftUI
+import AVFoundation
+
+// MARK: - Helpers
+
+private func formatGrn(_ value: Int) -> String {
+    let absVal = abs(value)
+    let sign = value < 0 ? "-" : ""
+    if absVal >= 1_000_000 {
+        let millions = Double(absVal) / 1_000_000.0
+        return "\(sign)\(String(format: "%.1f", millions)) млн грн"
+    }
+    let formatter = NumberFormatter()
+    formatter.numberStyle = .decimal
+    formatter.groupingSeparator = " "
+    let formatted = formatter.string(from: NSNumber(value: absVal)) ?? "\(absVal)"
+    return "\(sign)\(formatted) грн"
+}
+
+private func hideKeyboard() {
+    #if canImport(UIKit)
+    UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+    #endif
+}
+
+private func evaluateSimpleMathIfAny(_ text: String) -> String? {
+    let cleaned = text.lowercased()
+        .replacingOccurrences(of: "сколько будет", with: "")
+        .replacingOccurrences(of: "посчитай", with: "")
+        .replacingOccurrences(of: "×", with: "*")
+        .replacingOccurrences(of: "х", with: "*")
+        .replacingOccurrences(of: ":", with: "/")
+        .replacingOccurrences(of: ",", with: ".")
+        .trimmingCharacters(in: .whitespacesAndNewlines)
+
+    let parts = cleaned.split(separator: " ")
+    if parts.count == 3, let a = Double(parts[0]), let b = Double(parts[2]) {
+        let op = String(parts[1])
+        switch op {
+        case "+": return "\(a + b)".replacingOccurrences(of: ".0", with: "")
+        case "-": return "\(a - b)".replacingOccurrences(of: ".0", with: "")
+        case "*": return "\(a * b)".replacingOccurrences(of: ".0", with: "")
+        case "/":
+            if b != 0 {
+                return String(format: "%.2f", a / b)
+            }
+        default: break
+        }
+    }
+    return nil
+}
+
+private func generateSmartReply(
+    for question: String,
+    contextTitle: String,
+    offer: Int,
+    city: String,
+    branch: String,
+    isScammer: Bool,
+    isAiAssistant: Bool,
+    playerName: String
+) -> String {
+    let trimmed = question.trimmingCharacters(in: .whitespacesAndNewlines)
+    let low = trimmed.lowercased()
+
+    if let mathAns = evaluateSimpleMathIfAny(trimmed) {
+        if isAiAssistant {
+            return "По расчёту для «\(trimmed)» получается \(mathAns). Если нужно применить это к бюджету или торгу в lvzh_shop — скажи!"
+        } else {
+            return "Прикинул: \(trimmed) = \(mathAns). Кстати, по «\(contextTitle)» сейчас держим \(formatGrn(offer)) — как тебе?"
+        }
+    }
+
+    if isScammer && !isAiAssistant {
+        if low.contains("кто") || low.contains("ты") {
+            return "Я тут по делу — продаю «\(contextTitle)» за \(formatGrn(offer)). Давай быстрее без лишних вопросов!"
+        }
+        return "По «\(trimmed)»: не тяни время, скидывай задаток \(formatGrn(offer)) сейчас и забирай «\(contextTitle)»."
+    }
+
+    if isAiAssistant {
+        if low.contains("создател") || low.contains("кто сделал") || low.contains("автор") || low.contains("максим") {
+            return "Игру lvzh_shop создали @\(playerName) и Максим. Но я отвечаю вообще на любые вопросы — и про игру, и про всё остальное!"
+        }
+        if low.contains("привет") || low.contains("хай") || low.contains("здаров") || low.contains("йо") {
+            return "Привет! Я lvzh_AI. Спрашивай о чём угодно: про игры, код, жизнь, идеи, науку, советы или тактику в lvzh_shop."
+        }
+        if low.contains("шут") || low.contains("прикол") || low.contains("анекдот") {
+            return "Прикол дня: перекуп зашёл в магазин, увидел цену на 500 грн ниже рынка и по привычке начал торговаться сам с собой."
+        }
+        if low.contains("как играт") || low.contains("совет") || low.contains("стратег") || low.contains("бизнес") {
+            return "В lvzh_shop лучше всего: 1) брать лоты с плюсовой выгодой или под ремонт/ребилд, 2) качать мастерскую и склад, 3) открывать точки бизнеса, нанимать штат и вовремя забирать кассу."
+        }
+        if low.contains("почему небо") || low.contains("небо голубое") {
+            return "Небо кажется голубым из-за рэлеевского рассеяния солнечного света в атмосфере: короткие синие волны рассеиваются сильнее длинных красных."
+        }
+        if low.contains("что такое") || low.contains("кто такой") || low.contains("зачем") || low.contains("почему") || low.contains("как ") || low.contains("что ") || low.contains("где ") || low.contains("когда ") {
+            return "Отвечаю по вопросу «\(trimmed)»: если это вопрос вне игры — суть в том, что любая система работает лучше, когда понятна причина и цель. Если это про lvzh_shop — сейчас у нас \(contextTitle) и баланс \(formatGrn(offer)). Уточни, если хочешь разбор глубже!"
+        }
+        return "Отвечаю на «\(trimmed)»: я понимаю вопросы на любые темы — не только про lvzh_shop. Напиши конкретнее, что тебе разобрать: факт, совет, идею или шаг в игре."
+    }
+
+    if low.contains("ты кто") || low.contains("кто ты") {
+        return "Я \(contextTitle.contains("lvzh") ? "участник lvzh_shop" : "продавец/покупатель в lvzh_shop") — торгуемся за «\(contextTitle)» по цене \(formatGrn(offer)). А ты как сам?"
+    }
+    if low.contains("как дела") || low.contains("как сам") || low.contains("чо как") || low.contains("чё как") {
+        return "Дела отлично, день идёт бодро! По «\(contextTitle)» сейчас ориентир \(formatGrn(offer)). О чём ещё спросишь?"
+    }
+    if low.contains("погод") || low.contains("настроен") || low.contains("жизн") || low.contains("фильм") || low.contains("игр") || low.contains("музык") {
+        return "Настроение рабочее! По теме «\(trimmed)» скажу так: главное — не спешить и держать фокус. Если возвращаться к «\(contextTitle)», то сейчас цена \(formatGrn(offer))."
+    }
+    if low.contains("скид") || low.contains("торг") || low.contains("дешев") || low.contains("уступ") || low.contains("цена") || low.contains("сколько") {
+        let nextOffer = max(1000, Int(Double(offer) * 0.95 / 100) * 100)
+        return "По «\(trimmed)» могу подвинуться до \(formatGrn(nextOffer)) за «\(contextTitle)». Подходит?"
+    }
+    if low.contains("состоян") || low.contains("батаре") || low.contains("экран") || low.contains("дефект") || low.contains("работает") {
+        return "По состоянию «\(contextTitle)»: всё честно описано в карточке — можно проверить, доработать на складе и выгодно пустить в дело."
+    }
+    if low.contains("достав") || low.contains("город") || low.contains("отправ") || low.contains("почт") {
+        return "Отправка идёт в \(city) через \(branch). Упакуем аккуратно."
+    }
+    if low.contains("привет") || low.contains("хай") || low.contains("здаров") || low.contains("добрый") {
+        return "Привет! Рад пообщаться. Можем обсудить и «\(contextTitle)» (\(formatGrn(offer))), и любую другую тему!"
+    }
+    if low.contains("да") || low.contains("ок") || low.contains("окей") || low.contains("договорились") || low.contains("беру") {
+        return "Отлично, фиксируем \(formatGrn(offer)) за «\(contextTitle)» и закрываем сделку!"
+    }
+
+    return "По вопросу «\(trimmed)»: отвечу прямо — всё реально, главное посчитать выгоду. По «\(contextTitle)» сейчас \(formatGrn(offer)). Продолжим болтать или оформляем?"
+}
+
+// MARK: - 100 Features & Fun Tricks Catalog
+
+public enum GameTabSelection: Int, CaseIterable, Codable, Sendable {
+    case market = 0
+    case stock = 1
+    case chats = 2
+    case business = 3
+    case roulette = 4
+
+    var title: String {
+        switch self {
+        case .market: return "Покупки"
+        case .stock: return "Склад"
+        case .chats: return "Чаты"
+        case .business: return "Бизнес"
+        case .roulette: return "Рулетка"
+        }
+    }
+}
+
+public struct HundredFeatureItem: Identifiable, Sendable {
+    public let id: Int
+    public let title: String
+    public let category: String
+    public let description: String
+    public let isFunTrick: Bool
+}
+
+private func buildOneHundredFeatures() -> [HundredFeatureItem] {
+    let items: [(String, String, String, Bool)] = [
+        ("Обязательный гид-персонаж при входе", "Обучение", "Встречает при запуске, ведёт по всем 5 вкладкам и объясняет каждый элемент.", false),
+        ("Пояснения на каждом блоке бизнеса", "Навигация", "Везде подписано, что делает кнопка, касса, штат, реклама, сейф и займ.", false),
+        ("Реалистичные студийные фото товаров", "Визуал", "Объёмные корпуса, блики, модули камер, экраны, колёса и тени у каждого лота.", false),
+        ("Свободные ответы lvzh_AI вне игры", "ИИ", "Нейросеть отвечает на любые вопросы: факты, расчёты, шутки, советы и игру.", false),
+        ("Свободные ответы собеседников в чатах", "Чаты", "Продавцы и покупатели отвечают на вопросы о жизни, настроении, сделке и мелочах.", false),
+        ("Мини-калькулятор в чатах и AI", "Утилиты", "Быстро считает простые выражения вида 1200 + 850 или 5000 / 2 прямо в диалоге.", false),
+        ("Быстрые кнопки вопросов в чате", "Чаты", "Готовые кнопки «Кто ты?», «Как дела?», «Скидку?», «Состояние?» и торг в один тап.", false),
+        ("Анти-скам жалоба с наградой", "Безопасность", "Подозрительных продавцов и покупателей можно забанить и получить +2 000 грн.", false),
+        ("Фильтр забаненных аккаунтов", "Безопасность", "Забаненные ники больше не мешают в ленте товаров.", false),
+        ("Безопасная сделка в комнате чата", "Чаты", "Оформление покупки или продажи прямо из переписки по согласованной цене.", false),
+        ("Каталог из 52 товаров в 8 категориях", "Покупки", "416 лотов: телефоны, компы, консоли, авто, пылесосы, планшеты, аудио и часы/дроны.", false),
+        ("Прогноз чистой выгоды на карточке", "Аналитика", "Сразу показывает примерный плюс/минус с учётом ремонта и доставки.", false),
+        ("Цветные ценники с переключением", "Покупки", "8 оттенков ценников — можно менять цвет прямо в карточке товара.", false),
+        ("Крупный осмотр товара", "Визуал", "Увеличенный просмотр лота с деталями корпуса и состояния.", false),
+        ("Осмотр товара за 250 грн", "Покупки", "Подтверждает серийный код и техническую заметку лота.", false),
+        ("Посылки lvzh за 9 500 грн", "Азарт и лут", "Случайный лот сразу на склад с шансом редкого состояния и блика.", false),
+        ("Рулетка 40% выигрыш / 60% проигрыш", "Азарт и лут", "Честный шанс 40/60 с историей прокрутов и серией.", false),
+        ("Ежедневный бонус-прокрут", "Азарт и лут", "Раз в игровой день добавляет повышенный бонус к выигрышу.", false),
+        ("Мини-игра 40/60 за 1 500 грн", "Азарт и лут", "Быстрая проверка удачи с выплатой при победе.", false),
+        ("Мастерская с прокачкой уровня", "Склад", "Снижает стоимость ремонта и усиливает подготовку товаров.", false),
+        ("Ремонт поломанных лотов", "Склад", "Переводит сломанный товар в восстановленное состояние (Ребилд).", false),
+        ("Замена батареи (+8% к цене)", "Склад", "Повышает итоговую стоимость товара на складе.", false),
+        ("Чистка и полировка (+6% к цене)", "Склад", "Убирает следы грязи и поднимает ценность лота.", false),
+        ("Защитное стекло/чехол (+4% к цене)", "Склад", "Добавляет аккуратную защиту и плюс к стоимости.", false),
+        ("Дополнительный комплект (+5% к цене)", "Склад", "Кабели, насадки или аксессуары повышают цену продажи.", false),
+        ("Вывод в ТОП витрины (+4% к цене)", "Склад", "Поднимает интерес к лоту при продаже.", false),
+        ("Страховка лота (+3% к цене)", "Склад", "Снижает риски и добавляет бонус к оценке.", false),
+        ("Бликовая плёнка (+5% к цене)", "Склад и блики", "Добавляет красивый блик на корпус и повышает цену.", false),
+        ("6 коллекционных бейджей на товар", "Кастомизация", "LVZH GOLD, CYBER WAVE, LVZH SEAL, TURBO +10%, GLARE PRO и др.", false),
+        ("Быстрый оптовый сбыт со склада", "Склад", "Мгновенная продажа без ожидания долгих переговоров.", false),
+        ("Выставление лота в чат на продажу", "Продажи", "Создаёт комнату с покупателем под твою цену.", false),
+        ("4 филиала бизнеса в разных зонах", "Бизнес", "Шоурум, Авто-салон, Чистый сервис и VIP-галерея.", false),
+        ("Открытие новых точек бизнеса", "Бизнес", "Расширяй сеть и увеличивай пассивный доход.", false),
+        ("Прокачка уровня каждой точки", "Бизнес", "Увеличивает ежедневную выручку филиала.", false),
+        ("Найм сотрудников в филиалы", "Бизнес", "Добавляет стабильный ежедневный доход.", false),
+        ("Запуск рекламы точек бизнеса", "Бизнес", "Привлекает больше клиентов и повышает доход в день.", false),
+        ("Переименование любой точки бизнеса", "Бизнес", "Дай своим филиалам собственные названия.", false),
+        ("Сбор кассы бизнеса одной кнопкой", "Бизнес", "Забирай накопленную выручку со всех открытых точек.", false),
+        ("События дня на рынке lvzh_shop", "Экономика", "Временные бусты спроса на разные категории товаров.", false),
+        ("Таблица лидеров по капиталу", "Соревнования", "Сравнивай свой общий капитал и очки с соперниками.", false),
+        ("Сейф для хранения денег", "Финансы", "Откладывай средства в сейф по 5 000 грн и снимай при необходимости.", false),
+        ("Система займов под +15%", "Финансы", "Займ 15 000 грн на быстрый старт с понятным возвратом.", false),
+        ("Навык «Осмотр»", "Навыки", "Прокачка навыка осмотра лотов.", false),
+        ("Навык «Торг»", "Навыки", "Прокачка переговорных навыков.", false),
+        ("Навык «Доставка»", "Навыки", "Снижает стоимость доставки до 50%.", false),
+        ("Контракты с наградами", "Задания", "5 целей с выплатами в гривнах и XP.", false),
+        ("Аукцион лотов (старт и блиц)", "Покупки", "Быстрый выкуп редких позиций со склада аукциона.", false),
+        ("Выбор города, улицы и отделения", "Доставка", "Настраивай адрес получения для покупок.", false),
+        ("Вход через Google и быстрые профили", "Аккаунт", "Сохранение имени, ника и почты с бонусом +10 000 грн.", false),
+        ("Выход из Google-аккаунта", "Аккаунт", "Можно переключиться или выйти в любой момент.", false),
+        ("Светлая и тёмная темы экрана", "Дизайн", "Переключение между светлым днём и тёмным неоном.", false),
+        ("7 цветовых акцентов интерфейса", "Дизайн", "Мятный поп, Золотой драйв, Неоновый взрыв, Рубиновый бум и др.", false),
+        ("3 стиля карточек и рамок", "Дизайн", "Мульти-поп, Неон-аркада и Мягкий поп.", false),
+        ("3 фоновые мелодии в плеере", "Звук", "Весёлый поп, Неон-драйв и Чилл-маркет.", false),
+        ("Отдельные тумблеры музыки и SFX", "Звук", "Гибкая настройка фоновой музыки и звуковых эффектов.", false),
+        ("Кнопка «Готово» над клавиатурой", "Удобство", "Клавиатура легко скрывается одной кнопкой или свайпом.", false),
+        ("Автосохранение прогресса", "Надёжность", "Баланс, склад, бизнес, чаты и настройки сохраняются.", false),
+        ("Полный сброс прогресса", "Настройки", "Позволяет начать игру заново с чистого листа.", false),
+        ("Прикол #1: Турбо-блик на кассе", "Приколы", "Заряжает удачу и добавляет +1 200 грн на баланс.", true),
+        ("Прикол #2: Счастливый импульс", "Приколы", "Даёт +1 200 грн и +15 XP с весёлым оповещением.", true),
+        ("Прикол #3: Экспресс-заряд удачи", "Приколы", "Мгновенный заряд на кассе с бонусом +1 200 грн.", true),
+        ("Прикол #4: Совет от lvzh_AI в один клик", "Приколы", "Нейросеть мгновенно подсказывает самый выгодный лот в категории.", true),
+        ("Прикол #5: Хамелеон-ценник", "Приколы", "Меняет цвет ценника у товара на глазах.", true),
+        ("Прикол #6: Неоновый блик на товаре", "Приколы", "Накладывает переливающийся блик на фото техники.", true),
+        ("Прикол #7: Режим «Яркие экраны»", "Приколы", "Подсвечивает экраны смартфонов в карточках.", true),
+        ("Прикол #8: Агрессивный торг", "Приколы", "Увеличивает шаг изменения предложения при переговорах.", true),
+        ("Прикол #9: Детектор скамеров", "Приколы", "Подсвечивает мутных продавцов и награждает за бан.", true),
+        ("Прикол #10: Шутка дня от lvzh_AI", "Приколы", "Выдаёт смешной прикол про перекупов и рынок.", true),
+        ("Прикол #11: Быстрый комплимент от AI", "Приколы", "Подбадривает игрока перед крупной сделкой.", true),
+        ("Прикол #12: Счётчик приколов в «О приложении»", "Приколы", "Ведёт счётчик всех активированных приколов.", true),
+        ("Прикол #13: Динамический онлайн мира", "Приколы", "Показывает живой онлайн игроков в мире lvzh_shop.", true),
+        ("Прикол #14: Смена дней мира lvzh", "Приколы", "Каждый новый день приносит новые события и лоты.", true),
+        ("Прикол #15: Титулы от новичка до магната", "Приколы", "Звание игрока растёт вместе с уровнем и XP.", true),
+        ("Прикол #16: Бейдж «TURBO +10%»", "Приколы", "Стикер для тех, кто любит разгонять ценник.", true),
+        ("Прикол #17: Бейдж «GLARE PRO»", "Приколы", "Максимальный блеск и бликовая плёнка в комплекте.", true),
+        ("Прикол #18: Бейдж «LVZH GOLD»", "Приколы", "Золотая рамка и статус премиум-лота.", true),
+        ("Прикол #19: Бейдж «CYBER WAVE»", "Приколы", "Неоновая волна для гаджетов и консолей.", true),
+        ("Прикол #20: Бейдж «LVZH SEAL»", "Приколы", "Печать проверки качества lvzh_shop.", true),
+        ("Прикол #21: Кодовые номера LVZH-XX-100", "Приколы", "У каждого из 416 товаров есть свой уникальный код.", true),
+        ("Прикол #22: История каждого лота", "Приколы", "У каждого товара своя легенда и заметка проверки.", true),
+        ("Прикол #23: Авто-салон в каталоге", "Приколы", "Можно перепродавать спорткары, купе и электрокары.", true),
+        ("Прикол #24: Пылесосы и роботы-мойщики", "Приколы", "Отдельная ветка техники для чистоты и сезона уборки.", true),
+        ("Прикол #25: Дроны и умные очки", "Приколы", "В категории часов и дронов есть квадрокоптеры и гаджеты.", true),
+        ("Прикол #26: Студийные микрофоны и камеры", "Приколы", "В аудио и фото собраны кинокамеры и микрофоны.", true),
+        ("Прикол #27: Игровые консоли и портативки", "Приколы", "От домашних консолей до портативных ПК.", true),
+        ("Прикол #28: Планшеты со стилусами", "Приколы", "Большие OLED-экраны и планшеты для творчества.", true),
+        ("Прикол #29: Флагманские смартфоны", "Приколы", "Топовые модели с тройными камерами и быстрым экраном.", true),
+        ("Прикол #30: Ноутбуки и мини-ПК", "Приколы", "Мощные лэптопы и компактные десктопы.", true),
+        ("Прикол #31: Реакция покупателя на «дорого»", "Приколы", "Собеседник сам предлагает уступить, если сказать «дорого».", true),
+        ("Прикол #32: Реакция на «беру» / «договорились»", "Приколы", "Собеседник сразу зовёт фиксировать цену и закрывать сделку.", true),
+        ("Прикол #33: Перезапуск гида в любой момент", "Приколы", "Можно снова пройти тур с персонажем-гидом из настроек.", true),
+        ("Прикол #34: Своя сеть из 4 точек", "Приколы", "От небольшого шоурума до VIP-галереи.", true),
+        ("Прикол #35: Начисление кассы каждый день", "Приколы", "Открытые точки копят выручку каждый игровой день.", true),
+        ("Прикол #36: Баланс между риском и сейфом", "Приколы", "Прячь часть денег в сейф, чтобы не спустить всё в рулетке.", true),
+        ("Прикол #37: Быстрая кнопка «Совет AI» в шапке", "Приколы", "Не нужно открывать чат — подсказка появляется сразу.", true),
+        ("Прикол #38: Быстрая кнопка «Приколюха» в шапке", "Приколы", "Мгновенный фановый бонус прямо с главного экрана.", true),
+        ("Прикол #39: Значок нейросети в верхнем углу", "Приколы", "Всегда под рукой на главных экранах.", true),
+        ("Прикол #40: Очистка закрытых чатов", "Приколы", "Убирает завершённые диалоги, чтобы не захламлять список.", true),
+        ("Прикол #41: Очистка истории чата с AI", "Приколы", "Позволяет начать свежий диалог с нейросетью.", true),
+        ("Прикол #42: Витрина всех 100 функций", "Приколы", "Отдельный экран, где собраны все 100 фишек и приколов.", true)
+    ]
+
+    return items.enumerated().map { index, row in
+        HundredFeatureItem(
+            id: index + 1,
+            title: row.0,
+            category: row.1,
+            description: row.2,
+            isFunTrick: row.3
+        )
+    }
+}
+
+// MARK: - 1. Distinct Multi-Track Music & SFX Engine
+
+public enum MusicTrack: String, CaseIterable, Codable, Sendable {
+    case cheerfulPop = "Весёлый поп"
+    case neonArcade = "Неон-драйв"
+    case chillMarket = "Чилл-маркет"
+
+    var hint: String {
+        switch self {
+        case .cheerfulPop: return "Бодрый мажорный перебор — легко и весело"
+        case .neonArcade: return "Пульсирующий аркадный грув с басом — для драйва"
+        case .chillMarket: return "Плавные мягкие аккорды — спокойно для торга и склада"
+        }
+    }
+}
+
+@MainActor
+final class CartoonSoundEngine: ObservableObject {
+    static let shared = CartoonSoundEngine()
+
+    @Published var soundEffectsEnabled: Bool = true
+    @Published var musicEnabled: Bool = true
+    @Published var selectedTrack: MusicTrack = .cheerfulPop
+
+    private var bgmPlayer: AVAudioPlayer?
+    private var sfxPlayer: AVAudioPlayer?
+
+    private init() {}
+
+    func configureAudioSession() {
+        #if os(iOS)
+        do {
+            try AVAudioSession.sharedInstance().setCategory(.ambient, mode: .default, options: [.mixWithOthers])
+            try AVAudioSession.sharedInstance().setActive(true)
+        } catch {}
+        #endif
+    }
+
+    func switchTrack(_ track: MusicTrack) {
+        selectedTrack = track
+        bgmPlayer?.stop()
+        bgmPlayer = nil
+        if musicEnabled {
+            startBackgroundMusic()
+        }
+    }
+
+    func syncMusicState() {
+        configureAudioSession()
+        if musicEnabled {
+            startBackgroundMusic()
+        } else {
+            stopBackgroundMusic()
+        }
+    }
+
+    func startBackgroundMusic() {
+        guard musicEnabled else { return }
+        if bgmPlayer == nil, let wavData = buildDistinctTrackWavData(track: selectedTrack) {
+            bgmPlayer = try? AVAudioPlayer(data: wavData)
+            bgmPlayer?.numberOfLoops = -1
+            bgmPlayer?.volume = 0.20
+        }
+        if bgmPlayer?.isPlaying == false {
+            bgmPlayer?.play()
+        }
+    }
+
+    func stopBackgroundMusic() {
+        bgmPlayer?.stop()
+    }
+
+    func playSfx(_ kind: SfxKind) {
+        guard soundEffectsEnabled else { return }
+        configureAudioSession()
+        let data = buildToneWavData(for: kind)
+        sfxPlayer = try? AVAudioPlayer(data: data)
+        sfxPlayer?.volume = 0.42
+        sfxPlayer?.play()
+    }
+
+    enum SfxKind {
+        case click, coin, spin, win, lose, chat, repair, alert, ai, fun
+    }
+
+    private func buildDistinctTrackWavData(track: MusicTrack) -> Data? {
+        let sampleRate = 22050
+        let duration: Double
+        let freqs: [Double]
+        let decay: Double
+        let usePulse: Bool
+
+        switch track {
+        case .cheerfulPop:
+            duration = 3.2
+            freqs = [523.25, 659.25, 783.99, 1046.50, 880.00, 783.99, 659.25, 783.99]
+            decay = 3.6
+            usePulse = false
+        case .neonArcade:
+            duration = 2.8
+            freqs = [220.00, 440.00, 293.66, 587.33, 329.63, 659.25, 392.00, 783.99]
+            decay = 5.2
+            usePulse = true
+        case .chillMarket:
+            duration = 4.8
+            freqs = [261.63, 329.63, 392.00, 493.88, 293.66, 349.23, 440.00, 523.25]
+            decay = 1.6
+            usePulse = false
+        }
+
+        let totalSamples = Int(Double(sampleRate) * duration)
+        var samples = [Float](repeating: 0, count: totalSamples)
+        let stepSamples = max(1, totalSamples / freqs.count)
+
+        for i in 0..<totalSamples {
+            let noteIdx = min(freqs.count - 1, i / stepSamples)
+            let localIdx = i % stepSamples
+            let env = Float(exp(-Double(localIdx) / Double(stepSamples) * decay))
+            let freq = freqs[noteIdx]
+            let t = Double(i) / Double(sampleRate)
+
+            let mainWave: Double
+            if usePulse {
+                let sq = sin(2.0 * .pi * freq * t) >= 0 ? 0.22 : -0.22
+                let sub = 0.24 * sin(2.0 * .pi * (freq * 0.5) * t)
+                mainWave = sq + sub
+            } else if track == .chillMarket {
+                let pad1 = 0.22 * sin(2.0 * .pi * freq * t)
+                let pad2 = 0.14 * sin(2.0 * .pi * (freq * 1.5) * t)
+                mainWave = pad1 + pad2
+            } else {
+                mainWave = 0.24 * sin(2.0 * .pi * freq * t) + 0.10 * sin(2.0 * .pi * (freq * 2.0) * t)
+            }
+            samples[i] = Float(mainWave * Double(env))
+        }
+        return encodeWav(samples: samples, sampleRate: sampleRate)
+    }
+
+    private func buildToneWavData(for kind: SfxKind) -> Data {
+        let sampleRate = 22050
+        let freqs: [Double]
+        let noteLen: Double
+        switch kind {
+        case .click: freqs = [680]; noteLen = 0.055
+        case .coin: freqs = [987.77, 1318.51]; noteLen = 0.08
+        case .spin: freqs = [440, 554.37, 659.25, 880, 659.25, 1046.50]; noteLen = 0.06
+        case .win: freqs = [523.25, 659.25, 783.99, 1046.50, 1318.51]; noteLen = 0.09
+        case .lose: freqs = [349.23, 311.13, 261.63]; noteLen = 0.09
+        case .chat: freqs = [587.33, 880.00]; noteLen = 0.07
+        case .repair: freqs = [392.0, 523.25, 659.25]; noteLen = 0.08
+        case .alert: freqs = [330.0, 261.63]; noteLen = 0.10
+        case .ai: freqs = [783.99, 1046.50, 1318.51]; noteLen = 0.07
+        case .fun: freqs = [659.25, 880.00, 1174.66, 1567.98]; noteLen = 0.065
+        }
+        let perNote = max(1, Int(Double(sampleRate) * noteLen))
+        let totalSamples = perNote * freqs.count
+        var samples = [Float](repeating: 0, count: totalSamples)
+
+        for i in 0..<totalSamples {
+            let idx = min(freqs.count - 1, i / perNote)
+            let local = i % perNote
+            let env = Float(1.0 - (Double(local) / Double(perNote)))
+            let t = Double(i) / Double(sampleRate)
+            samples[i] = Float(sin(2.0 * .pi * freqs[idx] * t) * Double(env) * 0.45)
+        }
+        return encodeWav(samples: samples, sampleRate: sampleRate)
+    }
+
+    private func encodeWav(samples: [Float], sampleRate: Int) -> Data {
+        let numChannels: UInt16 = 1
+        let bitsPerSample: UInt16 = 16
+        let byteRate = UInt32(sampleRate) * UInt32(numChannels) * UInt32(bitsPerSample / 8)
+        let blockAlign = numChannels * (bitsPerSample / 8)
+        let dataSize = UInt32(samples.count * 2)
+        let chunkSize = 36 + dataSize
+
+        var data = Data()
+        data.append("RIFF".data(using: .ascii)!)
+        data.append(littleEndian: chunkSize)
+        data.append("WAVE".data(using: .ascii)!)
+        data.append("fmt ".data(using: .ascii)!)
+        data.append(littleEndian: UInt32(16))
+        data.append(littleEndian: UInt16(1))
+        data.append(littleEndian: numChannels)
+        data.append(littleEndian: UInt32(sampleRate))
+        data.append(littleEndian: byteRate)
+        data.append(littleEndian: blockAlign)
+        data.append(littleEndian: bitsPerSample)
+        data.append("data".data(using: .ascii)!)
+        data.append(littleEndian: dataSize)
+
+        for s in samples {
+            let clamped = max(-1.0, min(1.0, s))
+            let val = Int16(clamped * Float(Int16.max))
+            data.append(littleEndian: val)
+        }
+        return data
+    }
+}
+
+private extension Data {
+    mutating func append<T: FixedWidthInteger>(littleEndian value: T) {
+        var le = value.littleEndian
+        Swift.withUnsafeBytes(of: &le) { append(contentsOf: $0) }
+    }
+}
+
+// MARK: - 2. Press Animation Style, Glare & Guide Character
+
+struct PressBounceStyle: ButtonStyle {
+    var scaleAmount: CGFloat = 0.96
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? scaleAmount : 1.0)
+            .brightness(configuration.isPressed ? 0.08 : 0.0)
+            .animation(.spring(response: 0.20, dampingFraction: 0.68), value: configuration.isPressed)
+    }
+}
+
+struct GlareHighlightOverlay: View {
+    var cornerRadius: CGFloat = 16
+    var tint: Color = .white
+    var intensity: Double = 0.22
+
+    var body: some View {
+        LinearGradient(
+            stops: [
+                .init(color: tint.opacity(0.0), location: 0.0),
+                .init(color: tint.opacity(intensity), location: 0.22),
+                .init(color: tint.opacity(0.03), location: 0.50),
+                .init(color: tint.opacity(intensity * 0.72), location: 0.76),
+                .init(color: tint.opacity(0.0), location: 1.0)
+            ],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
+        .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+        .allowsHitTesting(false)
+    }
+}
+
+struct GuideCharacterAvatarView: View {
+    let palette: ThemePalette
+    var size: CGFloat = 58
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .fill(
+                    LinearGradient(
+                        colors: [palette.mint, palette.accent, Color(red: 0.96, green: 0.34, blue: 0.68)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+                .frame(width: size, height: size)
+                .overlay(Circle().stroke(Color.white.opacity(0.85), lineWidth: 2.5))
+
+            VStack(spacing: 2) {
+                HStack(spacing: size * 0.14) {
+                    Circle().fill(Color.black).frame(width: size * 0.11, height: size * 0.11)
+                        .overlay(Circle().fill(Color.white).frame(width: size * 0.04).offset(x: -1, y: -1))
+                    Circle().fill(Color.black).frame(width: size * 0.11, height: size * 0.11)
+                        .overlay(Circle().fill(Color.white).frame(width: size * 0.04).offset(x: -1, y: -1))
+                }
+                Capsule()
+                    .fill(Color.black)
+                    .frame(width: size * 0.26, height: size * 0.09)
+            }
+            .offset(y: size * 0.03)
+
+            Text("ГИД")
+                .font(.system(size: max(8, size * 0.16), weight: .black, design: .rounded))
+                .padding(.horizontal, 5).padding(.vertical, 1.5)
+                .background(palette.gold).foregroundColor(.black).cornerRadius(5)
+                .offset(y: size * 0.44)
+        }
+        .frame(width: size, height: size * 1.12)
+    }
+}
+
+struct NeuralBadgeButtonView: View {
+    let palette: ThemePalette
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 5) {
+                Image(systemName: "brain.head.profile")
+                    .font(.system(size: 13, weight: .black))
+                Text("AI")
+                    .font(.system(.caption, design: .rounded).weight(.black))
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 7)
+            .background(
+                LinearGradient(
+                    colors: [palette.mint, palette.gold],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+            )
+            .foregroundColor(.black)
+            .cornerRadius(11)
+            .overlay(GlareHighlightOverlay(cornerRadius: 11, tint: .white, intensity: 0.28))
+        }
+    }
+}
+
+struct GameAppIconView: View {
+    let palette: ThemePalette
+    var size: CGFloat = 44
+
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: size * 0.28, style: .continuous)
                 .fill(
                     LinearGradient(
                         colors: [palette.accent, Color(red: 0.98, green: 0.34, blue: 0.66), palette.gold, palette.mint],
