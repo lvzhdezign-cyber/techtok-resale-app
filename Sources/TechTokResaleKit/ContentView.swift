@@ -1,8 +1,7 @@
 import SwiftUI
 import AVFoundation
-import AuthenticationServices
 
-// MARK: - Helpers
+// MARK: - Formatting & Helpers
 
 private func formatGrn(_ value: Int) -> String {
     let absVal = abs(value)
@@ -16,6 +15,11 @@ private func formatGrn(_ value: Int) -> String {
     formatter.groupingSeparator = " "
     let formatted = formatter.string(from: NSNumber(value: absVal)) ?? "\(absVal)"
     return "\(sign)\(formatted) грн"
+}
+
+private func roundToHundreds(_ value: Int, minFloor: Int = 500) -> Int {
+    let rounded = Int((Double(value) / 100.0).rounded()) * 100
+    return max(minFloor, rounded)
 }
 
 private func hideKeyboard() {
@@ -38,17 +42,24 @@ private func evaluateSimpleMathIfAny(_ text: String) -> String? {
     if parts.count == 3, let a = Double(parts[0]), let b = Double(parts[2]) {
         let op = String(parts[1])
         switch op {
-        case "+": return "\(a + b)".replacingOccurrences(of: ".0", with: "")
-        case "-": return "\(a - b)".replacingOccurrences(of: ".0", with: "")
-        case "*": return "\(a * b)".replacingOccurrences(of: ".0", with: "")
+        case "+": return formatNumberClean(a + b)
+        case "-": return formatNumberClean(a - b)
+        case "*": return formatNumberClean(a * b)
         case "/":
             if b != 0 {
-                return String(format: "%.2f", a / b)
+                return formatNumberClean(a / b)
             }
         default: break
         }
     }
     return nil
+}
+
+private func formatNumberClean(_ val: Double) -> String {
+    if abs(val.rounded() - val) < 0.0001 {
+        return "\(Int(val.rounded()))"
+    }
+    return String(format: "%.2f", val)
 }
 
 private func generateSmartReply(
@@ -66,72 +77,72 @@ private func generateSmartReply(
 
     if let mathAns = evaluateSimpleMathIfAny(trimmed) {
         if isAiAssistant {
-            return "Будет \(mathAns). Нужен расчёт для покупки, ремонта или продажи в lvzh_shop?"
+            return "Будет \(mathAns). Нужен расчёт по закупке, ремонту или сюжету в lvzh_shop?"
         } else {
-            return "Посчитал — \(mathAns). По «\(contextTitle)» сейчас держим цену \(formatGrn(offer))."
+            return "Посчитал — \(mathAns). По «\(contextTitle)» сейчас цена \(formatGrn(offer))."
         }
     }
 
     if isScammer && !isAiAssistant {
         if low.contains("кто") || low.contains("ты") {
-            return "Некогда болтать, «\(contextTitle)» забирают за \(formatGrn(offer)). Кидай быстрее, пока не ушло."
+            return "Некогда болтать, «\(contextTitle)» забирают за \(formatGrn(offer)). Решай быстрее, пока не ушло."
         }
         return "Давай без лишних слов: \(formatGrn(offer)) прямо сейчас — и оформляем «\(contextTitle)»."
     }
 
     if isAiAssistant {
         if low.contains("создател") || low.contains("кто сделал") || low.contains("автор") || low.contains("максим") {
-            return "Над lvzh_shop работали @\(playerName) и Максим. Можешь задать мне любой вопрос — про игру, технику, идею или любую тему."
+            return "Над lvzh_shop работали @\(playerName) и Максим. Спрашивай про сюжет, сложную экономику, ремонт или на любую обычную тему."
         }
         if low.contains("привет") || low.contains("хай") || low.contains("здаров") || low.contains("йо") {
-            return "Привет! Я lvzh_AI. Подскажу по ценам, ремонту, бизнесу в игре или отвечу на любой обычный вопрос."
+            return "Привет! Я lvzh_AI. Подскажу, как раскрутиться с мелочи, пройти сюжет или отвечу на обычный вопрос."
         }
         if low.contains("шут") || low.contains("прикол") || low.contains("анекдот") {
-            return "Заходит перекуп в магазин, видит скидку 300 грн и по привычке говорит: «Дорого, давай за полцены и с доставкой до двери»."
+            return "Заходит начинающий перекуп с 6 500 грн в кармане, видит уценённый телефон и говорит: «Скинь ещё 500, мне на зарядку и сюжет»."
         }
-        if low.contains("как играт") || low.contains("совет") || low.contains("стратег") || low.contains("бизнес") {
-            return "Простой план: бери лоты с хорошей разницей к рынку, подтяни состояние на складе, продавай в чате или через быстрый сбыт и открывай точки бизнеса."
+        if low.contains("как играт") || low.contains("совет") || low.contains("стратег") || low.contains("бизнес") || low.contains("сюжет") {
+            return "Стартовый капитал небольшой: бери дешёвые лоты с плюсом после ремонта и доставки, не переплачивай в торге и двигайся по главам сюжета."
         }
         if low.contains("небо") {
-            return "Небо голубое, потому что солнечный свет рассеивается в атмосфере — синие лучи рассеиваются сильнее остальных."
+            return "Небо голубое из-за рэлеевского рассеяния солнечного света в атмосфере: короткие синие волны рассеиваются сильнее длинных красных."
         }
         if low.contains("ты кто") || low.contains("кто ты") {
-            return "Я твой помощник lvzh_AI внутри приложения. Помогаю разобраться в механиках, ценах и отвечаю на разные вопросы."
+            return "Я твой помощник lvzh_AI внутри lvzh_shop. Помогаю с расчётами, сюжетом и отвечаю на разные вопросы."
         }
-        return "Понял тебя! Уточни, что именно интересует по «\(trimmed)» — подскажу коротко и по делу."
+        return "Понял тебя! Уточни вопрос по «\(trimmed)» — отвечу коротко и по делу."
     }
 
     if low.contains("ты кто") || low.contains("кто ты") {
         return "Я по «\(contextTitle)» на связи. Сейчас ориентир по цене — \(formatGrn(offer)). Торгуемся или берёшь?"
     }
     if low.contains("как дела") || low.contains("как сам") || low.contains("чо как") || low.contains("чё как") {
-        return "Всё отлично, занимаюсь «\(contextTitle)». По цене сейчас \(formatGrn(offer)) — как тебе вариант?"
+        return "Всё в норме, держу «\(contextTitle)» за \(formatGrn(offer)). Как тебе вариант?"
     }
     if low.contains("нет") || low.contains("неа") || low.contains("не хочу") || low.contains("дорого") {
-        let lowerOffer = max(800, Int(Double(offer) * 0.92 / 100) * 100)
-        return "Понял, давай тогда попробуем \(formatGrn(lowerOffer)) за «\(contextTitle)». Так устроит?"
+        let lowerOffer = roundToHundreds(Int(Double(offer) * 0.94), minFloor: 500)
+        return "Понял, тогда могу предложить \(formatGrn(lowerOffer)) за «\(contextTitle)». Так устроит?"
     }
     if low.contains("скид") || low.contains("торг") || low.contains("дешев") || low.contains("уступ") || low.contains("цена") || low.contains("сколько") {
-        let nextOffer = max(800, Int(Double(offer) * 0.94 / 100) * 100)
-        return "Могу скинуть до \(formatGrn(nextOffer)) за «\(contextTitle)». Подходит?"
+        let nextOffer = roundToHundreds(Int(Double(offer) * 0.95), minFloor: 500)
+        return "Могу уступить до \(formatGrn(nextOffer)) за «\(contextTitle)». Подходит?"
     }
     if low.contains("состоян") || low.contains("батаре") || low.contains("экран") || low.contains("дефект") || low.contains("работает") {
-        return "По «\(contextTitle)» всё как в описании: рабочий узел, можно довести до идеала на складе."
+        return "По «\(contextTitle)» всё честно: состояние как указано в лоте, можно довести на складе."
     }
     if low.contains("достав") || low.contains("город") || low.contains("отправ") || low.contains("почт") {
-        return "Оформим доставку в \(city) через \(branch). Без проблем."
+        return "Отправим в \(city) через \(branch)."
     }
     if low.contains("привет") || low.contains("хай") || low.contains("здаров") || low.contains("добрый") {
-        return "Привет! Обсуждаем «\(contextTitle)» за \(formatGrn(offer)). Какие вопросы есть?"
+        return "Привет! Обсуждаем «\(contextTitle)» за \(formatGrn(offer)). Что скажешь?"
     }
-    if low.contains("да") || low.contains("ок") || low.contains("окей") || low.contains("договорились") || low.contains("беру") {
-        return "Супер! Фиксируем \(formatGrn(offer)) за «\(contextTitle)» и жмём сделку."
+    if low.contains("да") || low.contains("ок") || low.contains("окей") || low.contains("договорились") || low.contains("беру") || low.contains("норм") || low.contains("дава") {
+        return "Договорились! Фиксируем \(formatGrn(offer)) за «\(contextTitle)» и жмём «Сделка»."
     }
 
-    return "Понял! Если хочешь поторговаться или уточнить детали по «\(contextTitle)» (\(formatGrn(offer))) — напиши, решим."
+    return "Понял! По «\(contextTitle)» сейчас цена \(formatGrn(offer)) — напиши, если хочешь поторговаться или закрыть сделку."
 }
 
-// MARK: - Button Pointer Bot Guide
+// MARK: - Button Pointer Bot Guide (Mandatory Onboarding + Interactive Button Guide)
 
 public enum ButtonPointerDirection: String, Sendable {
     case upLeft, upRight, downLeft, downRight, center
@@ -144,13 +155,20 @@ public struct ButtonGuideTip: Identifiable, Sendable {
     public let direction: ButtonPointerDirection
     public let xFraction: CGFloat
     public let yFraction: CGFloat
+    public let actionButtonTitle: String
+    public let targetTab: GameTabSelection?
+    public let buyFirstPhoneAction: Bool
+    public let finishOnboardingAction: Bool
 }
 
 struct ButtonPointerBotOverlay: View {
     let tip: ButtonGuideTip
     let palette: ThemePalette
-    let onNext: () -> Void
-    let onClose: () -> Void
+    let isOnboarding: Bool
+    let stepIndex: Int
+    let totalSteps: Int
+    let onPrimaryAction: () -> Void
+    let onSkipOrClose: () -> Void
 
     @State private var pulse: Bool = false
 
@@ -159,24 +177,25 @@ struct ButtonPointerBotOverlay: View {
             let w = geo.size.width
             let h = geo.size.height
             let targetX = max(44, min(w - 44, w * tip.xFraction))
-            let targetY = max(64, min(h - 140, h * tip.yFraction))
+            let targetY = max(68, min(h - 150, h * tip.yFraction))
 
-            let placeCardBelow = targetY < h * 0.48
+            let placeCardBelow = targetY < h * 0.45
             let cardY = placeCardBelow
-                ? min(h - 195, targetY + 88)
-                : max(110, targetY - 165)
+                ? min(h - 215, targetY + 92)
+                : max(125, targetY - 178)
 
             ZStack {
-                Color.black.opacity(0.32)
+                // Слегка прозрачный фон, чтобы интерфейс игры был хорошо виден
+                Color.black.opacity(isOnboarding ? 0.16 : 0.22)
                     .ignoresSafeArea()
-                    .onTapGesture { onNext() }
+                    .allowsHitTesting(false)
 
-                // Точка наводки и палец бота на кнопку
+                // Точка наводки и палец бота на конкретную кнопку
                 ZStack {
                     Circle()
                         .stroke(palette.gold, lineWidth: 3)
-                        .frame(width: pulse ? 54 : 36, height: pulse ? 54 : 36)
-                        .opacity(pulse ? 0.25 : 0.95)
+                        .frame(width: pulse ? 54 : 38, height: pulse ? 54 : 38)
+                        .opacity(pulse ? 0.35 : 0.95)
 
                     Circle()
                         .fill(palette.gold.opacity(0.28))
@@ -191,13 +210,13 @@ struct ButtonPointerBotOverlay: View {
                                 endPoint: .bottomTrailing
                             )
                         )
-                        .shadow(color: .black.opacity(0.65), radius: 4, x: 0, y: 2)
+                        .shadow(color: .black.opacity(0.75), radius: 4, x: 0, y: 2)
                         .offset(fingerOffset(for: tip.direction, pulse: pulse))
                 }
                 .position(x: targetX, y: targetY)
                 .allowsHitTesting(false)
 
-                // Карточка бота с объяснением кнопки
+                // Полупрозрачная карточка бота-помощника
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(spacing: 10) {
                         ZStack {
@@ -209,14 +228,14 @@ struct ButtonPointerBotOverlay: View {
                                         endPoint: .bottomTrailing
                                     )
                                 )
-                                .frame(width: 40, height: 40)
-                            Image(systemName: "sparkles")
-                                .font(.system(size: 18, weight: .black))
+                                .frame(width: 38, height: 38)
+                            Text("AI")
+                                .font(.system(size: 13, weight: .black, design: .rounded))
                                 .foregroundColor(.black)
                         }
 
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("БОТ-ПОДСКАЗКА • КНОПКА")
+                            Text(isOnboarding ? "ПОМОЩНИК • ШАГ \(stepIndex + 1)/\(totalSteps)" : "ПОДСКАЗКА ПО КНОПКЕ")
                                 .font(.system(size: 10, weight: .black, design: .rounded))
                                 .foregroundColor(palette.mint)
                             Text(tip.buttonName)
@@ -227,39 +246,43 @@ struct ButtonPointerBotOverlay: View {
 
                         Spacer()
 
-                        Button {
-                            onClose()
-                        } label: {
-                            Image(systemName: "xmark.circle.fill")
-                                .font(.title3)
-                                .foregroundColor(.white.opacity(0.75))
+                        if !isOnboarding {
+                            Button {
+                                onSkipOrClose()
+                            } label: {
+                                Image(systemName: "xmark.circle.fill")
+                                    .font(.title3)
+                                    .foregroundColor(.white.opacity(0.8))
+                            }
                         }
                     }
 
                     Text(tip.explanation)
                         .font(.system(.caption, design: .rounded).weight(.semibold))
-                        .foregroundColor(.white.opacity(0.95))
+                        .foregroundColor(.white.opacity(0.96))
                         .fixedSize(horizontal: false, vertical: true)
 
                     HStack(spacing: 10) {
-                        Button {
-                            onClose()
-                        } label: {
-                            Text("Выключить")
-                                .font(.system(.caption, design: .rounded).weight(.bold))
-                                .padding(.horizontal, 12).padding(.vertical, 8)
-                                .background(Color.white.opacity(0.16))
-                                .foregroundColor(.white)
-                                .cornerRadius(10)
+                        if isOnboarding {
+                            Button {
+                                onSkipOrClose()
+                            } label: {
+                                Text("Пропустить")
+                                    .font(.system(.caption, design: .rounded).weight(.bold))
+                                    .padding(.horizontal, 11).padding(.vertical, 8)
+                                    .background(Color.white.opacity(0.16))
+                                    .foregroundColor(.white)
+                                    .cornerRadius(10)
+                            }
                         }
 
                         Spacer()
 
                         Button {
-                            onNext()
+                            onPrimaryAction()
                         } label: {
                             HStack(spacing: 6) {
-                                Text("Следующая кнопка")
+                                Text(tip.actionButtonTitle)
                                 Image(systemName: "arrow.right.circle.fill")
                             }
                             .font(.system(.caption, design: .rounded).weight(.black))
@@ -274,7 +297,7 @@ struct ButtonPointerBotOverlay: View {
                 .frame(maxWidth: min(w - 28, 360))
                 .background(
                     LinearGradient(
-                        colors: [palette.headerTop, palette.headerBottom],
+                        colors: [palette.headerTop.opacity(0.90), palette.headerBottom.opacity(0.90)],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     )
@@ -284,7 +307,7 @@ struct ButtonPointerBotOverlay: View {
                         .stroke(palette.mint.opacity(0.85), lineWidth: 2)
                 )
                 .cornerRadius(18)
-                .shadow(color: .black.opacity(0.45), radius: 12, x: 0, y: 6)
+                .shadow(color: .black.opacity(0.38), radius: 10, x: 0, y: 5)
                 .position(x: w * 0.5, y: cardY)
             }
             .onAppear {
@@ -307,40 +330,89 @@ struct ButtonPointerBotOverlay: View {
     private func fingerOffset(for dir: ButtonPointerDirection, pulse: Bool) -> CGSize {
         let delta: CGFloat = pulse ? -6 : 4
         switch dir {
-        case .upLeft: return CGSize(width: -6, height: 18 + delta)
-        case .upRight: return CGSize(width: 6, height: 18 + delta)
-        case .downLeft: return CGSize(width: -6, height: -18 - delta)
-        case .downRight: return CGSize(width: 6, height: -18 - delta)
-        case .center: return CGSize(width: 10, height: 16 + delta)
+        case .upLeft: return CGSize(width: -5, height: 18 + delta)
+        case .upRight: return CGSize(width: 5, height: 18 + delta)
+        case .downLeft: return CGSize(width: -5, height: -18 - delta)
+        case .downRight: return CGSize(width: 5, height: -18 - delta)
+        case .center: return CGSize(width: 8, height: 16 + delta)
         }
     }
 }
 
-// MARK: - Background Stripes & Vibrant Visuals
+// MARK: - Background Styles & Glare Styles
+
+public enum BackgroundStripeStyle: String, CaseIterable, Codable, Sendable {
+    case diagonal = "Полосы"
+    case waves = "Волны"
+    case grid = "Сетка"
+    case minimal = "Чистый фон"
+
+    var hint: String { "Узор фона на экранах игры" }
+}
+
+public enum GlareEffectStyle: String, CaseIterable, Codable, Sendable {
+    case classic = "Классика"
+    case prism = "Призма"
+    case neonBeam = "Неон-луч"
+    case soft = "Мягкий"
+
+    var hint: String { "Стиль бликов на карточках и товарах" }
+}
 
 struct BackgroundStripesView: View {
     let palette: ThemePalette
+    var style: BackgroundStripeStyle = .diagonal
 
     var body: some View {
         GeometryReader { geo in
             ZStack {
                 palette.bg.ignoresSafeArea()
 
-                ForEach(0..<6, id: \.self) { idx in
-                    let offsetShift = CGFloat(idx - 2) * 110
-                    let stripeColor: Color = {
-                        switch idx % 3 {
-                        case 0: return palette.accent.opacity(palette.isDark ? 0.14 : 0.11)
-                        case 1: return palette.mint.opacity(palette.isDark ? 0.11 : 0.12)
-                        default: return palette.gold.opacity(palette.isDark ? 0.10 : 0.11)
-                        }
-                    }()
+                switch style {
+                case .diagonal:
+                    ForEach(0..<6, id: \.self) { idx in
+                        let offsetShift = CGFloat(idx - 2) * 110
+                        let stripeColor: Color = {
+                            switch idx % 3 {
+                            case 0: return palette.accent.opacity(palette.isDark ? 0.14 : 0.11)
+                            case 1: return palette.mint.opacity(palette.isDark ? 0.11 : 0.12)
+                            default: return palette.gold.opacity(palette.isDark ? 0.10 : 0.11)
+                            }
+                        }()
+                        RoundedRectangle(cornerRadius: 28, style: .continuous)
+                            .fill(stripeColor)
+                            .frame(width: geo.size.width * 1.4, height: 42)
+                            .rotationEffect(.degrees(-22))
+                            .offset(x: 0, y: offsetShift)
+                    }
 
-                    RoundedRectangle(cornerRadius: 28, style: .continuous)
-                        .fill(stripeColor)
-                        .frame(width: geo.size.width * 1.4, height: 42)
-                        .rotationEffect(.degrees(-22))
-                        .offset(x: 0, y: offsetShift)
+                case .waves:
+                    ForEach(0..<5, id: \.self) { idx in
+                        let yPos = CGFloat(idx) * 160 + 60
+                        Capsule()
+                            .fill(idx % 2 == 0 ? palette.accent.opacity(0.12) : palette.mint.opacity(0.12))
+                            .frame(width: geo.size.width * 1.2, height: 54)
+                            .offset(x: idx % 2 == 0 ? -24 : 24, y: yPos - geo.size.height * 0.45)
+                    }
+
+                case .grid:
+                    VStack(spacing: 48) {
+                        ForEach(0..<12, id: \.self) { _ in
+                            HStack(spacing: 48) {
+                                ForEach(0..<7, id: \.self) { _ in
+                                    RoundedRectangle(cornerRadius: 6)
+                                        .stroke(palette.textPrimary.opacity(0.08), lineWidth: 1)
+                                        .frame(width: 36, height: 36)
+                                }
+                            }
+                        }
+                    }
+
+                case .minimal:
+                    Circle()
+                        .fill(palette.accent.opacity(0.10))
+                        .frame(width: 280, height: 280)
+                        .offset(x: geo.size.width * 0.3, y: -geo.size.height * 0.25)
                 }
             }
         }
@@ -353,25 +425,64 @@ struct GlareHighlightOverlay: View {
     var cornerRadius: CGFloat = 16
     var tint: Color = .white
     var intensity: Double = 0.22
+    var style: GlareEffectStyle = .classic
 
     var body: some View {
-        LinearGradient(
-            stops: [
-                .init(color: tint.opacity(0.0), location: 0.0),
-                .init(color: tint.opacity(intensity), location: 0.22),
-                .init(color: tint.opacity(0.03), location: 0.50),
-                .init(color: tint.opacity(intensity * 0.72), location: 0.76),
-                .init(color: tint.opacity(0.0), location: 1.0)
-            ],
-            startPoint: .topLeading,
-            endPoint: .bottomTrailing
-        )
+        Group {
+            switch style {
+            case .classic:
+                LinearGradient(
+                    stops: [
+                        .init(color: tint.opacity(0.0), location: 0.0),
+                        .init(color: tint.opacity(intensity), location: 0.22),
+                        .init(color: tint.opacity(0.03), location: 0.50),
+                        .init(color: tint.opacity(intensity * 0.72), location: 0.76),
+                        .init(color: tint.opacity(0.0), location: 1.0)
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+
+            case .prism:
+                LinearGradient(
+                    colors: [
+                        Color.cyan.opacity(intensity * 0.85),
+                        Color.pink.opacity(intensity * 0.65),
+                        Color.yellow.opacity(intensity * 0.75),
+                        Color.clear
+                    ],
+                    startPoint: .topTrailing,
+                    endPoint: .bottomLeading
+                )
+
+            case .neonBeam:
+                LinearGradient(
+                    stops: [
+                        .init(color: .clear, location: 0.0),
+                        .init(color: .clear, location: 0.35),
+                        .init(color: tint.opacity(intensity * 1.15), location: 0.50),
+                        .init(color: .clear, location: 0.65),
+                        .init(color: .clear, location: 1.0)
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+
+            case .soft:
+                RadialGradient(
+                    colors: [tint.opacity(intensity * 0.8), .clear],
+                    center: .topLeading,
+                    startRadius: 4,
+                    endRadius: 110
+                )
+            }
+        }
         .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
         .allowsHitTesting(false)
     }
 }
 
-// MARK: - Proper Neural Emblem & App Icon
+// MARK: - Clean Centered "AI" Emblem & App Icon
 
 struct NeuralNetworkEmblemView: View {
     let palette: ThemePalette
@@ -379,33 +490,25 @@ struct NeuralNetworkEmblemView: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 6) {
-                ZStack {
-                    Circle()
-                        .fill(Color.black.opacity(0.22))
-                        .frame(width: 22, height: 22)
-                    Image(systemName: "point.3.connected.trianglepath.dotted")
-                        .font(.system(size: 12, weight: .black))
-                        .foregroundColor(.black)
-                }
+            ZStack {
+                Circle()
+                    .fill(
+                        LinearGradient(
+                            colors: [palette.mint, palette.gold],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                    .frame(width: 34, height: 34)
+                    .overlay(
+                        Circle()
+                            .stroke(Color.white.opacity(0.75), lineWidth: 1.4)
+                    )
+
                 Text("AI")
-                    .font(.system(.caption, design: .rounded).weight(.black))
+                    .font(.system(size: 13, weight: .black, design: .rounded))
+                    .foregroundColor(.black)
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(
-                LinearGradient(
-                    colors: [palette.mint, palette.gold],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-            )
-            .foregroundColor(.black)
-            .cornerRadius(12)
-            .overlay(
-                RoundedRectangle(cornerRadius: 12)
-                    .stroke(Color.white.opacity(0.65), lineWidth: 1.2)
-            )
         }
         .transaction { $0.animation = nil }
     }
@@ -432,8 +535,8 @@ struct GameAppIconView: View {
                 )
 
             VStack(spacing: 1) {
-                Image(systemName: "sparkles.rectangle.stack.fill")
-                    .font(.system(size: size * 0.32, weight: .black))
+                Image(systemName: "bag.fill")
+                    .font(.system(size: size * 0.28, weight: .black))
                     .foregroundColor(.white)
                 Text("LVZH")
                     .font(.system(size: max(8, size * 0.20), weight: .black, design: .rounded))
@@ -443,7 +546,7 @@ struct GameAppIconView: View {
                     .cornerRadius(4)
             }
 
-            GlareHighlightOverlay(cornerRadius: size * 0.28, tint: .white, intensity: 0.24)
+            GlareHighlightOverlay(cornerRadius: size * 0.28, tint: .white, intensity: 0.22)
                 .frame(width: size, height: size)
         }
         .transaction { $0.animation = nil }
@@ -468,12 +571,11 @@ struct CartoonTermLabel: View {
     }
 }
 
-// MARK: - Enums & Bright Theme
+// MARK: - Enums & Theme
 
 public enum AppThemeMode: String, CaseIterable, Codable, Sendable {
     case light = "Светлый"
     case dark = "Яркий неон"
-    var hint: String { "Светлый день или яркий вечерний неон" }
 }
 
 public enum CartoonAccentPreset: String, CaseIterable, Codable, Sendable {
@@ -484,14 +586,12 @@ public enum CartoonAccentPreset: String, CaseIterable, Codable, Sendable {
     case aquaSurge = "Бирюзовый неон"
     case mangoSplash = "Манго-поп"
     case limePulse = "Лайм-драйв"
-    var hint: String { "Яркий цвет кнопок и акцентов" }
 }
 
 public enum DesignStyleMode: String, CaseIterable, Codable, Sendable {
     case cartoonPop = "Яркий поп"
     case neonCyber = "Неон-аркада"
     case cleanGlass = "Мягкий поп"
-    var hint: String { "Стиль карточек в игре" }
 }
 
 public enum PriceTagTheme: String, CaseIterable, Codable, Sendable {
@@ -524,7 +624,7 @@ public enum CustomEditionBadge: String, CaseIterable, Codable, Sendable {
     case lvzhGold = "LVZH GOLD"
     case cyberWave = "CYBER WAVE"
     case proVerified = "LVZH SEAL"
-    case turboSticker = "TURBO +10%"
+    case turboSticker = "TURBO"
     case megaGlare = "GLARE PRO"
 }
 
@@ -574,25 +674,13 @@ public enum FeedSortMode: String, CaseIterable, Codable, Sendable {
 }
 
 public enum MarketEvent: String, CaseIterable, Codable, Sendable {
-    case phoneRush = "Спрос на телефоны (+10%)"
-    case pcBoom = "Спрос на компы и консоли (+9%)"
-    case autoWave = "Спрос на машины (+8%)"
-    case cleanSeason = "Спрос на пылесосы (+9%)"
-    case tabletTrend = "Спрос на планшеты (+8%)"
-    case gadgetMania = "Спрос на аудио и гаджеты (+9%)"
+    case phoneRush = "Спрос на телефоны (+8%)"
+    case pcBoom = "Спрос на компы и консоли (+8%)"
+    case autoWave = "Спрос на машины (+7%)"
+    case cleanSeason = "Спрос на пылесосы (+8%)"
+    case tabletTrend = "Спрос на планшеты (+7%)"
+    case gadgetMania = "Спрос на аудио и гаджеты (+8%)"
     case calmWorld = "Ровный день на рынке"
-
-    var simpleExplain: String {
-        switch self {
-        case .phoneRush: return "Телефоны оцениваются чуть выше обычного"
-        case .pcBoom: return "Компьютеры и приставки берут охотнее"
-        case .autoWave: return "На авто спрос повышенный"
-        case .cleanSeason: return "Пылесосы и роботы продаются бодрее"
-        case .tabletTrend: return "Планшеты в хорошем спросе"
-        case .gadgetMania: return "Аудио, часы и дроны популярны"
-        case .calmWorld: return "Обычные рыночные цены"
-        }
-    }
 }
 
 public enum VisualArtworkKind: String, Codable, Sendable {
@@ -678,24 +766,22 @@ public enum LotCondition: String, CaseIterable, Codable, Sendable {
     case good = "Хорошее"
     case refurbished = "Восстановлен"
 
-    // Реалистичная стоимость ремонта в гривнах
     public var baseRepairCost: Int {
         switch self {
-        case .broken: return 3200
-        case .weakPart: return 1400
-        case .dirtyBug: return 700
+        case .broken: return 3800
+        case .weakPart: return 1900
+        case .dirtyBug: return 1100
         case .good, .refurbished: return 0
         }
     }
 
-    // Реалистичный коэффициент цены к рынку
     public var priceMultiplier: Double {
         switch self {
-        case .broken: return 0.62
-        case .weakPart: return 0.80
-        case .dirtyBug: return 0.86
-        case .good: return 0.96
-        case .refurbished: return 1.06
+        case .broken: return 0.58
+        case .weakPart: return 0.76
+        case .dirtyBug: return 0.82
+        case .good: return 0.94
+        case .refurbished: return 1.03
         }
     }
 
@@ -713,16 +799,16 @@ public enum LotCondition: String, CaseIterable, Codable, Sendable {
         switch self {
         case .broken: return "Требует ремонта — можно починить на складе"
         case .weakPart: return "Слабый аккумулятор — замена поднимет цену"
-        case .dirtyBug: return "Запылился или сбоит — быстрая чистка"
+        case .dirtyBug: return "Запылился или сбоит — нужна чистка"
         case .good: return "Рабочий товар в хорошем состоянии"
-        case .refurbished: return "Проверен и восстановлен — высокая оценка"
+        case .refurbished: return "Проверен и восстановлен"
         }
     }
 }
 
 public enum NegotiatorStyle: String, CaseIterable, Codable, Sendable {
-    case bargainHunter = "Любит поторговаться"
-    case friendlyPupsik = "Дружелюбный"
+    case bargainHunter = "Торгуется"
+    case friendlyPupsik = "Спокойный"
     case pickyBuyer = "Внимательный"
     case hurrier = "Спешит"
     case collector = "Ценитель"
@@ -740,6 +826,15 @@ public struct GoogleAccountProfile: Codable, Sendable, Equatable {
     public var badgeColorHex: String
     public var cloudSyncEnabled: Bool
     public var isRealUserGoogle: Bool
+}
+
+public struct StoryChapter: Identifiable, Codable, Sendable {
+    public var id: Int
+    public let chapterTitle: String
+    public let goalDescription: String
+    public let rewardCash: Int
+    public let rewardXp: Int
+    public var isClaimed: Bool
 }
 
 public struct BusinessBranch: Identifiable, Codable, Sendable {
@@ -806,15 +901,6 @@ public struct MarketListing: Identifiable, Codable, Sendable {
     public var isSold: Bool = false
 }
 
-public struct AuctionLot: Identifiable, Codable, Sendable {
-    public var id: UUID = UUID()
-    public let item: CatalogLotItem
-    public let condition: LotCondition
-    public var currentBid: Int
-    public let buyNowPrice: Int
-    public var isClaimed: Bool = false
-}
-
 public struct InventoryLot: Identifiable, Codable, Sendable {
     public var id: UUID = UUID()
     public let item: CatalogLotItem
@@ -838,32 +924,32 @@ public struct InventoryLot: Identifiable, Codable, Sendable {
     private var badgeMultiplier: Double {
         switch editionBadge {
         case .none: return 1.0
-        case .lvzhGold: return 1.04
-        case .cyberWave: return 1.03
-        case .proVerified: return 1.03
-        case .turboSticker: return 1.05
-        case .megaGlare: return 1.04
+        case .lvzhGold: return 1.03
+        case .cyberWave: return 1.02
+        case .proVerified: return 1.02
+        case .turboSticker: return 1.04
+        case .megaGlare: return 1.03
         }
     }
 
     private var extrasMultiplier: Double {
         1.0
-            + (isPolished ? 0.03 : 0.0)
-            + (hasBatterySwap ? 0.05 : 0.0)
+            + (isPolished ? 0.02 : 0.0)
+            + (hasBatterySwap ? 0.04 : 0.0)
             + (hasGlassOrProtect ? 0.02 : 0.0)
-            + (hasExtraKit ? 0.03 : 0.0)
+            + (hasExtraKit ? 0.02 : 0.0)
             + (isBoosted ? 0.02 : 0.0)
             + (isInsured ? 0.02 : 0.0)
             + (hasGlareWrap ? 0.02 : 0.0)
     }
 
     public var currentValue: Int {
-        let newMult = isNewItem ? 1.06 : 1.0
+        let newMult = isNewItem ? 1.05 : 1.0
         return Int(Double(item.marketPrice) * condition.priceMultiplier * extrasMultiplier * newMult * badgeMultiplier)
     }
 
     public var refurbishedValue: Int {
-        let newMult = isNewItem ? 1.06 : 1.0
+        let newMult = isNewItem ? 1.05 : 1.0
         return Int(Double(item.marketPrice) * LotCondition.refurbished.priceMultiplier * extrasMultiplier * newMult * badgeMultiplier)
     }
 }
@@ -877,15 +963,6 @@ public struct DealRecord: Identifiable, Codable, Sendable {
     public let netProfit: Int
     public let partnerName: String
     public let deliveryBranch: String
-}
-
-public struct ContractTask: Identifiable, Codable, Sendable {
-    public var id: UUID = UUID()
-    public let title: String
-    public let hint: String
-    public let rewardMoney: Int
-    public let rewardXp: Int
-    public var isCompleted: Bool = false
 }
 
 public struct LeaderboardEntry: Identifiable, Sendable {
@@ -946,11 +1023,14 @@ public struct AiChatEntry: Identifiable, Codable, Sendable {
 
 struct SaveSnapshot: Codable {
     var googleAccount: GoogleAccountProfile
-    var guideCompleted: Bool
+    var onboardingCompleted: Bool
+    var onboardingStepIndex: Int
     var buttonBotEnabled: Bool
     var themeMode: AppThemeMode
     var accentPreset: CartoonAccentPreset
     var designMode: DesignStyleMode
+    var backgroundStyle: BackgroundStripeStyle
+    var glareStyle: GlareEffectStyle
     var musicTrack: MusicTrack
     var selectedCategory: BuyCategory
     var marketEvent: MarketEvent
@@ -960,24 +1040,17 @@ struct SaveSnapshot: Codable {
     var totalProfit: Int
     var bestDealProfit: Int
     var purchasesCount: Int
+    var salesCount: Int
     var spinsCount: Int
     var dailyRouletteClaimedDay: Int
     var rouletteStreak: Int
     var mysteryOpenedCount: Int
     var customBadgeCount: Int
-    var miniGamesPlayed: Int
-    var funActionsUsed: Int
     var workshopLevel: Int
-    var perkEye: Int
-    var perkTalk: Int
-    var perkRadar: Int
     var xp: Int
-    var reputation: Double
     var worldDay: Int
     var bonusClaimed: Bool
     var googleBonusClaimed: Bool
-    var aggressiveBargain: Bool
-    var hapticsEnabled: Bool
     var phoneAnimationsEnabled: Bool
     var soundEffectsEnabled: Bool
     var musicEnabled: Bool
@@ -985,11 +1058,11 @@ struct SaveSnapshot: Codable {
     var selectedStreet: String
     var selectedBranch: String
     var bannedNicknames: [String]
+    var storyChapters: [StoryChapter]
     var businessBranches: [BusinessBranch]
     var inventory: [InventoryLot]
     var chats: [ChatSession]
     var dealsHistory: [DealRecord]
-    var contracts: [ContractTask]
     var spinHistory: [SpinHistoryEntry]
     var aiHistory: [AiChatEntry]
 }
@@ -1013,7 +1086,7 @@ extension Color {
     }
 }
 
-// MARK: - Studio Product Artwork
+// MARK: - Realistic Hardware Artwork (Phones, PCs, Consoles, Cars, Gear)
 
 struct StudioProductArtworkView: View {
     let item: CatalogLotItem
@@ -1021,44 +1094,48 @@ struct StudioProductArtworkView: View {
     let isNewItem: Bool
     var editionBadge: CustomEditionBadge = .none
     var hasGlareWrap: Bool = false
+    var glareStyle: GlareEffectStyle = .classic
     let palette: ThemePalette
     var width: CGFloat = 94
     var height: CGFloat = 112
     var zoomed: Bool = false
-    var phoneAnimationsEnabled: Bool = false
+    var phoneAnimationsEnabled: Bool = true
 
     var body: some View {
         let scale: CGFloat = zoomed ? 1.05 : 1.0
         ZStack {
-            RoundedRectangle(cornerRadius: palette.designMode == .cleanGlass ? 16 : 18, style: .continuous)
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
                 .fill(
-                    RadialGradient(
+                    LinearGradient(
                         colors: [
-                            item.accentColor.opacity(palette.isDark ? 0.58 : 0.36),
-                            item.secondaryColor.opacity(palette.isDark ? 0.32 : 0.18),
-                            palette.card
+                            Color(red: 0.11, green: 0.14, blue: 0.22),
+                            Color(red: 0.18, green: 0.22, blue: 0.34)
                         ],
-                        center: .topLeading,
-                        startRadius: 6,
-                        endRadius: max(width, height)
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
                     )
                 )
                 .overlay(
-                    RoundedRectangle(cornerRadius: palette.designMode == .cleanGlass ? 16 : 18, style: .continuous)
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
                         .stroke(
                             editionBadge == .lvzhGold
                                 ? palette.gold
-                                : (palette.designMode == .neonCyber ? palette.mint : palette.textPrimary.opacity(0.24)),
-                            lineWidth: 2
+                                : Color.white.opacity(0.22),
+                            lineWidth: 1.6
                         )
                 )
                 .frame(width: width, height: height)
 
-            artworkBody(scale: scale)
+            hardwareBody(scale: scale)
 
             if hasGlareWrap || editionBadge == .megaGlare || zoomed {
-                GlareHighlightOverlay(cornerRadius: palette.designMode == .cleanGlass ? 16 : 18, tint: palette.mint, intensity: 0.24)
-                    .frame(width: width, height: height)
+                GlareHighlightOverlay(
+                    cornerRadius: 16,
+                    tint: palette.mint,
+                    intensity: 0.22,
+                    style: glareStyle
+                )
+                .frame(width: width, height: height)
             }
 
             VStack {
@@ -1066,14 +1143,15 @@ struct StudioProductArtworkView: View {
                     Text(isNewItem ? "НОВЫЙ" : "Б/У")
                         .font(.system(size: 7.5, weight: .black, design: .rounded))
                         .padding(.horizontal, 5).padding(.vertical, 2)
-                        .background(isNewItem ? palette.mint : Color.black.opacity(0.80))
+                        .background(isNewItem ? palette.mint : Color.black.opacity(0.82))
                         .foregroundColor(isNewItem ? .black : .white).cornerRadius(5)
                     Spacer()
-                    Text(editionBadge == .none ? item.releaseTag : editionBadge.rawValue)
-                        .font(.system(size: 6.8, weight: .black, design: .rounded))
-                        .padding(.horizontal, 4).padding(.vertical, 2)
-                        .background(editionBadge == .lvzhGold ? palette.gold : Color.black.opacity(0.72))
-                        .foregroundColor(editionBadge == .lvzhGold ? .black : .white).cornerRadius(4)
+                    if editionBadge != .none {
+                        Text(editionBadge.rawValue)
+                            .font(.system(size: 6.5, weight: .black, design: .rounded))
+                            .padding(.horizontal, 4).padding(.vertical, 2)
+                            .background(palette.gold).foregroundColor(.black).cornerRadius(4)
+                    }
                 }
                 .padding(5)
 
@@ -1083,7 +1161,7 @@ struct StudioProductArtworkView: View {
                     .font(.system(size: 7, weight: .black, design: .rounded))
                     .tracking(0.6)
                     .padding(.horizontal, 6).padding(.vertical, 2)
-                    .background(Color.black.opacity(0.78)).foregroundColor(.white).cornerRadius(5)
+                    .background(Color.black.opacity(0.82)).foregroundColor(.white).cornerRadius(5)
                     .padding(.bottom, 5)
             }
             .frame(width: width, height: height)
@@ -1092,173 +1170,343 @@ struct StudioProductArtworkView: View {
     }
 
     @ViewBuilder
-    private func artworkBody(scale: CGFloat) -> some View {
+    private func hardwareBody(scale: CGFloat) -> some View {
         switch item.artwork {
-        case .phonePro: phoneArtwork(scale: scale)
-        case .laptopPro: laptopArtwork(scale: scale)
-        case .consolePad: consoleArtwork(scale: scale)
-        case .sportCar: carArtwork(scale: scale)
-        case .vacuumJet: vacuumArtwork(scale: scale)
-        case .tabletPro: tabletArtwork(scale: scale)
-        case .audioGear: audioArtwork(scale: scale)
-        case .watchDrone: watchDroneArtwork(scale: scale)
+        case .phonePro: realisticPhoneBody(scale: scale)
+        case .laptopPro: realisticLaptopBody(scale: scale)
+        case .consolePad: realisticConsoleBody(scale: scale)
+        case .sportCar: realisticCarBody(scale: scale)
+        case .vacuumJet: realisticVacuumBody(scale: scale)
+        case .tabletPro: realisticTabletBody(scale: scale)
+        case .audioGear: realisticAudioBody(scale: scale)
+        case .watchDrone: realisticWatchBody(scale: scale)
         }
     }
 
     @ViewBuilder
-    private func phoneArtwork(scale: CGFloat) -> some View {
-        let w = min(width * 0.54, height * 0.68) * scale
-        let h = height * 0.68 * scale
-        let brightScreen = phoneAnimationsEnabled
+    private func realisticPhoneBody(scale: CGFloat) -> some View {
+        let w = min(width * 0.50, height * 0.64) * scale
+        let h = height * 0.64 * scale
+        ZStack {
+            // Металлическая рамка корпуса смартфона
+            RoundedRectangle(cornerRadius: 11, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [item.accentColor.opacity(0.9), item.secondaryColor.opacity(0.8), Color.white.opacity(0.35)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+                .frame(width: w, height: h)
+                .shadow(color: .black.opacity(0.45), radius: 4, x: 0, y: 2)
+
+            // Дисплей с обоями и строкой состояния
+            RoundedRectangle(cornerRadius: 8.5, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [Color(red: 0.06, green: 0.09, blue: 0.16), item.accentColor.opacity(0.42), Color(red: 0.08, green: 0.12, blue: 0.22)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+                .frame(width: w - 4.5, height: h - 4.5)
+
+            // Dynamic Island / вырез камеры
+            Capsule()
+                .fill(Color.black)
+                .frame(width: w * 0.34, height: 4)
+                .offset(y: -h * 0.37)
+
+            // Блок камер с линзами
+            VStack(spacing: 2.5) {
+                HStack(spacing: 2.5) {
+                    realLens()
+                    realLens()
+                }
+                realLens()
+            }
+            .padding(3)
+            .background(Color.black.opacity(0.68))
+            .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.white.opacity(0.25), lineWidth: 0.8))
+            .cornerRadius(6)
+            .offset(x: -w * 0.16, y: -h * 0.15)
+
+            // Нижняя полоска жеста домой
+            Capsule()
+                .fill(Color.white.opacity(0.75))
+                .frame(width: w * 0.36, height: 2)
+                .offset(y: h * 0.40)
+
+            conditionWear(w: w, h: h)
+        }
+    }
+
+    private func realLens() -> some View {
+        Circle()
+            .fill(
+                RadialGradient(
+                    colors: [Color(red: 0.18, green: 0.42, blue: 0.78), Color(red: 0.05, green: 0.08, blue: 0.16), .black],
+                    center: .topLeading,
+                    startRadius: 0.5,
+                    endRadius: 4.5
+                )
+            )
+            .frame(width: 7.5, height: 7.5)
+            .overlay(Circle().stroke(Color.white.opacity(0.35), lineWidth: 0.8))
+    }
+
+    @ViewBuilder
+    private func realisticLaptopBody(scale: CGFloat) -> some View {
+        let w = width * 0.72 * scale
+        let h = height * 0.40 * scale
+        VStack(spacing: 1.5) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 5, style: .continuous)
+                    .fill(Color.black)
+                    .frame(width: w, height: h)
+                    .overlay(RoundedRectangle(cornerRadius: 5).stroke(Color.white.opacity(0.35), lineWidth: 1))
+
+                RoundedRectangle(cornerRadius: 3.5, style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: [item.accentColor.opacity(0.75), Color(red: 0.10, green: 0.16, blue: 0.30), item.secondaryColor.opacity(0.65)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                    .frame(width: w - 5, height: h - 5)
+
+                Circle()
+                    .fill(Color.white.opacity(0.4))
+                    .frame(width: 3, height: 3)
+                    .offset(y: -h * 0.42)
+
+                conditionWear(w: w, h: h)
+            }
+
+            // Основание корпуса с клавиатурой/выемкой
+            RoundedRectangle(cornerRadius: 3, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [Color(red: 0.68, green: 0.72, blue: 0.78), Color(red: 0.45, green: 0.49, blue: 0.55)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+                .frame(width: w * 1.14, height: 6)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 1.5)
+                        .fill(Color.black.opacity(0.35))
+                        .frame(width: w * 0.22, height: 2)
+                        .offset(y: 1)
+                )
+        }
+    }
+
+    @ViewBuilder
+    private func realisticConsoleBody(scale: CGFloat) -> some View {
+        let w = width * 0.68 * scale
+        let h = height * 0.44 * scale
         ZStack {
             RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(LinearGradient(colors: [item.accentColor, item.secondaryColor, Color.black.opacity(0.45)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                .fill(
+                    LinearGradient(
+                        colors: [Color.white.opacity(0.92), Color(red: 0.75, green: 0.79, blue: 0.86)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
                 .frame(width: w, height: h)
-                .overlay(RoundedRectangle(cornerRadius: 12).stroke(brightScreen ? palette.mint : Color.white.opacity(0.45), lineWidth: 1.6))
+                .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.black.opacity(0.35), lineWidth: 1.2))
 
+            HStack(spacing: 12) {
+                // Аналоговый стик слева
+                Circle()
+                    .fill(Color(red: 0.14, green: 0.16, blue: 0.22))
+                    .frame(width: 11, height: 11)
+                    .overlay(Circle().stroke(Color.black.opacity(0.5), lineWidth: 1.5))
+
+                // Кнопки действий справа
+                VStack(spacing: 2) {
+                    Circle().fill(Color.cyan).frame(width: 4.5, height: 4.5)
+                    HStack(spacing: 4) {
+                        Circle().fill(Color.pink).frame(width: 4.5, height: 4.5)
+                        Circle().fill(Color.green).frame(width: 4.5, height: 4.5)
+                    }
+                    Circle().fill(Color.purple).frame(width: 4.5, height: 4.5)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func realisticCarBody(scale: CGFloat) -> some View {
+        let w = width * 0.76 * scale
+        VStack(spacing: -2.5) {
+            // Кабина и стёкла
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [Color(red: 0.16, green: 0.24, blue: 0.36), Color(red: 0.08, green: 0.12, blue: 0.20)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+                .frame(width: w * 0.62, height: 17 * scale)
+                .overlay(RoundedRectangle(cornerRadius: 8).stroke(item.accentColor.opacity(0.8), lineWidth: 1.2))
+
+            // Кузов авто
+            ZStack {
+                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: [item.accentColor, item.secondaryColor],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                    )
+                    .frame(width: w, height: 18 * scale)
+
+                HStack {
+                    RoundedRectangle(cornerRadius: 2).fill(Color.yellow.opacity(0.9)).frame(width: 6, height: 4).padding(.leading, 4)
+                    Spacer()
+                    RoundedRectangle(cornerRadius: 2).fill(Color.red.opacity(0.9)).frame(width: 6, height: 4).padding(.trailing, 4)
+                }
+            }
+
+            // Колёса с дисками
+            HStack(spacing: w * 0.44) {
+                wheelView()
+                wheelView()
+            }
+        }
+    }
+
+    private func wheelView() -> some View {
+        ZStack {
+            Circle().fill(Color(red: 0.10, green: 0.11, blue: 0.14)).frame(width: 12, height: 12)
+            Circle().fill(Color.gray.opacity(0.75)).frame(width: 5, height: 5)
+        }
+    }
+
+    @ViewBuilder
+    private func realisticVacuumBody(scale: CGFloat) -> some View {
+        ZStack {
+            Circle()
+                .fill(
+                    LinearGradient(
+                        colors: [Color(red: 0.22, green: 0.25, blue: 0.32), Color(red: 0.10, green: 0.12, blue: 0.16)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+                .frame(width: 48 * scale, height: 48 * scale)
+                .overlay(Circle().stroke(item.accentColor, lineWidth: 1.8))
+
+            Circle()
+                .stroke(Color.white.opacity(0.25), lineWidth: 1)
+                .frame(width: 34 * scale, height: 34 * scale)
+
+            Circle()
+                .fill(palette.mint)
+                .frame(width: 7, height: 7)
+                .offset(y: -10 * scale)
+        }
+    }
+
+    @ViewBuilder
+    private func realisticTabletBody(scale: CGFloat) -> some View {
+        let w = width * 0.62 * scale
+        let h = height * 0.64 * scale
+        ZStack {
             RoundedRectangle(cornerRadius: 9, style: .continuous)
-                .fill(LinearGradient(colors: [Color(red: 0.10, green: 0.15, blue: 0.28), item.accentColor.opacity(brightScreen ? 0.60 : 0.36), item.secondaryColor.opacity(0.36)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                .fill(Color(red: 0.14, green: 0.16, blue: 0.22))
+                .frame(width: w, height: h)
+                .overlay(RoundedRectangle(cornerRadius: 9).stroke(Color.white.opacity(0.32), lineWidth: 1.2))
+
+            RoundedRectangle(cornerRadius: 6.5, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [item.accentColor.opacity(0.65), Color(red: 0.09, green: 0.14, blue: 0.26), item.secondaryColor.opacity(0.55)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
                 .frame(width: w - 5, height: h - 5)
 
-            Capsule().fill(Color.black).frame(width: w * 0.34, height: 3.5).offset(y: -h * 0.36)
-
-            VStack(spacing: 2) {
-                HStack(spacing: 2) { cameraLens(bright: brightScreen); cameraLens(bright: brightScreen) }
-                cameraLens(bright: brightScreen)
-            }
-            .padding(3.5).background(Color.black.opacity(0.58)).cornerRadius(7)
-            .offset(x: -w * 0.14, y: -h * 0.14)
-
-            conditionOverlay(w: w, h: h)
-        }
-    }
-
-    private func cameraLens(bright: Bool) -> some View {
-        Circle()
-            .fill(RadialGradient(colors: [bright ? palette.mint : Color.cyan.opacity(0.75), Color.black], center: .center, startRadius: 0.5, endRadius: 4))
-            .frame(width: 8, height: 8)
-            .overlay(Circle().stroke(Color.white.opacity(0.5), lineWidth: 1))
-    }
-
-    @ViewBuilder
-    private func laptopArtwork(scale: CGFloat) -> some View {
-        let w = width * 0.74 * scale
-        let h = height * 0.42 * scale
-        VStack(spacing: 2) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    .fill(LinearGradient(colors: [Color(red: 0.10, green: 0.16, blue: 0.30), item.accentColor, item.secondaryColor], startPoint: .topLeading, endPoint: .bottomTrailing))
-                    .frame(width: w, height: h)
-                Image(systemName: "sparkles").font(.system(size: 12, weight: .bold)).foregroundColor(.white.opacity(0.95))
-                conditionOverlay(w: w, h: h)
-            }
-            RoundedRectangle(cornerRadius: 3)
-                .fill(LinearGradient(colors: [Color.gray.opacity(0.7), Color.white.opacity(0.9)], startPoint: .leading, endPoint: .trailing))
-                .frame(width: w * 1.1, height: 5.5)
+            Circle().fill(Color.black).frame(width: 3.5, height: 3.5).offset(x: -w * 0.42)
+            conditionWear(w: w, h: h)
         }
     }
 
     @ViewBuilder
-    private func consoleArtwork(scale: CGFloat) -> some View {
-        let s = 50 * scale
+    private func realisticAudioBody(scale: CGFloat) -> some View {
         ZStack {
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(LinearGradient(colors: [item.accentColor, item.secondaryColor], startPoint: .topLeading, endPoint: .bottomTrailing))
-                .frame(width: s * 1.2, height: s * 0.82)
-            HStack(spacing: 10) {
-                Circle().fill(Color.black.opacity(0.75)).frame(width: 10, height: 10)
-                Image(systemName: "gamecontroller.fill").font(.system(size: 16, weight: .bold)).foregroundColor(.white)
-                VStack(spacing: 2) {
-                    Circle().fill(palette.mint).frame(width: 4.5, height: 4.5)
-                    Circle().fill(palette.gold).frame(width: 4.5, height: 4.5)
-                }
+                .stroke(
+                    LinearGradient(
+                        colors: [Color.white.opacity(0.85), item.accentColor],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    ),
+                    lineWidth: 4 * scale
+                )
+                .frame(width: 42 * scale, height: 38 * scale)
+                .offset(y: -4 * scale)
+
+            HStack(spacing: 24 * scale) {
+                RoundedRectangle(cornerRadius: 6)
+                    .fill(Color(red: 0.14, green: 0.16, blue: 0.22))
+                    .frame(width: 11 * scale, height: 22 * scale)
+                    .overlay(RoundedRectangle(cornerRadius: 6).stroke(item.accentColor, lineWidth: 1.2))
+                RoundedRectangle(cornerRadius: 6)
+                    .fill(Color(red: 0.14, green: 0.16, blue: 0.22))
+                    .frame(width: 11 * scale, height: 22 * scale)
+                    .overlay(RoundedRectangle(cornerRadius: 6).stroke(item.accentColor, lineWidth: 1.2))
             }
+            .offset(y: 4 * scale)
         }
     }
 
     @ViewBuilder
-    private func carArtwork(scale: CGFloat) -> some View {
-        let w = width * 0.76 * scale
-        VStack(spacing: -3) {
-            RoundedRectangle(cornerRadius: 9, style: .continuous)
-                .fill(LinearGradient(colors: [item.accentColor, item.secondaryColor], startPoint: .topLeading, endPoint: .bottomTrailing))
-                .frame(width: w * 0.64, height: 19 * scale)
-            ZStack {
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(LinearGradient(colors: [item.accentColor, Color.black.opacity(0.55)], startPoint: .leading, endPoint: .trailing))
-                    .frame(width: w, height: 19 * scale)
-                HStack {
-                    Circle().fill(palette.gold).frame(width: 5.5, height: 5.5).padding(.leading, 5)
-                    Spacer()
-                    Circle().fill(Color.red).frame(width: 5.5, height: 5.5).padding(.trailing, 5)
-                }
-                .frame(width: w)
-            }
-            HStack(spacing: w * 0.42) {
-                Circle().fill(Color.black).frame(width: 12, height: 12)
-                Circle().fill(Color.black).frame(width: 12, height: 12)
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func vacuumArtwork(scale: CGFloat) -> some View {
+    private func realisticWatchBody(scale: CGFloat) -> some View {
         ZStack {
-            Circle()
-                .fill(RadialGradient(colors: [item.accentColor, item.secondaryColor], center: .center, startRadius: 3, endRadius: 27 * scale))
-                .frame(width: 50 * scale, height: 50 * scale)
-            Image(systemName: "tornado").font(.system(size: 21 * scale, weight: .black)).foregroundColor(.white)
-        }
-    }
+            // Ремешок
+            RoundedRectangle(cornerRadius: 4)
+                .fill(item.accentColor.opacity(0.85))
+                .frame(width: 24 * scale, height: 54 * scale)
 
-    @ViewBuilder
-    private func tabletArtwork(scale: CGFloat) -> some View {
-        let w = width * 0.62 * scale
-        let h = height * 0.68 * scale
-        ZStack {
+            // Корпус часов
             RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(LinearGradient(colors: [item.accentColor, item.secondaryColor], startPoint: .topLeading, endPoint: .bottomTrailing))
-                .frame(width: w, height: h)
-            Image(systemName: "pencil.tip.crop.circle.fill").font(.system(size: 18 * scale)).foregroundColor(palette.mint)
-            conditionOverlay(w: w, h: h)
+                .fill(Color(red: 0.12, green: 0.14, blue: 0.20))
+                .frame(width: 34 * scale, height: 40 * scale)
+                .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.white.opacity(0.45), lineWidth: 1.4))
+
+            // Колёсико Digital Crown
+            RoundedRectangle(cornerRadius: 2)
+                .fill(Color.white.opacity(0.7))
+                .frame(width: 3, height: 9)
+                .offset(x: 18 * scale, y: -6)
+
+            Text("10:09")
+                .font(.system(size: 8, weight: .bold, design: .rounded))
+                .foregroundColor(.white)
         }
     }
 
     @ViewBuilder
-    private func audioArtwork(scale: CGFloat) -> some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(LinearGradient(colors: [item.accentColor, item.secondaryColor], startPoint: .topLeading, endPoint: .bottomTrailing))
-                .frame(width: 52 * scale, height: 46 * scale)
-            Image(systemName: "headphones").font(.system(size: 22 * scale, weight: .black)).foregroundColor(.white)
-        }
-    }
-
-    @ViewBuilder
-    private func watchDroneArtwork(scale: CGFloat) -> some View {
-        ZStack {
-            Circle()
-                .fill(LinearGradient(colors: [item.accentColor, item.secondaryColor], startPoint: .topLeading, endPoint: .bottomTrailing))
-                .frame(width: 50 * scale, height: 50 * scale)
-            Image(systemName: "sparkles.tv.fill").font(.system(size: 20 * scale, weight: .black)).foregroundColor(.white)
-        }
-    }
-
-    @ViewBuilder
-    private func conditionOverlay(w: CGFloat, h: CGFloat) -> some View {
+    private func conditionWear(w: CGFloat, h: CGFloat) -> some View {
         if condition == .broken {
             Path { p in
-                p.move(to: CGPoint(x: w * 0.72, y: h * 0.12))
-                p.addLine(to: CGPoint(x: w * 0.42, y: h * 0.38))
-                p.addLine(to: CGPoint(x: w * 0.60, y: h * 0.56))
-                p.addLine(to: CGPoint(x: w * 0.22, y: h * 0.84))
+                p.move(to: CGPoint(x: w * 0.72, y: h * 0.14))
+                p.addLine(to: CGPoint(x: w * 0.44, y: h * 0.40))
+                p.addLine(to: CGPoint(x: w * 0.58, y: h * 0.58))
+                p.addLine(to: CGPoint(x: w * 0.24, y: h * 0.84))
             }
-            .stroke(Color.white.opacity(0.95), lineWidth: 1.8)
+            .stroke(Color.white.opacity(0.9), lineWidth: 1.5)
             .frame(width: w - 6, height: h - 6)
         } else if condition == .dirtyBug {
-            Circle().fill(Color.brown.opacity(0.45)).frame(width: 12, height: 12).offset(x: w * 0.14, y: h * 0.14)
-        } else if condition == .refurbished || isNewItem {
-            Image(systemName: "checkmark.seal.fill").font(.system(size: 11, weight: .bold)).foregroundColor(palette.mint).offset(x: w * 0.20, y: h * 0.24)
+            Circle().fill(Color.brown.opacity(0.5)).frame(width: 10, height: 10).offset(x: w * 0.14, y: h * 0.14)
         }
     }
 }
@@ -1269,14 +1517,6 @@ public enum MusicTrack: String, CaseIterable, Codable, Sendable {
     case cheerfulPop = "Весёлый поп"
     case neonArcade = "Неон-драйв"
     case chillMarket = "Чилл-маркет"
-
-    var hint: String {
-        switch self {
-        case .cheerfulPop: return "Бодрый мажорный перебор"
-        case .neonArcade: return "Аркадный ритм с басом"
-        case .chillMarket: return "Спокойные мягкие аккорды"
-        }
-    }
 }
 
 @MainActor
@@ -1489,30 +1729,35 @@ public enum GameTabSelection: Int, CaseIterable, Codable, Sendable {
     case roulette = 4
 }
 
-// MARK: - ViewModel
+// MARK: - ViewModel (5x Harder Economy + Storyline + Rich Leaderboard)
 
 @MainActor
 public final class LvzhShopViewModel: ObservableObject {
-    private let saveKey = "lvzh_shop_bright_clean_v30"
+    private let saveKey = "lvzh_shop_hardcore_v40"
 
     @Published public var googleAccount: GoogleAccountProfile = GoogleAccountProfile(
         isSignedIn: false,
-        fullName: "Гость lvzh_shop",
-        nickname: "lvzh_player",
-        email: "Вход в один клик",
+        fullName: "",
+        nickname: "player_lvzh",
+        email: "",
         avatarInitials: "LV",
         badgeColorHex: "blue",
-        cloudSyncEnabled: true,
+        cloudSyncEnabled: false,
         isRealUserGoogle: false
     )
 
-    @Published public var guideCompleted: Bool = true
+    // Обязательный помощник при входе в игру по умолчанию включён
+    @Published public var onboardingCompleted: Bool = false
+    @Published public var onboardingStepIndex: Int = 0
     @Published public var buttonBotEnabled: Bool = false
     @Published public var buttonTipIndex: Int = 0
+
     @Published public var selectedTab: GameTabSelection = .market
     @Published public var themeMode: AppThemeMode = .dark
     @Published public var accentPreset: CartoonAccentPreset = .mintPop
     @Published public var designMode: DesignStyleMode = .cartoonPop
+    @Published public var backgroundStyle: BackgroundStripeStyle = .diagonal
+    @Published public var glareStyle: GlareEffectStyle = .classic
     @Published public var musicTrack: MusicTrack = .cheerfulPop
     @Published public var selectedCategory: BuyCategory = .phones
     @Published public var marketEvent: MarketEvent = .phoneRush
@@ -1525,51 +1770,44 @@ public final class LvzhShopViewModel: ObservableObject {
     @Published public var minPriceFilterText: String = ""
     @Published public var maxPriceFilterText: String = ""
 
-    @Published public var aggressiveBargain: Bool = false
-    @Published public var hapticsEnabled: Bool = true
     @Published public var phoneAnimationsEnabled: Bool = true
     @Published public var soundEffectsEnabled: Bool = true
     @Published public var musicEnabled: Bool = true
 
     @Published public var selectedCity: String = "Киев"
     @Published public var selectedStreet: String = "ул. Саксаганского, 42"
-    @Published public var selectedBranch: String = "Отделение №14 • lvzh_shop (250 грн)"
+    @Published public var selectedBranch: String = "Отделение №14 • lvzh_shop (450 грн)"
 
-    @Published public var balance: Int = 95000
+    // Сложность в 5 раз выше: старт с небольших денег (6 500 грн), подниматься надо с мелочи
+    @Published public var balance: Int = 6500
     @Published public var safeVault: Int = 0
     @Published public var debtAmount: Int = 0
     @Published public var totalProfit: Int = 0
     @Published public var bestDealProfit: Int = 0
     @Published public var purchasesCount: Int = 0
+    @Published public var salesCount: Int = 0
     @Published public var spinsCount: Int = 0
     @Published public var dailyRouletteClaimedDay: Int = 0
     @Published public var rouletteStreak: Int = 0
     @Published public var mysteryOpenedCount: Int = 0
     @Published public var customBadgeCount: Int = 0
-    @Published public var miniGamesPlayed: Int = 0
-    @Published public var funActionsUsed: Int = 0
     @Published public var workshopLevel: Int = 1
-    @Published public var perkEye: Int = 1
-    @Published public var perkTalk: Int = 1
-    @Published public var perkRadar: Int = 1
     @Published public var xp: Int = 0
-    @Published public var reputation: Double = 4.9
     @Published public var worldDay: Int = 1
-    @Published public var onlinePlayersCount: Int = 148
+    @Published public var onlinePlayersCount: Int = 164
     @Published public var bonusClaimed: Bool = false
     @Published public var googleBonusClaimed: Bool = false
 
     @Published public var searchText: String = ""
     @Published public var bannedNicknames: [String] = []
 
+    @Published public var storyChapters: [StoryChapter] = []
     @Published public var businessBranches: [BusinessBranch] = []
     @Published public var catalog: [CatalogLotItem] = []
     @Published public var listings: [MarketListing] = []
-    @Published public var auctionLots: [AuctionLot] = []
     @Published public var inventory: [InventoryLot] = []
     @Published public var chats: [ChatSession] = []
     @Published public var dealsHistory: [DealRecord] = []
-    @Published public var contracts: [ContractTask] = []
     @Published public var spinHistory: [SpinHistoryEntry] = []
     @Published public var aiHistory: [AiChatEntry] = []
     @Published public var bannerMessage: String? = nil
@@ -1577,36 +1815,39 @@ public final class LvzhShopViewModel: ObservableObject {
     public let cities = ["Киев", "Львов", "Одесса", "Днепр", "Харьков"]
     public let streets = ["ул. Саксаганского, 42", "пр. Победы, 18", "ул. Большая Васильковская, 91", "ул. Дерибасовская, 12", "пр. Свободы, 24"]
     public let branches = [
-        "Отделение №14 • lvzh_shop (250 грн)",
-        "Почтомат №7 • Центральный (150 грн)",
-        "Авто-бокс №3 • Складской (400 грн)",
-        "Точка выдачи lvzh_hub (200 грн)"
+        "Отделение №14 • lvzh_shop (450 грн)",
+        "Почтомат №7 • Центральный (300 грн)",
+        "Авто-бокс №3 • Складской (650 грн)",
+        "Точка выдачи lvzh_hub (350 грн)"
     ]
 
     public var activeDisplayName: String {
         let nick = googleAccount.nickname.trimmingCharacters(in: .whitespacesAndNewlines)
-        return nick.isEmpty ? googleAccount.fullName : nick
+        if !nick.isEmpty { return nick }
+        let full = googleAccount.fullName.trimmingCharacters(in: .whitespacesAndNewlines)
+        return full.isEmpty ? "player_lvzh" : full
     }
 
-    public var level: Int { 1 + (xp / 150) }
+    public var level: Int { 1 + (xp / 200) }
     public var levelTitle: String {
         switch level {
-        case 1: return "Новичок lvzh_shop"
-        case 2: return "Предприниматель"
-        case 3: return "Мастер сделок"
-        case 4: return "Акула рынка"
-        default: return "Владелец сети lvzh"
+        case 1: return "Мелкий перекуп"
+        case 2: return "Уличный торговец"
+        case 3: return "Мастер ремонта"
+        case 4: return "Владелец точек"
+        default: return "Магнат lvzh_shop"
         }
     }
 
+    // Доставка ощутимо бьёт по карману в начале, но снижается с уровнем
     public var currentDeliveryFee: Int {
         let baseFee: Int
-        if selectedBranch.contains("400") { baseFee = 400 }
-        else if selectedBranch.contains("250") { baseFee = 250 }
-        else if selectedBranch.contains("200") { baseFee = 200 }
-        else { baseFee = 150 }
-        let discount = min(0.4, Double(perkRadar - 1) * 0.10)
-        return max(100, Int(Double(baseFee) * (1.0 - discount) / 50) * 50)
+        if selectedBranch.contains("650") { baseFee = 650 }
+        else if selectedBranch.contains("450") { baseFee = 450 }
+        else if selectedBranch.contains("350") { baseFee = 350 }
+        else { baseFee = 300 }
+        let discount = min(0.35, Double(level - 1) * 0.06)
+        return max(150, Int((Double(baseFee) * (1.0 - discount)) / 50.0) * 50)
     }
 
     public var businessPendingTotal: Int {
@@ -1614,7 +1855,7 @@ public final class LvzhShopViewModel: ObservableObject {
     }
 
     public var businessValuation: Int {
-        businessBranches.filter { $0.isOpen }.reduce(0) { $0 + ($1.level * 12000) + ($1.adLevel * 4000) }
+        businessBranches.filter { $0.isOpen }.reduce(0) { $0 + ($1.level * 18000) + ($1.adLevel * 6000) }
     }
 
     public var stockEstimatedValue: Int {
@@ -1625,20 +1866,28 @@ public final class LvzhShopViewModel: ObservableObject {
         balance + safeVault + stockEstimatedValue + businessValuation + businessPendingTotal - debtAmount
     }
 
+    // Большой рейтинг с кучей игроков и крупными вершинами
     public var leaderboard: [LeaderboardEntry] {
         let rivals: [(String, String, Int, Int)] = [
-            ("lvzh_prime", "Сеть магазинов", 135000 + worldDay * 3200, 14 + worldDay),
-            ("kira_pro", "Техно-точка", 104000 + worldDay * 2400, 10 + worldDay),
-            ("auto_max", "Авто-площадка", 118000 + worldDay * 2600, 8 + worldDay),
-            ("pupsik_torg", "Перекуп у парка", 62000 + worldDay * 1500, 6 + worldDay),
-            ("clean_boss", "Сервис чистоты", 48000 + worldDay * 1100, 4 + worldDay)
+            ("imperator_lvzh", "Король рынка", 14_800_000, 195),
+            ("titan_trade", "Сеть гипермаркетов", 9_450_000, 148),
+            ("gold_syndicate", "Синдикат техники", 6_200_000, 112),
+            ("mega_bazar_ua", "Торговый магнат", 3_850_000, 84),
+            ("pro_flipper", "Оптовый перекуп", 1_950_000, 61),
+            ("kira_lvzh", "Техно-точка", 840_000, 39),
+            ("auto_max", "Авто-площадка", 520_000, 27),
+            ("maks_dev", "Разработчик сборок", 310_000, 19),
+            ("pupsik_99", "Уличный торг", 145_000, 12),
+            ("clean_master", "Мастер чистоты", 82_000, 8),
+            ("novice_torg", "Начинающий", 24_000, 3),
+            ("meloch_start", "Стартует с мелочи", 9_500, 1)
         ]
 
         let playerDisplayName = "@\(activeDisplayName) (Вы)"
         var all: [(String, String, Int, Int, Bool)] = rivals.map { ($0.0, $0.1, $0.2, $0.3, false) }
-        all.append((playerDisplayName, levelTitle, netWorth, purchasesCount, true))
+        all.append((playerDisplayName, levelTitle, netWorth, purchasesCount + salesCount, true))
 
-        let sorted = all.sorted { ($0.2 + ($0.3 * 3000)) > ($1.2 + ($1.3 * 3000)) }
+        let sorted = all.sorted { ($0.2 + ($0.3 * 1500)) > ($1.2 + ($1.3 * 1500)) }
 
         return sorted.enumerated().map { idx, row in
             LeaderboardEntry(
@@ -1647,9 +1896,130 @@ public final class LvzhShopViewModel: ObservableObject {
                 roleTitle: row.1,
                 capital: row.2,
                 purchasesCount: row.3,
-                score: row.2 + (row.3 * 3000),
+                score: row.2 + (row.3 * 1500),
                 isPlayer: row.4
             )
+        }
+    }
+
+    // Обязательный сюжетный помощник при входе: ведёт до покупки первого телефона и говорит "Удачи в игре!"
+    public func onboardingSteps() -> [ButtonGuideTip] {
+        [
+            ButtonGuideTip(
+                id: "ob1",
+                buttonName: "Старт с мелочи • 6 500 грн",
+                explanation: "У тебя всего 6 500 грн. Деньги нужно зарабатывать аккуратно: выбирай дешёвый лот, считай доставку и ремонт.",
+                direction: .upLeft,
+                xFraction: 0.24,
+                yFraction: 0.09,
+                actionButtonTitle: "Далее",
+                targetTab: .market,
+                buyFirstPhoneAction: false,
+                finishOnboardingAction: false
+            ),
+            ButtonGuideTip(
+                id: "ob2",
+                buttonName: "Категории товаров",
+                explanation: "Переключай категории сверху. Сейчас открыты «Телефоны» — здесь проще всего сделать первую сделку.",
+                direction: .upLeft,
+                xFraction: 0.16,
+                yFraction: 0.25,
+                actionButtonTitle: "Далее",
+                targetTab: .market,
+                buyFirstPhoneAction: false,
+                finishOnboardingAction: false
+            ),
+            ButtonGuideTip(
+                id: "ob3",
+                buttonName: "Купить первый телефон",
+                explanation: "Нажми кнопку ниже — я помогу купить твой первый недорогой телефон по карману и отправить его на склад.",
+                direction: .center,
+                xFraction: 0.50,
+                yFraction: 0.44,
+                actionButtonTitle: "Купить 1-й телефон",
+                targetTab: .market,
+                buyFirstPhoneAction: true,
+                finishOnboardingAction: false
+            ),
+            ButtonGuideTip(
+                id: "ob4",
+                buttonName: "Склад и доработка",
+                explanation: "Телефон уже на складе! Здесь можно починить или продать его дороже в чате, а затем двигаться по сюжету и открывать бизнес.",
+                direction: .downLeft,
+                xFraction: 0.30,
+                yFraction: 0.91,
+                actionButtonTitle: "Завершить гид",
+                targetTab: .stock,
+                buyFirstPhoneAction: false,
+                finishOnboardingAction: true
+            )
+        ]
+    }
+
+    public func advanceOnboarding() {
+        let steps = onboardingSteps()
+        guard onboardingStepIndex < steps.count else {
+            completeOnboardingWithGoodLuck()
+            return
+        }
+        let current = steps[onboardingStepIndex]
+
+        if let tab = current.targetTab {
+            selectedTab = tab
+        }
+
+        if current.buyFirstPhoneAction {
+            buyCheapestAffordablePhoneForOnboarding()
+        }
+
+        if current.finishOnboardingAction {
+            completeOnboardingWithGoodLuck()
+            return
+        }
+
+        onboardingStepIndex += 1
+        persist()
+        CartoonSoundEngine.shared.playSfx(.click)
+    }
+
+    public func completeOnboardingWithGoodLuck() {
+        onboardingCompleted = true
+        onboardingStepIndex = 0
+        bannerMessage = "Удачи в игре! Проходи сюжет и поднимайся в топы."
+        persist()
+        CartoonSoundEngine.shared.playSfx(.win)
+    }
+
+    public func buyCheapestAffordablePhoneForOnboarding() {
+        let phoneListings = listings
+            .filter { !$0.isSold && $0.item.category == .phones && ($0.askPrice + currentDeliveryFee) <= balance }
+            .sorted { $0.askPrice < $1.askPrice }
+
+        if let target = phoneListings.first {
+            buyListing(target, price: target.askPrice)
+        } else {
+            // Если вдруг баланс совсем мал, создаём бюджетный стартовый телефон на складе
+            let starterPhone = catalog.first(where: { $0.category == .phones }) ?? catalog[0]
+            let price = min(balance, 3200)
+            balance -= price
+            purchasesCount += 1
+            inventory.insert(
+                InventoryLot(
+                    item: starterPhone,
+                    buyPrice: price,
+                    spentOnPrep: 0,
+                    condition: .dirtyBug,
+                    isNewItem: false,
+                    hasGlareWrap: false,
+                    glareStyle: glareStyle,
+                    deliveryInfo: currentDeliveryInfo()
+                ),
+                at: 0
+            )
+            refreshStoryProgress()
+            bannerMessage = "Первый телефон на складе: \(starterPhone.title)!"
+            persist()
+            CartoonSoundEngine.shared.playSfx(.coin)
         }
     }
 
@@ -1657,34 +2027,30 @@ public final class LvzhShopViewModel: ObservableObject {
         switch selectedTab {
         case .market:
             return [
-                ButtonGuideTip(id: "m1", buttonName: "Вход Google / Профиль", explanation: "Открывает вход в Google в один клик и даёт бонус +10 000 грн.", direction: .upLeft, xFraction: 0.16, yFraction: 0.08),
-                ButtonGuideTip(id: "m2", buttonName: "AI (Нейросеть)", explanation: "Спроси бота о ценах, тактике или на любую обычную тему.", direction: .upRight, xFraction: 0.62, yFraction: 0.08),
-                ButtonGuideTip(id: "m3", buttonName: "Гид по кнопкам", explanation: "Включает и выключает этого бота-указчика с пальцем на кнопках.", direction: .upRight, xFraction: 0.75, yFraction: 0.08),
-                ButtonGuideTip(id: "m4", buttonName: "Фильтр", explanation: "Помогает выбрать новый или б/у товар и задать диапазон цены.", direction: .upRight, xFraction: 0.86, yFraction: 0.19),
-                ButtonGuideTip(id: "m5", buttonName: "Посылка (9 500)", explanation: "Покупает случайный товар сразу на склад по фиксированной цене.", direction: .upLeft, xFraction: 0.20, yFraction: 0.34)
+                ButtonGuideTip(id: "m1", buttonName: "Профиль / Google", explanation: "Регистрация или вход в свой аккаунт без лишних полей.", direction: .upLeft, xFraction: 0.16, yFraction: 0.08, actionButtonTitle: "Дальше", targetTab: nil, buyFirstPhoneAction: false, finishOnboardingAction: false),
+                ButtonGuideTip(id: "m2", buttonName: "Кнопка AI", explanation: "Открывает помощник lvzh_AI для советов, сюжета и вопросов.", direction: .upRight, xFraction: 0.64, yFraction: 0.08, actionButtonTitle: "Дальше", targetTab: nil, buyFirstPhoneAction: false, finishOnboardingAction: false),
+                ButtonGuideTip(id: "m3", buttonName: "Гид кнопок", explanation: "Включает подсказки по кнопкам на текущем экране.", direction: .upRight, xFraction: 0.78, yFraction: 0.08, actionButtonTitle: "Дальше", targetTab: nil, buyFirstPhoneAction: false, finishOnboardingAction: false),
+                ButtonGuideTip(id: "m4", buttonName: "Фильтр", explanation: "Отбирает товары по состоянию и цене.", direction: .upRight, xFraction: 0.86, yFraction: 0.19, actionButtonTitle: "Дальше", targetTab: nil, buyFirstPhoneAction: false, finishOnboardingAction: false)
             ]
         case .stock:
             return [
-                ButtonGuideTip(id: "s1", buttonName: "Апгрейд мастерской", explanation: "Снижает цену ремонта и повышает уровень мастерской.", direction: .upRight, xFraction: 0.80, yFraction: 0.16),
-                ButtonGuideTip(id: "s2", buttonName: "Ремонт / Батарея / Блик", explanation: "Улучшают состояние и внешний вид вещи перед продажей.", direction: .upLeft, xFraction: 0.32, yFraction: 0.44),
-                ButtonGuideTip(id: "s3", buttonName: "В чат на продажу", explanation: "Выставляет товар по твоей цене и открывает чат с покупателем.", direction: .upRight, xFraction: 0.76, yFraction: 0.56)
+                ButtonGuideTip(id: "s1", buttonName: "Апгрейд мастерской", explanation: "Снижает цену ремонта и поднимает уровень мастерской.", direction: .upRight, xFraction: 0.80, yFraction: 0.16, actionButtonTitle: "Дальше", targetTab: nil, buyFirstPhoneAction: false, finishOnboardingAction: false),
+                ButtonGuideTip(id: "s2", buttonName: "Ремонт / Батарея / Чистка", explanation: "Восстанавливает лот, чтобы продать его дороже в чате.", direction: .upLeft, xFraction: 0.30, yFraction: 0.44, actionButtonTitle: "Дальше", targetTab: nil, buyFirstPhoneAction: false, finishOnboardingAction: false)
             ]
         case .chats:
             return [
-                ButtonGuideTip(id: "c1", buttonName: "Сделка", explanation: "Завершает покупку или продажу по текущей согласованной цене.", direction: .upRight, xFraction: 0.80, yFraction: 0.14),
-                ButtonGuideTip(id: "c2", buttonName: "Забанить скамера", explanation: "Блокирует подозрительного собеседника и начисляет +2 000 грн.", direction: .center, xFraction: 0.50, yFraction: 0.21),
-                ButtonGuideTip(id: "c3", buttonName: "Кнопки торга (-500 / +500)", explanation: "Быстро меняют сумму предложения в чате без долгого набора.", direction: .downLeft, xFraction: 0.28, yFraction: 0.72)
+                ButtonGuideTip(id: "c1", buttonName: "Сделка", explanation: "Закрывает покупку или продажу по согласованной цене.", direction: .upRight, xFraction: 0.78, yFraction: 0.14, actionButtonTitle: "Дальше", targetTab: nil, buyFirstPhoneAction: false, finishOnboardingAction: false),
+                ButtonGuideTip(id: "c2", buttonName: "Бан", explanation: "Блокирует нечестного продавца.", direction: .upRight, xFraction: 0.90, yFraction: 0.14, actionButtonTitle: "Дальше", targetTab: nil, buyFirstPhoneAction: false, finishOnboardingAction: false)
             ]
         case .business:
             return [
-                ButtonGuideTip(id: "b1", buttonName: "Забрать кассу", explanation: "Собирает накопленную выручку со всех открытых точек на баланс.", direction: .upRight, xFraction: 0.82, yFraction: 0.16),
-                ButtonGuideTip(id: "b2", buttonName: "Открыть точку / Ур. / Штат", explanation: "Открывает новые филиалы и увеличивает ежедневный доход.", direction: .center, xFraction: 0.50, yFraction: 0.48),
-                ButtonGuideTip(id: "b3", buttonName: "В сейф / Займ", explanation: "Позволяет отложить деньги в сейф или взять займ на старт.", direction: .downLeft, xFraction: 0.24, yFraction: 0.78)
+                ButtonGuideTip(id: "b1", buttonName: "Забрать", explanation: "Забирает выручку со всех открытых точек на баланс.", direction: .upRight, xFraction: 0.84, yFraction: 0.15, actionButtonTitle: "Дальше", targetTab: nil, buyFirstPhoneAction: false, finishOnboardingAction: false),
+                ButtonGuideTip(id: "b2", buttonName: "Открыть точку", explanation: "Запускает новый филиал с ежедневным доходом.", direction: .center, xFraction: 0.50, yFraction: 0.46, actionButtonTitle: "Дальше", targetTab: nil, buyFirstPhoneAction: false, finishOnboardingAction: false)
             ]
         case .roulette:
             return [
-                ButtonGuideTip(id: "r1", buttonName: "Ежедневный", explanation: "Раз в игровой день даёт бонус к прокруту рулетки (40% / 60%).", direction: .downLeft, xFraction: 0.28, yFraction: 0.56),
-                ButtonGuideTip(id: "r2", buttonName: "Крутить (2 000)", explanation: "Запускает рулетку: 40% шанс выиграть приз, 60% — проигрыш ставки.", direction: .downRight, xFraction: 0.72, yFraction: 0.56)
+                ButtonGuideTip(id: "r1", buttonName: "Ежедневный", explanation: "Бонусный прокрут раз в игровой день (шанс выигрыша 40%).", direction: .downLeft, xFraction: 0.28, yFraction: 0.56, actionButtonTitle: "Дальше", targetTab: nil, buyFirstPhoneAction: false, finishOnboardingAction: false),
+                ButtonGuideTip(id: "r2", buttonName: "Крутить", explanation: "Ставка 2 000 грн: 40% шанс выиграть, 60% — проигрыш.", direction: .downRight, xFraction: 0.72, yFraction: 0.56, actionButtonTitle: "Дальше", targetTab: nil, buyFirstPhoneAction: false, finishOnboardingAction: false)
             ]
         }
     }
@@ -1708,12 +2074,12 @@ public final class LvzhShopViewModel: ObservableObject {
 
     private func eventMultiplier(for item: CatalogLotItem) -> Double {
         switch marketEvent {
-        case .phoneRush: return item.category == .phones ? 1.10 : 1.0
-        case .pcBoom: return (item.category == .computers || item.category == .consoles) ? 1.09 : 1.0
-        case .autoWave: return item.category == .cars ? 1.08 : 1.0
-        case .cleanSeason: return item.category == .vacuums ? 1.09 : 1.0
-        case .tabletTrend: return item.category == .tablets ? 1.08 : 1.0
-        case .gadgetMania: return (item.category == .audio || item.category == .wearables) ? 1.09 : 1.0
+        case .phoneRush: return item.category == .phones ? 1.08 : 1.0
+        case .pcBoom: return (item.category == .computers || item.category == .consoles) ? 1.08 : 1.0
+        case .autoWave: return item.category == .cars ? 1.07 : 1.0
+        case .cleanSeason: return item.category == .vacuums ? 1.08 : 1.0
+        case .tabletTrend: return item.category == .tablets ? 1.07 : 1.0
+        case .gadgetMania: return (item.category == .audio || item.category == .wearables) ? 1.08 : 1.0
         case .calmWorld: return 1.0
         }
     }
@@ -1724,98 +2090,97 @@ public final class LvzhShopViewModel: ObservableObject {
 
     public func effectiveRepairCost(for condition: LotCondition) -> Int {
         guard condition.baseRepairCost > 0 else { return 0 }
-        let discount = max(0.60, 1.0 - Double(workshopLevel - 1) * 0.08)
-        return max(300, Int(Double(condition.baseRepairCost) * discount / 50) * 50)
+        let discount = max(0.65, 1.0 - Double(workshopLevel - 1) * 0.07)
+        return roundToHundreds(Int(Double(condition.baseRepairCost) * discount), minFloor: 400)
     }
 
-    // Реалистичная оценка чистой выгоды после покупки, ремонта и доставки
     public func estimatedNetProfit(for listing: MarketListing) -> Int {
         let targetSell = Int(Double(adjustedMarketPrice(for: listing.item)) * LotCondition.refurbished.priceMultiplier)
         return targetSell - listing.askPrice - effectiveRepairCost(for: listing.condition) - currentDeliveryFee
     }
 
-    // Реалистичные рыночные цены на товары
+    // Реалистичный каталог с доступными лотами для старта с мелочи и дорогими позициями для роста
     private func buildRealisticCatalog() -> [CatalogLotItem] {
         let catSpecs: [(BuyCategory, VisualArtworkKind, [(String, String, String, Int, String, String)])] = [
             (.phones, .phonePro, [
+                ("Xiaomi", "Redmi 12C", "64 ГБ • Бюджет", 3800, "blue", "cyan"),
+                ("Samsung", "Galaxy A14", "128 ГБ • NFC", 5200, "teal", "blue"),
+                ("Apple", "iPhone SE 2020", "64 ГБ • Touch ID", 6400, "red", "graphite"),
+                ("Apple", "iPhone 12", "128 ГБ • OLED", 13500, "blue", "purple"),
+                ("Apple", "iPhone 14 Pro", "128 ГБ • ProMotion", 28500, "purple", "indigo"),
                 ("Apple", "iPhone 16 Pro", "256 ГБ • Титан", 46000, "gold", "graphite"),
-                ("Apple", "iPhone 15 Pro", "128 ГБ • Титан", 36000, "indigo", "cyan"),
-                ("Apple", "iPhone 14", "128 ГБ • Midnight", 24000, "blue", "purple"),
-                ("Apple", "iPhone 13", "128 ГБ • Starlight", 18500, "blue", "teal"),
                 ("Samsung", "Galaxy S24 Ultra", "256 ГБ • AI", 41000, "teal", "gold"),
-                ("Samsung", "Galaxy S23", "128 ГБ • Phantom", 22500, "blue", "graphite"),
-                ("Google", "Pixel 8 Pro", "128 ГБ • Tensor", 23000, "cyan", "indigo"),
-                ("Xiaomi", "Xiaomi 14", "256 ГБ • Leica", 24500, "graphite", "orange")
+                ("Google", "Pixel 8", "128 ГБ • OLED", 19500, "cyan", "indigo")
             ]),
             (.computers, .laptopPro, [
+                ("Lenovo", "IdeaPad Slim 3", "8/256 ГБ • Офис", 11500, "blue", "cyan"),
+                ("HP", "ProBook 450", "16/512 ГБ • Работа", 18500, "graphite", "teal"),
+                ("Apple", "MacBook Air M1", "8/256 ГБ • Retina", 26500, "gold", "blue"),
                 ("Apple", "MacBook Pro 14 M3", "16/512 ГБ", 58000, "graphite", "indigo"),
-                ("Apple", "MacBook Air M2", "16/256 ГБ", 36000, "blue", "cyan"),
                 ("ASUS", "ROG Zephyrus G14", "RTX 4060 • 16 ГБ", 46000, "red", "purple"),
                 ("Lenovo", "Legion 5", "RTX 4060 • 16 ГБ", 41000, "blue", "gold"),
-                ("HP", "Victus 15", "RTX 3050 • 16 ГБ", 27000, "cyan", "blue"),
                 ("Dell", "XPS 13", "16 ГБ • 512 ГБ SSD", 35000, "indigo", "teal"),
-                ("Acer", "Nitro 5", "RTX 4050 • 144Hz", 31000, "teal", "purple"),
-                ("Apple", "Mac mini M2", "16/256 ГБ", 24000, "graphite", "mint")
+                ("Acer", "Nitro 5", "RTX 4050 • 144Hz", 31000, "teal", "purple")
             ]),
             (.consoles, .consolePad, [
-                ("Sony", "PlayStation 5 Slim", "1 ТБ • Диск", 20500, "blue", "cyan"),
-                ("Sony", "PlayStation 5 Digital", "1 ТБ", 17500, "blue", "indigo"),
-                ("Microsoft", "Xbox Series X", "1 ТБ • 4K", 19000, "green", "graphite"),
-                ("Microsoft", "Xbox Series S", "512 ГБ", 11500, "teal", "cyan"),
+                ("Sony", "DualShock 4", "Геймпад PS4", 1600, "blue", "indigo"),
+                ("Microsoft", "Xbox Series S", "512 ГБ • Compact", 11500, "teal", "cyan"),
                 ("Nintendo", "Switch OLED", "64 ГБ • 7\"", 12000, "red", "blue"),
+                ("Sony", "PlayStation 5 Slim", "1 ТБ • Диск", 20500, "blue", "cyan"),
+                ("Microsoft", "Xbox Series X", "1 ТБ • 4K", 19000, "green", "graphite"),
                 ("Valve", "Steam Deck", "512 ГБ • OLED", 22500, "purple", "orange"),
                 ("Sony", "DualSense", "Беспроводной геймпад", 2800, "blue", "cyan"),
                 ("8BitDo", "Ultimate Controller", "2.4G + Док", 2200, "orange", "gold")
             ]),
             (.cars, .sportCar, [
+                ("Daewoo", "Lanos 1.5", "Бюджет • На ходу", 68000, "blue", "teal"),
                 ("Volkswagen", "Golf VII", "1.4 TSI • Автомат", 260000, "cyan", "blue"),
                 ("Toyota", "Corolla", "1.6 • Надёжный", 240000, "blue", "teal"),
                 ("BMW", "320i F30", "2.0 Turbo • Седан", 310000, "blue", "cyan"),
                 ("Audi", "A4 B8", "2.0 TFSI • Комфорт", 275000, "red", "graphite"),
                 ("Mazda", "Mazda 3", "2.0 • Хэтчбек", 225000, "red", "orange"),
                 ("Hyundai", "Elantra", "1.6 • Эконом", 195000, "blue", "pink"),
-                ("Ford", "Focus ST-Line", "1.5 EcoBoost", 210000, "indigo", "gold"),
                 ("Tesla", "Model 3", "Standard Range", 340000, "teal", "cyan")
             ]),
             (.vacuums, .vacuumJet, [
-                ("Dyson", "Dyson V12 Slim", "Беспроводной", 17500, "teal", "purple"),
-                ("Dyson", "Dyson V15 Detect", "240 AW", 23000, "purple", "gold"),
-                ("Roborock", "Roborock Q8 Max", "Робот-пылесос", 13500, "blue", "cyan"),
-                ("Dreame", "Dreame L10s Ultra", "Робот + Станция", 21500, "gold", "teal"),
-                ("Xiaomi", "Robot Vacuum X10", "Авто-очистка", 12500, "cyan", "blue"),
-                ("Philips", "SpeedPro Max", "Вертикальный", 8900, "blue", "green"),
                 ("Kärcher", "WD 3", "Хозяйственный", 3600, "gold", "graphite"),
-                ("Bosch", "Unlimited 6", "Аккумуляторный", 7800, "green", "blue")
+                ("Philips", "SpeedPro Max", "Вертикальный", 8900, "blue", "green"),
+                ("Bosch", "Unlimited 6", "Аккумуляторный", 7800, "green", "blue"),
+                ("Xiaomi", "Robot Vacuum X10", "Авто-очистка", 12500, "cyan", "blue"),
+                ("Roborock", "Roborock Q8 Max", "Робот-пылесос", 13500, "blue", "cyan"),
+                ("Dyson", "Dyson V12 Slim", "Беспроводной", 17500, "teal", "purple"),
+                ("Dreame", "Dreame L10s Ultra", "Робот + Станция", 21500, "gold", "teal"),
+                ("Dyson", "Dyson V15 Detect", "240 AW", 23000, "purple", "gold")
             ]),
             (.tablets, .tabletPro, [
-                ("Apple", "iPad Air M2", "128 ГБ • 11\"", 25500, "blue", "pink"),
+                ("Lenovo", "Tab M10", "64 ГБ • Для дома", 4900, "blue", "cyan"),
+                ("Lenovo", "Tab P11 Gen 2", "128 ГБ • 120Hz", 9500, "cyan", "indigo"),
+                ("Huawei", "MatePad 11.5", "128 ГБ • PaperMatte", 11000, "purple", "blue"),
+                ("Xiaomi", "Pad 6", "8/256 ГБ • 144Hz", 12500, "orange", "gold"),
+                ("Samsung", "Galaxy Tab S9 FE", "128 ГБ • S-Pen", 14000, "green", "teal"),
                 ("Apple", "iPad 10-го поколения", "64 ГБ • Wi-Fi", 14500, "teal", "blue"),
                 ("Apple", "iPad mini", "64 ГБ • Компакт", 16500, "purple", "cyan"),
-                ("Samsung", "Galaxy Tab S9 FE", "128 ГБ • S-Pen", 14000, "green", "teal"),
-                ("Samsung", "Galaxy Tab S9", "256 ГБ • AMOLED", 27500, "indigo", "purple"),
-                ("Lenovo", "Tab P11 Gen 2", "128 ГБ • 120Hz", 9500, "cyan", "indigo"),
-                ("Xiaomi", "Pad 6", "8/256 ГБ • 144Hz", 12500, "orange", "gold"),
-                ("Huawei", "MatePad 11.5", "128 ГБ • PaperMatte", 11000, "purple", "blue")
+                ("Apple", "iPad Air M2", "128 ГБ • 11\"", 25500, "blue", "pink")
             ]),
             (.audio, .audioGear, [
-                ("Apple", "AirPods Pro 2", "USB-C • Шумодав", 8500, "cyan", "blue"),
-                ("Apple", "AirPods Max", "Накладные • ANC", 17500, "pink", "purple"),
-                ("Sony", "WH-1000XM5", "Беспроводные ANC", 10500, "graphite", "teal"),
-                ("Bose", "QuietComfort", "Комфорт + ANC", 9800, "indigo", "pink"),
+                ("JBL", "Tune 510BT", "Беспроводные", 1500, "blue", "cyan"),
                 ("JBL", "Charge 5", "Портативная колонка", 5200, "orange", "red"),
                 ("Marshall", "Emberton II", "Компактная колонка", 5600, "gold", "graphite"),
                 ("Shure", "MV7 Podcast Mic", "USB / XLR микрофон", 7400, "purple", "orange"),
+                ("Apple", "AirPods Pro 2", "USB-C • Шумодав", 8500, "cyan", "blue"),
+                ("Bose", "QuietComfort", "Комфорт + ANC", 9800, "indigo", "pink"),
+                ("Sony", "WH-1000XM5", "Беспроводные ANC", 10500, "graphite", "teal"),
                 ("Sony", "ZV-E10", "Камера для съёмки", 24500, "red", "indigo")
             ]),
             (.wearables, .watchDrone, [
-                ("DJI", "DJI Mini 3", "Дрон • 4K камера", 16500, "cyan", "green"),
-                ("DJI", "DJI Mini 4 Pro", "Дрон • Fly More", 29500, "orange", "red"),
-                ("Apple", "Watch Series 9", "45 мм • GPS", 13500, "pink", "blue"),
-                ("Apple", "Watch SE 2", "40 мм • Спорт", 9200, "blue", "cyan"),
+                ("Xiaomi", "Smart Band 8", "Фитнес-браслет", 1400, "orange", "gold"),
                 ("Samsung", "Galaxy Watch 6", "44 мм • AMOLED", 8400, "teal", "orange"),
-                ("Garmin", "Forerunner 265", "Спортивные часы", 14800, "green", "graphite"),
+                ("Apple", "Watch SE 2", "40 мм • Спорт", 9200, "blue", "cyan"),
                 ("DJI", "Osmo Action 4", "Экшн-камера", 12200, "blue", "cyan"),
-                ("Insta360", "X3", "Панорамная камера", 13900, "purple", "pink")
+                ("Apple", "Watch Series 9", "45 мм • GPS", 13500, "pink", "blue"),
+                ("Insta360", "X3", "Панорамная камера", 13900, "purple", "pink"),
+                ("DJI", "DJI Mini 3", "Дрон • 4K камера", 16500, "cyan", "green"),
+                ("DJI", "DJI Mini 4 Pro", "Дрон • Fly More", 29500, "orange", "red")
             ])
         ]
 
@@ -1827,8 +2192,8 @@ public final class LvzhShopViewModel: ObservableObject {
                 let template = baseList[idx % baseList.count]
                 let packNum = (idx / baseList.count) + 1
                 let suffix = packNum == 1 ? "" : " #\(packNum)"
-                let priceDelta = ((idx % 3) - 1) * 400
-                let finalPrice = max(2000, template.3 + priceDelta)
+                let priceDelta = ((idx % 3) - 1) * 200
+                let finalPrice = max(1200, template.3 + priceDelta)
                 let ed = editions[idx % editions.count]
                 let code = "LVZH-\(cat.rawValue.prefix(2).uppercased())-\(10 + idx)"
                 let title = "\(template.1)\(suffix)"
@@ -1842,7 +2207,7 @@ public final class LvzhShopViewModel: ObservableObject {
                     secondaryHex: template.5,
                     artwork: art,
                     phoneStory: "Лот \(title) проверен в lvzh_shop (код \(code)).",
-                    quickCheckNote: "Основные функции проверены.",
+                    quickCheckNote: "Базовые функции проверены.",
                     releaseTag: ed,
                     uniqueCode: code
                 ))
@@ -1860,9 +2225,9 @@ public final class LvzhShopViewModel: ObservableObject {
     ]
 
     private let buyerPool: [(name: String, scammer: Bool, rating: Double)] = [
-        ("pupsik_buyer", false, 4.9),
         ("kira_lvzh", false, 4.9),
         ("roman_torg", false, 4.7),
+        ("pupsik_buyer", false, 4.9),
         ("scam_kid_007", true, 2.4)
     ]
 
@@ -1905,12 +2270,13 @@ public final class LvzhShopViewModel: ObservableObject {
     public init() {
         catalog = buildRealisticCatalog()
         if !loadState() {
+            setupStoryChapters()
             setupDefaultBusiness()
-            setupContracts()
             setupDefaultAi()
             refreshWorld(showBanner: false)
             persist()
         } else {
+            if storyChapters.isEmpty { setupStoryChapters() }
             if businessBranches.isEmpty { setupDefaultBusiness() }
             if aiHistory.isEmpty { setupDefaultAi() }
             if listings.isEmpty { refreshWorld(showBanner: false) }
@@ -1919,6 +2285,35 @@ public final class LvzhShopViewModel: ObservableObject {
         CartoonSoundEngine.shared.musicEnabled = musicEnabled
         CartoonSoundEngine.shared.selectedTrack = musicTrack
         CartoonSoundEngine.shared.syncMusicState()
+    }
+
+    private func setupStoryChapters() {
+        storyChapters = [
+            StoryChapter(id: 1, chapterTitle: "Глава 1. Первая мелочь", goalDescription: "Соверши 1 покупку и 1 продажу, чтобы раскрутить стартовый капитал.", rewardCash: 2500, rewardXp: 50, isClaimed: false),
+            StoryChapter(id: 2, chapterTitle: "Глава 2. Мастерская в деле", goalDescription: "Прокачай мастерскую до 2 уровня и накопи 15 000 грн на руках.", rewardCash: 4500, rewardXp: 80, isClaimed: false),
+            StoryChapter(id: 3, chapterTitle: "Глава 3. Своя точка", goalDescription: "Открой любую точку бизнеса и заработай 25 000 грн чистой прибыли.", rewardCash: 8000, rewardXp: 120, isClaimed: false),
+            StoryChapter(id: 4, chapterTitle: "Глава 4. Путь в большой топ", goalDescription: "Доведи общий капитал до 120 000 грн и войди в средний эшелон рейтинга.", rewardCash: 18000, rewardXp: 200, isClaimed: false)
+        ]
+        refreshStoryProgress()
+    }
+
+    public func refreshStoryProgress() {
+        for i in storyChapters.indices where !storyChapters[i].isClaimed {
+            let unlocked: Bool
+            switch storyChapters[i].id {
+            case 1: unlocked = purchasesCount >= 1 && salesCount >= 1
+            case 2: unlocked = workshopLevel >= 2 && balance >= 15000
+            case 3: unlocked = businessBranches.contains(where: { $0.isOpen }) && totalProfit >= 25000
+            case 4: unlocked = netWorth >= 120000
+            default: unlocked = false
+            }
+            if unlocked {
+                storyChapters[i].isClaimed = true
+                balance += storyChapters[i].rewardCash
+                xp += storyChapters[i].rewardXp
+                bannerMessage = "Сюжет: \(storyChapters[i].chapterTitle) пройден! +\(formatGrn(storyChapters[i].rewardCash))"
+            }
+        }
     }
 
     public func syncAudioSettings() {
@@ -1930,7 +2325,7 @@ public final class LvzhShopViewModel: ObservableObject {
 
     private func setupDefaultAi() {
         aiHistory = [
-            AiChatEntry(fromUser: false, text: "Привет! Я lvzh_AI. Спрашивай про цены, ремонт, бизнес в игре или на любую свободную тему.")
+            AiChatEntry(fromUser: false, text: "Привет! Я lvzh_AI. Помогу разобраться с экономикой, сюжетом или отвечу на любой вопрос.")
         ]
     }
 
@@ -1961,52 +2356,13 @@ public final class LvzhShopViewModel: ObservableObject {
         CartoonSoundEngine.shared.playSfx(.click)
     }
 
-    public func quickTipFromAi() {
-        if let top = filteredListings.first {
-            let profit = estimatedNetProfit(for: top)
-            bannerMessage = "lvzh_AI: \(top.item.title) за \(formatGrn(top.askPrice)) (выгода \(profit >= 0 ? "+" : "")\(formatGrn(profit)))"
-        } else {
-            bannerMessage = "lvzh_AI: проверь склад — там можно подготовить лоты к продаже"
-        }
-        CartoonSoundEngine.shared.playSfx(.ai)
-    }
-
-    public func triggerFunTrick() {
-        funActionsUsed += 1
-        let bonus = 1000
-        balance += bonus
-        xp += 15
-        onlinePlayersCount = max(85, onlinePlayersCount + Int.random(in: 2...7))
-        let tricks = [
-            "✨ Бонус удачи! +1 000 грн на баланс.",
-            "🎉 Счастливый импульс! +1 000 грн и +15 XP.",
-            "🔥 Заряд на кассе! +1 000 грн."
-        ]
-        bannerMessage = tricks[funActionsUsed % tricks.count]
-        persist()
-        CartoonSoundEngine.shared.playSfx(.fun)
-    }
-
-    public func handleIncomingUrl(_ url: URL) {
-        guard url.scheme?.lowercased() == "lvzhshop" else { return }
-        let comps = URLComponents(url: url, resolvingAgainstBaseURL: false)
-        let email = comps?.queryItems?.first(where: { $0.name == "email" })?.value ?? ""
-        let name = comps?.queryItems?.first(where: { $0.name == "name" })?.value ?? ""
-        let nick = comps?.queryItems?.first(where: { $0.name == "nick" })?.value ?? ""
-        if !email.isEmpty {
-            saveRealGoogleAccount(email: email, name: name, nick: nick)
-        } else {
-            bannerMessage = "Возврат в lvzh_shop выполнен!"
-            CartoonSoundEngine.shared.playSfx(.win)
-        }
-    }
-
-    public func saveRealGoogleAccount(email: String, name: String, nick: String) {
+    public func registerOrSignInGoogle(email: String, fullName: String, nickname: String) {
         let cleanMail = email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        let fallbackName = cleanMail.components(separatedBy: "@").first ?? "Игрок"
-        let finalName = name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? fallbackName : name.trimmingCharacters(in: .whitespacesAndNewlines)
-        let rawNick = nick.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "@", with: "")
-        let finalNick = rawNick.isEmpty ? fallbackName.replacingOccurrences(of: ".", with: "_") : rawNick
+        let cleanName = fullName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanNick = nickname.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "@", with: "")
+
+        let finalName = cleanName.isEmpty ? (cleanMail.components(separatedBy: "@").first ?? "Игрок") : cleanName
+        let finalNick = cleanNick.isEmpty ? finalName.replacingOccurrences(of: ".", with: "_") : cleanNick
         let initials = String(finalName.prefix(2)).uppercased()
 
         googleAccount = GoogleAccountProfile(
@@ -2014,18 +2370,19 @@ public final class LvzhShopViewModel: ObservableObject {
             fullName: finalName,
             nickname: finalNick,
             email: cleanMail,
-            avatarInitials: initials,
+            avatarInitials: initials.isEmpty ? "LV" : initials,
             badgeColorHex: "blue",
             cloudSyncEnabled: true,
             isRealUserGoogle: true
         )
+
         if !googleBonusClaimed {
             googleBonusClaimed = true
-            balance += 10000
-            xp += 50
-            bannerMessage = "Google подключён! +10 000 грн"
+            balance += 2000
+            xp += 30
+            bannerMessage = "Аккаунт \(cleanMail) подключён! +2 000 грн"
         } else {
-            bannerMessage = "Аккаунт \(cleanMail) активен"
+            bannerMessage = "Вы вошли как \(cleanMail)"
         }
         persist()
         CartoonSoundEngine.shared.playSfx(.win)
@@ -2034,9 +2391,9 @@ public final class LvzhShopViewModel: ObservableObject {
     public func signOutGoogle() {
         googleAccount = GoogleAccountProfile(
             isSignedIn: false,
-            fullName: "Гость lvzh_shop",
+            fullName: "",
             nickname: googleAccount.nickname,
-            email: "Вход в один клик",
+            email: "",
             avatarInitials: String(googleAccount.nickname.prefix(2)).uppercased(),
             badgeColorHex: "blue",
             cloudSyncEnabled: false,
@@ -2047,40 +2404,29 @@ public final class LvzhShopViewModel: ObservableObject {
         CartoonSoundEngine.shared.playSfx(.click)
     }
 
-    public func playQuickFlipMiniGame(guessHigher: Bool) {
-        _ = guessHigher
-        let cost = 1500
-        guard balance >= cost else { bannerMessage = "Нужно 1 500 грн"; return }
-        balance -= cost
-        miniGamesPlayed += 1
-        let won = Int.random(in: 1...100) <= 40
-        if won {
-            let prize = 3000
-            balance += prize
-            totalProfit += (prize - cost)
-            xp += 25
-            bannerMessage = "🎯 Победа (40%): +\(prize - cost) грн!"
-            persist()
-            CartoonSoundEngine.shared.playSfx(.win)
-        } else {
-            totalProfit -= cost
-            bannerMessage = "🎲 Мимо (60%): -1 500 грн"
-            persist()
-            CartoonSoundEngine.shared.playSfx(.lose)
-        }
-    }
-
     public func openMysteryBox() {
-        let cost = 9500
-        guard balance >= cost else { bannerMessage = "Нужно 9 500 грн на посылку"; return }
+        let cost = 5500
+        guard balance >= cost else { bannerMessage = "Нужно 5 500 грн на посылку"; return }
         balance -= cost; mysteryOpenedCount += 1
         let item = catalog.randomElement()!
-        let cond: LotCondition = [.good, .refurbished, .weakPart, .broken].randomElement()!
+        let cond: LotCondition = [.good, .refurbished, .weakPart, .broken, .dirtyBug].randomElement()!
         let isNew = Bool.random()
-        xp += 45
-        inventory.insert(InventoryLot(item: item, buyPrice: cost, spentOnPrep: 0, condition: cond, isNewItem: isNew, hasGlareWrap: Bool.random(), deliveryInfo: currentDeliveryInfo()), at: 0)
-        refreshContracts()
-        bannerMessage = "📦 На складе: \(item.title)"
+        xp += 35
+        inventory.insert(
+            InventoryLot(
+                item: item,
+                buyPrice: cost,
+                spentOnPrep: 0,
+                condition: cond,
+                isNewItem: isNew,
+                hasGlareWrap: glareStyle != .classic,
+                glareStyle: glareStyle,
+                deliveryInfo: currentDeliveryInfo()
+            ),
+            at: 0
+        )
+        refreshStoryProgress()
+        bannerMessage = "На складе: \(item.title)"
         persist()
         CartoonSoundEngine.shared.playSfx(.win)
     }
@@ -2097,22 +2443,23 @@ public final class LvzhShopViewModel: ObservableObject {
         let won = Int.random(in: 1...100) <= 40
 
         if won {
-            let rewards = [4000, 5500, 7500, 10000]
-            let safeBonus = max(0, min(extraBonus, 3000))
-            let prize = (rewards.randomElement() ?? 5500) + safeBonus
+            let rewards = [3200, 3800, 4600, 5800]
+            let safeBonus = max(0, min(extraBonus, 1500))
+            let prize = (rewards.randomElement() ?? 3800) + safeBonus
             balance += prize
             let net = prize - cost
             totalProfit += net
-            xp += 35
+            xp += 30
             spinHistory.insert(SpinHistoryEntry(prizeTitle: "\(labelPrefix): Выигрыш", rewardText: "+\(formatGrn(prize))", dayLabel: "День \(worldDay)"), at: 0)
-            bannerMessage = "🎉 Выигрыш (40%): \(formatGrn(prize))!"
+            refreshStoryProgress()
+            bannerMessage = "Выигрыш (40%): \(formatGrn(prize))!"
             persist()
             CartoonSoundEngine.shared.playSfx(.win)
             return (true, "Выигрыш \(formatGrn(prize))!", "Начислено \(formatGrn(prize)) (ставка 2 000 грн)")
         } else {
             totalProfit -= cost
             spinHistory.insert(SpinHistoryEntry(prizeTitle: "\(labelPrefix): Проигрыш", rewardText: "-\(formatGrn(cost))", dayLabel: "День \(worldDay)"), at: 0)
-            bannerMessage = "😅 Проигрыш (60%): -2 000 грн"
+            bannerMessage = "Проигрыш (60%): -2 000 грн"
             persist()
             CartoonSoundEngine.shared.playSfx(.lose)
             return (false, "Проигрыш (-2 000 грн)", "Шанс выигрыша 40%, проигрыша 60% — списано 2 000 грн")
@@ -2131,10 +2478,10 @@ public final class LvzhShopViewModel: ObservableObject {
 
     private func setupDefaultBusiness() {
         businessBranches = [
-            BusinessBranch(name: "Точка lvzh_shop #1", districtName: "Центр", whatItDoes: "Приносит ежедневную кассу и повышает рейтинг сети.", level: 1, staffCount: 1, adLevel: 1, dailyIncome: 2200, pendingCash: 2200, isOpen: true),
-            BusinessBranch(name: "Авто-точка lvzh #2", districtName: "Автозона", whatItDoes: "Дополнительный филиал с повышенной выручкой.", level: 1, staffCount: 0, adLevel: 0, dailyIncome: 3400, pendingCash: 0, isOpen: false),
-            BusinessBranch(name: "Сервис чистоты #3", districtName: "Жилой квартал", whatItDoes: "Чистка и настройка техники для клиентов.", level: 1, staffCount: 0, adLevel: 0, dailyIncome: 2000, pendingCash: 0, isOpen: false),
-            BusinessBranch(name: "Галерея lvzh #4", districtName: "Деловой центр", whatItDoes: "Витрина популярных гаджетов с крупной кассой.", level: 1, staffCount: 0, adLevel: 0, dailyIncome: 4200, pendingCash: 0, isOpen: false)
+            BusinessBranch(name: "Точка lvzh_shop #1", districtName: "Центр", whatItDoes: "Приносит ежедневную выручку при открытии.", level: 1, staffCount: 0, adLevel: 0, dailyIncome: 1400, pendingCash: 0, isOpen: false),
+            BusinessBranch(name: "Авто-точка lvzh #2", districtName: "Автозона", whatItDoes: "Филиал с повышенной выручкой.", level: 1, staffCount: 0, adLevel: 0, dailyIncome: 2200, pendingCash: 0, isOpen: false),
+            BusinessBranch(name: "Сервис чистоты #3", districtName: "Жилой квартал", whatItDoes: "Обслуживание и чистка техники.", level: 1, staffCount: 0, adLevel: 0, dailyIncome: 1600, pendingCash: 0, isOpen: false),
+            BusinessBranch(name: "Галерея lvzh #4", districtName: "Деловой центр", whatItDoes: "Витрина популярных гаджетов.", level: 1, staffCount: 0, adLevel: 0, dailyIncome: 2800, pendingCash: 0, isOpen: false)
         ]
     }
 
@@ -2149,10 +2496,11 @@ public final class LvzhShopViewModel: ObservableObject {
 
     public func openBusinessBranch(_ branchId: UUID) {
         guard let idx = businessBranches.firstIndex(where: { $0.id == branchId }), !businessBranches[idx].isOpen else { return }
-        let openCost = 14000
-        guard balance >= openCost else { bannerMessage = "Нужно 14 000 грн"; return }
+        let openCost = 22000
+        guard balance >= openCost else { bannerMessage = "Нужно 22 000 грн"; return }
         balance -= openCost; businessBranches[idx].isOpen = true
         businessBranches[idx].pendingCash = businessBranches[idx].dailyIncome; xp += 50
+        refreshStoryProgress()
         bannerMessage = "Открыта «\(businessBranches[idx].name)»!"
         persist()
         CartoonSoundEngine.shared.playSfx(.win)
@@ -2160,9 +2508,9 @@ public final class LvzhShopViewModel: ObservableObject {
 
     public func upgradeBusinessBranch(_ branchId: UUID) {
         guard let idx = businessBranches.firstIndex(where: { $0.id == branchId }), businessBranches[idx].isOpen else { return }
-        let cost = businessBranches[idx].level * 7000
+        let cost = businessBranches[idx].level * 11000
         guard balance >= cost else { bannerMessage = "Нужно \(formatGrn(cost))"; return }
-        balance -= cost; businessBranches[idx].level += 1; businessBranches[idx].dailyIncome += 1400; xp += 35
+        balance -= cost; businessBranches[idx].level += 1; businessBranches[idx].dailyIncome += 1100; xp += 35
         bannerMessage = "Точка ур. \(businessBranches[idx].level)!"
         persist()
         CartoonSoundEngine.shared.playSfx(.repair)
@@ -2170,20 +2518,20 @@ public final class LvzhShopViewModel: ObservableObject {
 
     public func hireBranchStaff(_ branchId: UUID) {
         guard let idx = businessBranches.firstIndex(where: { $0.id == branchId }), businessBranches[idx].isOpen else { return }
-        let cost = 3500
-        guard balance >= cost else { bannerMessage = "Нужно 3 500 грн"; return }
-        balance -= cost; businessBranches[idx].staffCount += 1; businessBranches[idx].dailyIncome += 800; xp += 25
-        bannerMessage = "Сотрудник нанят (+800/день)"
+        let cost = 5500
+        guard balance >= cost else { bannerMessage = "Нужно 5 500 грн"; return }
+        balance -= cost; businessBranches[idx].staffCount += 1; businessBranches[idx].dailyIncome += 650; xp += 25
+        bannerMessage = "Сотрудник нанят (+650/день)"
         persist()
         CartoonSoundEngine.shared.playSfx(.coin)
     }
 
     public func boostBranchAds(_ branchId: UUID) {
         guard let idx = businessBranches.firstIndex(where: { $0.id == branchId }), businessBranches[idx].isOpen else { return }
-        let cost = 3000
-        guard balance >= cost else { bannerMessage = "Нужно 3 000 грн"; return }
-        balance -= cost; businessBranches[idx].adLevel += 1; businessBranches[idx].dailyIncome += 750; xp += 25
-        bannerMessage = "Реклама запущена (+750/день)"
+        let cost = 4800
+        guard balance >= cost else { bannerMessage = "Нужно 4 800 грн"; return }
+        balance -= cost; businessBranches[idx].adLevel += 1; businessBranches[idx].dailyIncome += 600; xp += 25
+        bannerMessage = "Реклама запущена (+600/день)"
         persist()
         CartoonSoundEngine.shared.playSfx(.coin)
     }
@@ -2194,53 +2542,10 @@ public final class LvzhShopViewModel: ObservableObject {
         balance += total; totalProfit += total
         for i in businessBranches.indices { businessBranches[i].pendingCash = 0 }
         xp += 30
+        refreshStoryProgress()
         bannerMessage = "Собрано +\(formatGrn(total))!"
         persist()
         CartoonSoundEngine.shared.playSfx(.win)
-    }
-
-    private func setupContracts() {
-        contracts = [
-            ContractTask(title: "Сделать 2 покупки", hint: "Купи 2 любых товара", rewardMoney: 3000, rewardXp: 40),
-            ContractTask(title: "Забанить скамера", hint: "Нажми жалобу в чате с подозрительным продавцом", rewardMoney: 4000, rewardXp: 50),
-            ContractTask(title: "Заработать +20 000 грн прибыли", hint: "Продавай выгодно и забирай кассу бизнеса", rewardMoney: 5500, rewardXp: 75),
-            ContractTask(title: "Открыть 1 посылку", hint: "Нажми «Посылка» в покупках", rewardMoney: 3500, rewardXp: 45),
-            ContractTask(title: "Наклеить бейдж на складе", hint: "Выбери бейдж для товара на складе", rewardMoney: 3000, rewardXp: 45)
-        ]
-        refreshContracts()
-    }
-
-    public func refreshContracts() {
-        for i in contracts.indices where !contracts[i].isCompleted {
-            switch i {
-            case 0: if purchasesCount >= 2 { completeContract(at: i) }
-            case 1: if bannedNicknames.count >= 1 { completeContract(at: i) }
-            case 2: if totalProfit >= 20000 { completeContract(at: i) }
-            case 3: if mysteryOpenedCount >= 1 { completeContract(at: i) }
-            case 4: if customBadgeCount >= 1 { completeContract(at: i) }
-            default: break
-            }
-        }
-    }
-
-    private func completeContract(at idx: Int) {
-        contracts[idx].isCompleted = true
-        balance += contracts[idx].rewardMoney
-        xp += contracts[idx].rewardXp
-        bannerMessage = "Цель выполнена: +\(formatGrn(contracts[idx].rewardMoney))!"
-    }
-
-    public func upgradePerk(_ kind: String) {
-        let cost = 2500
-        guard balance >= cost else { bannerMessage = "Нужно 2 500 грн"; return }
-        balance -= cost; xp += 20
-        switch kind {
-        case "eye": perkEye += 1; bannerMessage = "Осмотр ур. \(perkEye)!"
-        case "talk": perkTalk += 1; bannerMessage = "Торг ур. \(perkTalk)!"
-        default: perkRadar += 1; bannerMessage = "Доставка ур. \(perkRadar)!"
-        }
-        persist()
-        CartoonSoundEngine.shared.playSfx(.coin)
     }
 
     public func resetFilters() {
@@ -2252,8 +2557,8 @@ public final class LvzhShopViewModel: ObservableObject {
 
     public func claimLvzhDrop() {
         guard !bonusClaimed else { bannerMessage = "Бонус уже получен"; return }
-        bonusClaimed = true; balance += 8000; xp += 35
-        bannerMessage = "Бонус от lvzh: +8 000 грн!"
+        bonusClaimed = true; balance += 1500; xp += 25
+        bannerMessage = "Бонус от lvzh: +1 500 грн!"
         persist()
         CartoonSoundEngine.shared.playSfx(.win)
     }
@@ -2276,10 +2581,10 @@ public final class LvzhShopViewModel: ObservableObject {
         CartoonSoundEngine.shared.playSfx(.coin)
     }
 
-    public func takeLoan(amount: Int = 15000) {
+    public func takeLoan(amount: Int = 8000) {
         guard debtAmount == 0 else { bannerMessage = "Сначала верни текущий займ"; return }
-        balance += amount; debtAmount = Int(Double(amount) * 1.12)
-        bannerMessage = "Займ \(formatGrn(amount)) получен"
+        balance += amount; debtAmount = Int(Double(amount) * 1.18)
+        bannerMessage = "Займ \(formatGrn(amount)) получен (возврат 18%)"
         persist()
         CartoonSoundEngine.shared.playSfx(.coin)
     }
@@ -2293,10 +2598,10 @@ public final class LvzhShopViewModel: ObservableObject {
     }
 
     public func upgradeWorkshop() {
-        let cost = workshopLevel * 4000
+        let cost = workshopLevel * 6500
         guard balance >= cost else { bannerMessage = "Нужно \(formatGrn(cost))"; return }
         balance -= cost; workshopLevel += 1; xp += 50
-        refreshContracts()
+        refreshStoryProgress()
         bannerMessage = "Мастерская ур. \(workshopLevel)!"
         persist()
         CartoonSoundEngine.shared.playSfx(.repair)
@@ -2304,7 +2609,7 @@ public final class LvzhShopViewModel: ObservableObject {
 
     public func refreshWorld(showBanner: Bool = true) {
         worldDay += 1
-        onlinePlayersCount = max(85, onlinePlayersCount + Int.random(in: -8...15))
+        onlinePlayersCount = max(90, onlinePlayersCount + Int.random(in: -8...14))
         for i in businessBranches.indices where businessBranches[i].isOpen {
             businessBranches[i].pendingCash += businessBranches[i].dailyIncome
         }
@@ -2330,9 +2635,9 @@ public final class LvzhShopViewModel: ObservableObject {
                 let seller = useScammer ? scamSellers[idx % scamSellers.count] : fallbackClean[idx % fallbackClean.count]
                 let isHot = (idx % 2 == 0)
                 let isRare = (idx % 4 == 0)
-                let factor = isHot ? 0.84 : 0.95
-                let newMult = isNew ? 1.06 : 1.0
-                let ask = max(1000, Int(Double(adjustedMarketPrice(for: item)) * cond.priceMultiplier * newMult * factor / 100) * 100)
+                let factor = isHot ? 0.88 : 0.97
+                let newMult = isNew ? 1.05 : 1.0
+                let ask = roundToHundreds(Double(adjustedMarketPrice(for: item)) * cond.priceMultiplier * newMult * factor, minFloor: 1000)
                 let tagTheme = tagThemes[(idx + worldDay) % tagThemes.count]
                 generated.append(MarketListing(
                     item: item, askPrice: ask, condition: cond, isNewItem: isNew, seller: seller,
@@ -2343,13 +2648,7 @@ public final class LvzhShopViewModel: ObservableObject {
             }
         }
         listings = generated
-
-        auctionLots = catalog.shuffled().prefix(3).map { item in
-            let cond: LotCondition = [.broken, .weakPart, .dirtyBug, .good].randomElement()!
-            let startBid = max(1000, Int(Double(adjustedMarketPrice(for: item)) * cond.priceMultiplier * 0.76 / 100) * 100)
-            let buyNow = max(startBid + 1200, Int(Double(adjustedMarketPrice(for: item)) * cond.priceMultiplier * 0.94 / 100) * 100)
-            return AuctionLot(item: item, condition: cond, currentBid: startBid, buyNowPrice: buyNow)
-        }
+        refreshStoryProgress()
 
         if showBanner {
             bannerMessage = "День \(worldDay)!"
@@ -2358,22 +2657,10 @@ public final class LvzhShopViewModel: ObservableObject {
         }
     }
 
-    public func placeAuctionBid(_ lotId: UUID, amount: Int) {
-        guard let idx = auctionLots.firstIndex(where: { $0.id == lotId }), !auctionLots[idx].isClaimed else { return }
-        let total = amount + currentDeliveryFee
-        guard balance >= total else { bannerMessage = "Нужно \(formatGrn(total))"; return }
-        balance -= total; purchasesCount += 1; auctionLots[idx].isClaimed = true; xp += 35
-        inventory.insert(InventoryLot(item: auctionLots[idx].item, buyPrice: amount, spentOnPrep: currentDeliveryFee, condition: auctionLots[idx].condition, isNewItem: false, deliveryInfo: currentDeliveryInfo()), at: 0)
-        refreshContracts()
-        bannerMessage = "Куплено: \(auctionLots[idx].item.title)!"
-        persist()
-        CartoonSoundEngine.shared.playSfx(.coin)
-    }
-
     public func inspectListing(_ listingId: UUID) {
         guard let idx = listings.firstIndex(where: { $0.id == listingId }), !listings[idx].isChecked else { return }
-        let cost = 250
-        guard balance >= cost else { bannerMessage = "Нужно 250 грн"; return }
+        let cost = 350
+        guard balance >= cost else { bannerMessage = "Нужно 350 грн"; return }
         balance -= cost; listings[idx].isChecked = true
         bannerMessage = "Проверено: \(listings[idx].item.uniqueCode)"
         persist()
@@ -2389,8 +2676,8 @@ public final class LvzhShopViewModel: ObservableObject {
             return
         }
         let style: NegotiatorStyle = listing.seller.isScammer ? .scammer : NegotiatorStyle.allCases.filter { $0 != .scammer }.randomElement()!
-        let floorPrice = max(800, Int(Double(listing.askPrice) * 0.88 / 100) * 100)
-        let startOffer = max(floorPrice, Int(Double(listing.askPrice) * 0.85 / 100) * 100)
+        let floorPrice = roundToHundreds(Double(listing.askPrice) * 0.92, minFloor: 800)
+        let startOffer = roundToHundreds(Double(listing.askPrice) * 0.88, minFloor: 800)
 
         let session = ChatSession(
             kind: .buyingFromSeller(listingId: listing.id),
@@ -2402,8 +2689,8 @@ public final class LvzhShopViewModel: ObservableObject {
             mood: listing.seller.isScammer ? "Подозрительный" : "На связи",
             safeEscrowEnabled: true,
             messages: [
-                ChatMessage(isFromUser: true, text: "Привет! Подойдёт \(listing.item.title) за \(startOffer) грн?", time: nowString()),
-                ChatMessage(isFromUser: false, text: "Привет! Отдам за \(listing.askPrice) грн, ниже \(floorPrice) грн вряд ли.", time: nowString())
+                ChatMessage(isFromUser: true, text: "Привет! Отдашь \(listing.item.title) за \(formatGrn(startOffer))?", time: nowString()),
+                ChatMessage(isFromUser: false, text: "Привет! Прошу \(formatGrn(listing.askPrice)), ниже \(formatGrn(floorPrice)) тяжело.", time: nowString())
             ]
         )
         chats.insert(session, at: 0)
@@ -2418,8 +2705,21 @@ public final class LvzhShopViewModel: ObservableObject {
         let totalCost = price + currentDeliveryFee
         guard balance >= totalCost else { bannerMessage = "Нужно \(formatGrn(totalCost))"; return }
         balance -= totalCost; purchasesCount += 1; listings[idx].isSold = true; xp += 25
-        inventory.insert(InventoryLot(item: listing.item, buyPrice: price, spentOnPrep: currentDeliveryFee, condition: listing.condition, isNewItem: listing.isNewItem, editionBadge: listing.editionBadge, deliveryInfo: currentDeliveryInfo()), at: 0)
-        refreshContracts()
+        inventory.insert(
+            InventoryLot(
+                item: listing.item,
+                buyPrice: price,
+                spentOnPrep: currentDeliveryFee,
+                condition: listing.condition,
+                isNewItem: listing.isNewItem,
+                hasGlareWrap: glareStyle != .classic,
+                glareStyle: glareStyle,
+                editionBadge: listing.editionBadge,
+                deliveryInfo: currentDeliveryInfo()
+            ),
+            at: 0
+        )
+        refreshStoryProgress()
         bannerMessage = "Куплено \(listing.item.title)!"
         persist()
         CartoonSoundEngine.shared.playSfx(.coin)
@@ -2427,12 +2727,11 @@ public final class LvzhShopViewModel: ObservableObject {
 
     public func applyEditionBadge(_ badge: CustomEditionBadge, to lotId: UUID) {
         guard let idx = inventory.firstIndex(where: { $0.id == lotId }) else { return }
-        let cost = (badge == .none) ? 0 : 600
-        guard balance >= cost else { bannerMessage = "Нужно 600 грн"; return }
-        if cost > 0 { balance -= cost; inventory[idx].spentOnPrep += cost; customBadgeCount += 1; xp += 25 }
+        let cost = (badge == .none) ? 0 : 700
+        guard balance >= cost else { bannerMessage = "Нужно 700 грн"; return }
+        if cost > 0 { balance -= cost; inventory[idx].spentOnPrep += cost; customBadgeCount += 1; xp += 20 }
         inventory[idx].editionBadge = badge
         if badge == .megaGlare { inventory[idx].hasGlareWrap = true }
-        refreshContracts()
         bannerMessage = "Бейдж «\(badge.rawValue)»"
         persist()
         CartoonSoundEngine.shared.playSfx(.click)
@@ -2447,10 +2746,10 @@ public final class LvzhShopViewModel: ObservableObject {
             CartoonSoundEngine.shared.playSfx(.click)
             return
         }
-        let cost = 350
-        guard balance >= cost else { bannerMessage = "Нужно 350 грн"; return }
-        balance -= cost; inventory[idx].spentOnPrep += cost; inventory[idx].hasGlareWrap = true; xp += 15
-        bannerMessage = "Блик добавлен!"
+        let cost = 400
+        guard balance >= cost else { bannerMessage = "Нужно 400 грн"; return }
+        balance -= cost; inventory[idx].spentOnPrep += cost; inventory[idx].hasGlareWrap = true; inventory[idx].glareStyle = glareStyle; xp += 15
+        bannerMessage = "Блик (\(glareStyle.rawValue)) добавлен!"
         persist()
         CartoonSoundEngine.shared.playSfx(.coin)
     }
@@ -2468,8 +2767,8 @@ public final class LvzhShopViewModel: ObservableObject {
 
     public func swapBattery(_ lotId: UUID) {
         guard let idx = inventory.firstIndex(where: { $0.id == lotId }), !inventory[idx].hasBatterySwap else { return }
-        let cost = 550
-        guard balance >= cost else { bannerMessage = "Нужно 550 грн"; return }
+        let cost = 850
+        guard balance >= cost else { bannerMessage = "Нужно 850 грн"; return }
         balance -= cost; inventory[idx].spentOnPrep += cost; inventory[idx].hasBatterySwap = true; xp += 20
         bannerMessage = "Батарея заменена"
         persist()
@@ -2478,65 +2777,25 @@ public final class LvzhShopViewModel: ObservableObject {
 
     public func polishLot(_ lotId: UUID) {
         guard let idx = inventory.firstIndex(where: { $0.id == lotId }), !inventory[idx].isPolished else { return }
-        let cost = 300
-        guard balance >= cost else { bannerMessage = "Нужно 300 грн"; return }
+        let cost = 450
+        guard balance >= cost else { bannerMessage = "Нужно 450 грн"; return }
         balance -= cost; inventory[idx].spentOnPrep += cost; inventory[idx].isPolished = true; xp += 15
         bannerMessage = "Чистка выполнена"
         persist()
         CartoonSoundEngine.shared.playSfx(.repair)
     }
 
-    public func addProtection(_ lotId: UUID) {
-        guard let idx = inventory.firstIndex(where: { $0.id == lotId }), !inventory[idx].hasGlassOrProtect else { return }
-        let cost = 250
-        guard balance >= cost else { bannerMessage = "Нужно 250 грн"; return }
-        balance -= cost; inventory[idx].spentOnPrep += cost; inventory[idx].hasGlassOrProtect = true; xp += 10
-        bannerMessage = "Защита добавлена"
-        persist()
-        CartoonSoundEngine.shared.playSfx(.repair)
-    }
-
-    public func addKit(_ lotId: UUID) {
-        guard let idx = inventory.firstIndex(where: { $0.id == lotId }), !inventory[idx].hasExtraKit else { return }
-        let cost = 400
-        guard balance >= cost else { bannerMessage = "Нужно 400 грн"; return }
-        balance -= cost; inventory[idx].spentOnPrep += cost; inventory[idx].hasExtraKit = true; xp += 15
-        bannerMessage = "Комплект собран"
-        persist()
-        CartoonSoundEngine.shared.playSfx(.repair)
-    }
-
-    public func boostLot(_ lotId: UUID) {
-        guard let idx = inventory.firstIndex(where: { $0.id == lotId }), !inventory[idx].isBoosted else { return }
-        let cost = 450
-        guard balance >= cost else { bannerMessage = "Нужно 450 грн"; return }
-        balance -= cost; inventory[idx].spentOnPrep += cost; inventory[idx].isBoosted = true; xp += 15
-        bannerMessage = "Лот в ТОПе"
-        persist()
-        CartoonSoundEngine.shared.playSfx(.click)
-    }
-
-    public func insureLot(_ lotId: UUID) {
-        guard let idx = inventory.firstIndex(where: { $0.id == lotId }), !inventory[idx].isInsured else { return }
-        let cost = 300
-        guard balance >= cost else { bannerMessage = "Нужно 300 грн"; return }
-        balance -= cost; inventory[idx].spentOnPrep += cost; inventory[idx].isInsured = true; xp += 10
-        bannerMessage = "Страховка подключена"
-        persist()
-        CartoonSoundEngine.shared.playSfx(.click)
-    }
-
     public func quickFlipLot(_ lotId: UUID) {
         guard let idx = inventory.firstIndex(where: { $0.id == lotId }) else { return }
         let lot = inventory[idx]
-        let quickPrice = max(800, Int(Double(lot.currentValue) * 0.92 / 100) * 100)
+        let quickPrice = roundToHundreds(Double(lot.currentValue) * 0.88, minFloor: 500)
         let profit = quickPrice - lot.totalInvested
-        balance += quickPrice; totalProfit += profit
+        balance += quickPrice; salesCount += 1; totalProfit += profit
         if profit > bestDealProfit { bestDealProfit = profit }
         xp += 20
         dealsHistory.insert(DealRecord(title: "\(lot.item.title) (опт)", category: lot.item.category, buyPrice: lot.totalInvested, sellPrice: quickPrice, netProfit: profit, partnerName: "lvzh_opt", deliveryBranch: lot.deliveryInfo?.branchName ?? selectedBranch), at: 0)
         inventory.remove(at: idx)
-        refreshContracts()
+        refreshStoryProgress()
         bannerMessage = "Продано за \(formatGrn(quickPrice))!"
         persist()
         CartoonSoundEngine.shared.playSfx(.coin)
@@ -2545,20 +2804,20 @@ public final class LvzhShopViewModel: ObservableObject {
     public func listLotForSale(_ lotId: UUID, price: Int) {
         guard let idx = inventory.firstIndex(where: { $0.id == lotId }) else { return }
         let lot = inventory[idx]
-        let maxReasonablePrice = max(4000, Int(Double(max(lot.currentValue, lot.item.marketPrice)) * 1.35))
-        let clampedPrice = max(800, min(price, maxReasonablePrice))
+        let maxReasonablePrice = max(3000, Int(Double(max(lot.currentValue, lot.item.marketPrice)) * 1.18))
+        let clampedPrice = roundToHundreds(Double(min(price, maxReasonablePrice)), minFloor: 600)
 
         inventory[idx].listedPrice = clampedPrice
         let buyer = buyerPool.randomElement()!
         let style: NegotiatorStyle = buyer.scammer ? .scammer : .friendlyPupsik
-        let ceiling = max(1000, min(maxReasonablePrice, Int(Double(clampedPrice) * 1.02 / 100) * 100))
-        let initial = max(800, Int(Double(clampedPrice) * 0.88 / 100) * 100)
+        let ceiling = roundToHundreds(Double(min(clampedPrice, maxReasonablePrice)) * 1.00, minFloor: 600)
+        let initial = roundToHundreds(Double(clampedPrice) * 0.86, minFloor: 500)
 
         let session = ChatSession(
             kind: .sellingToBuyer(lotId: lot.id), title: lot.item.title, category: lot.item.category,
             partnerName: buyer.name, partnerRating: buyer.rating, isScammer: buyer.scammer, style: style,
             askingPrice: clampedPrice, currentOffer: initial, priceLimit: ceiling,
-            messages: [ChatMessage(isFromUser: false, text: "Привет! Готов взять за \(initial) грн — по рукам?", time: nowString())]
+            messages: [ChatMessage(isFromUser: false, text: "Привет! Готов взять \(lot.item.title) за \(formatGrn(initial)) — по рукам?", time: nowString())]
         )
         chats.insert(session, at: 0)
         selectedTab = .chats
@@ -2572,9 +2831,8 @@ public final class LvzhShopViewModel: ObservableObject {
         let targetName = chats[idx].partnerName
         if !bannedNicknames.contains(targetName) { bannedNicknames.append(targetName) }
         chats[idx].isClosed = true; chats[idx].mood = "Забанен"
-        balance += 2000; xp += 50
-        refreshContracts()
-        bannerMessage = "@\(targetName) забанен! +2 000 грн"
+        balance += 1000; xp += 40
+        bannerMessage = "@\(targetName) забанен! +1 000 грн"
         persist()
         CartoonSoundEngine.shared.playSfx(.win)
     }
@@ -2587,7 +2845,7 @@ public final class LvzhShopViewModel: ObservableObject {
         if !chats[idx].isClosed {
             let low = trimmed.lowercased()
             if low.contains("скид") || low.contains("торг") || low.contains("дешев") || low.contains("уступ") || low.contains("дорого") {
-                chats[idx].currentOffer = max(800, chats[idx].currentOffer - 300)
+                chats[idx].currentOffer = roundToHundreds(Double(chats[idx].currentOffer - 200), minFloor: 500)
             }
             let replyText = generateSmartReply(
                 for: trimmed,
@@ -2607,12 +2865,11 @@ public final class LvzhShopViewModel: ObservableObject {
 
     public func adjustOffer(in chatId: UUID, delta: Int) {
         guard let idx = chats.firstIndex(where: { $0.id == chatId }), !chats[idx].isClosed else { return }
-        let step = aggressiveBargain ? Int(Double(delta) * 1.25) : delta
-        let maxCap = max(4000, Int(Double(chats[idx].askingPrice) * 1.3))
-        let updated = max(800, min(maxCap, chats[idx].currentOffer + step))
+        let maxCap = max(2500, Int(Double(chats[idx].askingPrice) * 1.15))
+        let updated = roundToHundreds(Double(min(maxCap, chats[idx].currentOffer + delta)), minFloor: 500)
         chats[idx].currentOffer = updated
         chats[idx].messages.append(ChatMessage(isFromUser: true, text: "Предлагаю \(formatGrn(updated))", time: nowString()))
-        chats[idx].messages.append(ChatMessage(isFromUser: false, text: "Принято, \(formatGrn(updated)) — закрываем сделку?", time: nowString()))
+        chats[idx].messages.append(ChatMessage(isFromUser: false, text: "Хорошо, \(formatGrn(updated)) — жмём «Сделка»?", time: nowString()))
         persist()
         CartoonSoundEngine.shared.playSfx(.chat)
     }
@@ -2624,13 +2881,26 @@ public final class LvzhShopViewModel: ObservableObject {
         case .buyingFromSeller(let listingId):
             let total = price + currentDeliveryFee
             guard balance >= total else { bannerMessage = "Нужно \(formatGrn(total))"; return }
-            balance -= total; purchasesCount += 1; xp += 30
+            balance -= total; purchasesCount += 1; xp += 25
             if let lIdx = listings.firstIndex(where: { $0.id == listingId }) {
                 listings[lIdx].isSold = true
-                inventory.insert(InventoryLot(item: listings[lIdx].item, buyPrice: price, spentOnPrep: currentDeliveryFee, condition: listings[lIdx].condition, isNewItem: listings[lIdx].isNewItem, editionBadge: listings[lIdx].editionBadge, deliveryInfo: currentDeliveryInfo()), at: 0)
+                inventory.insert(
+                    InventoryLot(
+                        item: listings[lIdx].item,
+                        buyPrice: price,
+                        spentOnPrep: currentDeliveryFee,
+                        condition: listings[lIdx].condition,
+                        isNewItem: listings[lIdx].isNewItem,
+                        hasGlareWrap: glareStyle != .classic,
+                        glareStyle: glareStyle,
+                        editionBadge: listings[lIdx].editionBadge,
+                        deliveryInfo: currentDeliveryInfo()
+                    ),
+                    at: 0
+                )
             }
             chats[idx].isClosed = true
-            refreshContracts()
+            refreshStoryProgress()
             bannerMessage = "Куплено за \(formatGrn(price))!"
             persist()
             CartoonSoundEngine.shared.playSfx(.coin)
@@ -2638,11 +2908,11 @@ public final class LvzhShopViewModel: ObservableObject {
         case .sellingToBuyer(let lotId):
             let lot = inventory.first(where: { $0.id == lotId })
             let profit = price - (lot?.totalInvested ?? 0)
-            balance += price; totalProfit += profit; xp += 60
+            balance += price; salesCount += 1; totalProfit += profit; xp += 50
             chats[idx].isClosed = true
             dealsHistory.insert(DealRecord(title: chats[idx].title, category: chats[idx].category, buyPrice: lot?.totalInvested ?? 0, sellPrice: price, netProfit: profit, partnerName: chats[idx].partnerName, deliveryBranch: selectedBranch), at: 0)
             inventory.removeAll { $0.id == lotId }
-            refreshContracts()
+            refreshStoryProgress()
             bannerMessage = "Продано за \(formatGrn(price))!"
             persist()
             CartoonSoundEngine.shared.playSfx(.win)
@@ -2662,22 +2932,49 @@ public final class LvzhShopViewModel: ObservableObject {
 
     public func persist() {
         let snap = SaveSnapshot(
-            googleAccount: googleAccount, guideCompleted: guideCompleted, buttonBotEnabled: buttonBotEnabled,
-            themeMode: themeMode, accentPreset: accentPreset, designMode: designMode, musicTrack: musicTrack,
-            selectedCategory: selectedCategory, marketEvent: marketEvent, balance: balance,
-            safeVault: safeVault, debtAmount: debtAmount, totalProfit: totalProfit,
-            bestDealProfit: bestDealProfit, purchasesCount: purchasesCount, spinsCount: spinsCount,
-            dailyRouletteClaimedDay: dailyRouletteClaimedDay, rouletteStreak: rouletteStreak,
-            mysteryOpenedCount: mysteryOpenedCount, customBadgeCount: customBadgeCount,
-            miniGamesPlayed: miniGamesPlayed, funActionsUsed: funActionsUsed, workshopLevel: workshopLevel,
-            perkEye: perkEye, perkTalk: perkTalk, perkRadar: perkRadar, xp: xp, reputation: reputation,
-            worldDay: worldDay, bonusClaimed: bonusClaimed, googleBonusClaimed: googleBonusClaimed,
-            aggressiveBargain: aggressiveBargain, hapticsEnabled: hapticsEnabled,
-            phoneAnimationsEnabled: phoneAnimationsEnabled, soundEffectsEnabled: soundEffectsEnabled,
-            musicEnabled: musicEnabled, selectedCity: selectedCity, selectedStreet: selectedStreet,
-            selectedBranch: selectedBranch, bannedNicknames: bannedNicknames,
-            businessBranches: businessBranches, inventory: inventory, chats: chats,
-            dealsHistory: dealsHistory, contracts: contracts, spinHistory: spinHistory, aiHistory: aiHistory
+            googleAccount: googleAccount,
+            onboardingCompleted: onboardingCompleted,
+            onboardingStepIndex: onboardingStepIndex,
+            buttonBotEnabled: buttonBotEnabled,
+            themeMode: themeMode,
+            accentPreset: accentPreset,
+            designMode: designMode,
+            backgroundStyle: backgroundStyle,
+            glareStyle: glareStyle,
+            musicTrack: musicTrack,
+            selectedCategory: selectedCategory,
+            marketEvent: marketEvent,
+            balance: balance,
+            safeVault: safeVault,
+            debtAmount: debtAmount,
+            totalProfit: totalProfit,
+            bestDealProfit: bestDealProfit,
+            purchasesCount: purchasesCount,
+            salesCount: salesCount,
+            spinsCount: spinsCount,
+            dailyRouletteClaimedDay: dailyRouletteClaimedDay,
+            rouletteStreak: rouletteStreak,
+            mysteryOpenedCount: mysteryOpenedCount,
+            customBadgeCount: customBadgeCount,
+            workshopLevel: workshopLevel,
+            xp: xp,
+            worldDay: worldDay,
+            bonusClaimed: bonusClaimed,
+            googleBonusClaimed: googleBonusClaimed,
+            phoneAnimationsEnabled: phoneAnimationsEnabled,
+            soundEffectsEnabled: soundEffectsEnabled,
+            musicEnabled: musicEnabled,
+            selectedCity: selectedCity,
+            selectedStreet: selectedStreet,
+            selectedBranch: selectedBranch,
+            bannedNicknames: bannedNicknames,
+            storyChapters: storyChapters,
+            businessBranches: businessBranches,
+            inventory: inventory,
+            chats: chats,
+            dealsHistory: dealsHistory,
+            spinHistory: spinHistory,
+            aiHistory: aiHistory
         )
         if let encoded = try? JSONEncoder().encode(snap) {
             UserDefaults.standard.set(encoded, forKey: saveKey)
@@ -2689,35 +2986,62 @@ public final class LvzhShopViewModel: ObservableObject {
               let snap = try? JSONDecoder().decode(SaveSnapshot.self, from: data) else {
             return false
         }
-        googleAccount = snap.googleAccount; guideCompleted = snap.guideCompleted; buttonBotEnabled = snap.buttonBotEnabled
-        themeMode = snap.themeMode; accentPreset = snap.accentPreset; designMode = snap.designMode
-        musicTrack = snap.musicTrack; selectedCategory = snap.selectedCategory; marketEvent = snap.marketEvent
-        balance = snap.balance; safeVault = snap.safeVault; debtAmount = snap.debtAmount; totalProfit = snap.totalProfit
-        bestDealProfit = snap.bestDealProfit; purchasesCount = snap.purchasesCount; spinsCount = snap.spinsCount
-        dailyRouletteClaimedDay = snap.dailyRouletteClaimedDay; rouletteStreak = snap.rouletteStreak
-        mysteryOpenedCount = snap.mysteryOpenedCount; customBadgeCount = snap.customBadgeCount
-        miniGamesPlayed = snap.miniGamesPlayed; funActionsUsed = snap.funActionsUsed; workshopLevel = snap.workshopLevel
-        perkEye = snap.perkEye; perkTalk = snap.perkTalk; perkRadar = snap.perkRadar; xp = snap.xp
-        reputation = snap.reputation; worldDay = snap.worldDay; bonusClaimed = snap.bonusClaimed
-        googleBonusClaimed = snap.googleBonusClaimed; aggressiveBargain = snap.aggressiveBargain
-        hapticsEnabled = snap.hapticsEnabled; phoneAnimationsEnabled = snap.phoneAnimationsEnabled
-        soundEffectsEnabled = snap.soundEffectsEnabled; musicEnabled = snap.musicEnabled
-        selectedCity = snap.selectedCity; selectedStreet = snap.selectedStreet; selectedBranch = snap.selectedBranch
-        bannedNicknames = snap.bannedNicknames; businessBranches = snap.businessBranches; inventory = snap.inventory
-        chats = snap.chats; dealsHistory = snap.dealsHistory; contracts = snap.contracts
-        spinHistory = snap.spinHistory; aiHistory = snap.aiHistory
+        googleAccount = snap.googleAccount
+        onboardingCompleted = snap.onboardingCompleted
+        onboardingStepIndex = snap.onboardingStepIndex
+        buttonBotEnabled = snap.buttonBotEnabled
+        themeMode = snap.themeMode
+        accentPreset = snap.accentPreset
+        designMode = snap.designMode
+        backgroundStyle = snap.backgroundStyle
+        glareStyle = snap.glareStyle
+        musicTrack = snap.musicTrack
+        selectedCategory = snap.selectedCategory
+        marketEvent = snap.marketEvent
+        balance = snap.balance
+        safeVault = snap.safeVault
+        debtAmount = snap.debtAmount
+        totalProfit = snap.totalProfit
+        bestDealProfit = snap.bestDealProfit
+        purchasesCount = snap.purchasesCount
+        salesCount = snap.salesCount
+        spinsCount = snap.spinsCount
+        dailyRouletteClaimedDay = snap.dailyRouletteClaimedDay
+        rouletteStreak = snap.rouletteStreak
+        mysteryOpenedCount = snap.mysteryOpenedCount
+        customBadgeCount = snap.customBadgeCount
+        workshopLevel = snap.workshopLevel
+        xp = snap.xp
+        worldDay = snap.worldDay
+        bonusClaimed = snap.bonusClaimed
+        googleBonusClaimed = snap.googleBonusClaimed
+        phoneAnimationsEnabled = snap.phoneAnimationsEnabled
+        soundEffectsEnabled = snap.soundEffectsEnabled
+        musicEnabled = snap.musicEnabled
+        selectedCity = snap.selectedCity
+        selectedStreet = snap.selectedStreet
+        selectedBranch = snap.selectedBranch
+        bannedNicknames = snap.bannedNicknames
+        storyChapters = snap.storyChapters
+        businessBranches = snap.businessBranches
+        inventory = snap.inventory
+        chats = snap.chats
+        dealsHistory = snap.dealsHistory
+        spinHistory = snap.spinHistory
+        aiHistory = snap.aiHistory
         return true
     }
 
     public func resetGame() {
         UserDefaults.standard.removeObject(forKey: saveKey)
-        balance = 95000; safeVault = 0; debtAmount = 0; totalProfit = 0; bestDealProfit = 0; purchasesCount = 0
-        spinsCount = 0; dailyRouletteClaimedDay = 0; rouletteStreak = 0; mysteryOpenedCount = 0; customBadgeCount = 0; miniGamesPlayed = 0; funActionsUsed = 0
-        workshopLevel = 1; perkEye = 1; perkTalk = 1; perkRadar = 1
-        xp = 0; reputation = 4.9; worldDay = 1; bonusClaimed = false; buttonBotEnabled = false
+        balance = 6500; safeVault = 0; debtAmount = 0; totalProfit = 0; bestDealProfit = 0
+        purchasesCount = 0; salesCount = 0; spinsCount = 0; dailyRouletteClaimedDay = 0; rouletteStreak = 0
+        mysteryOpenedCount = 0; customBadgeCount = 0; workshopLevel = 1; xp = 0; worldDay = 1
+        bonusClaimed = false; buttonBotEnabled = false
+        onboardingCompleted = false; onboardingStepIndex = 0; selectedTab = .market
         bannedNicknames.removeAll(); inventory.removeAll(); chats.removeAll(); dealsHistory.removeAll(); spinHistory.removeAll()
-        setupDefaultBusiness(); setupContracts(); setupDefaultAi(); refreshWorld(showBanner: false); persist()
-        bannerMessage = "Прогресс сброшен!"
+        setupStoryChapters(); setupDefaultBusiness(); setupDefaultAi(); refreshWorld(showBanner: false); persist()
+        bannerMessage = "Прогресс сброшен! Старт с 6 500 грн."
         CartoonSoundEngine.shared.playSfx(.click)
     }
 
@@ -2777,15 +3101,35 @@ public struct ContentView: View {
             .preferredColorScheme(palette.isDark ? .dark : .light)
             .transaction { $0.animation = nil }
 
-            if vm.buttonBotEnabled {
+            // Обязательный помощник при первом входе до завершения обучения
+            if !vm.onboardingCompleted {
+                let obSteps = vm.onboardingSteps()
+                if !obSteps.isEmpty {
+                    let safeIdx = min(max(0, vm.onboardingStepIndex), obSteps.count - 1)
+                    let tip = obSteps[safeIdx]
+                    ButtonPointerBotOverlay(
+                        tip: tip,
+                        palette: palette,
+                        isOnboarding: true,
+                        stepIndex: safeIdx,
+                        totalSteps: obSteps.count,
+                        onPrimaryAction: { vm.advanceOnboarding() },
+                        onSkipOrClose: { vm.completeOnboardingWithGoodLuck() }
+                    )
+                    .zIndex(65)
+                }
+            } else if vm.buttonBotEnabled {
                 let tips = vm.currentButtonTips()
                 if !tips.isEmpty {
                     let tip = tips[vm.buttonTipIndex % tips.count]
                     ButtonPointerBotOverlay(
                         tip: tip,
                         palette: palette,
-                        onNext: { vm.nextButtonTip() },
-                        onClose: { vm.toggleButtonBot() }
+                        isOnboarding: false,
+                        stepIndex: vm.buttonTipIndex % tips.count,
+                        totalSteps: tips.count,
+                        onPrimaryAction: { vm.nextButtonTip() },
+                        onSkipOrClose: { vm.toggleButtonBot() }
                     )
                     .zIndex(60)
                 }
@@ -2813,11 +3157,8 @@ public struct ContentView: View {
         .onChange(of: vm.selectedTab) { _ in
             vm.buttonTipIndex = 0
         }
-        .onOpenURL { incomingURL in
-            vm.handleIncomingUrl(incomingURL)
-        }
         .sheet(isPresented: $showGoogleSheet) {
-            EasyGoogleSignInSheet(vm: vm, palette: palette)
+            OwnGoogleAccountSheet(vm: vm, palette: palette)
         }
         .sheet(isPresented: $showGameAiSheet) {
             GameOnlyAiSheetView(vm: vm, palette: palette)
@@ -2834,99 +3175,98 @@ public struct ContentView: View {
     }
 }
 
-// MARK: - Easy One-Tap Google Sign-In & AI Sheet
+// MARK: - Own Google Account Registration & Sign-In (No Pre-filled Random Gmail)
 
-struct EasyGoogleSignInSheet: View {
+struct OwnGoogleAccountSheet: View {
     @ObservedObject var vm: LvzhShopViewModel
     let palette: ThemePalette
     @Environment(\.dismiss) private var dismiss
 
-    @State private var quickEmail: String = ""
+    @State private var modeIsRegister: Bool = false
+    @State private var emailInput: String = ""
+    @State private var nameInput: String = ""
+    @State private var nickInput: String = ""
     @State private var errorMsg: String? = nil
-
-    private let oneTapAccounts: [(name: String, nick: String, email: String, color: Color)] = [
-        ("Максим", "maksim_lvzh", "maksim.lvzh@gmail.com", .blue),
-        ("Игрок lvzh", "lvzh_pro", "player.lvzh@gmail.com", .teal),
-        ("Перекуп №1", "torg_master", "torg.lvzh@gmail.com", .orange)
-    ]
 
     var body: some View {
         NavigationStack {
             ZStack {
-                BackgroundStripesView(palette: palette)
+                BackgroundStripesView(palette: palette, style: vm.backgroundStyle)
 
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
                         HStack(spacing: 12) {
                             GameAppIconView(palette: palette, size: 46)
                             CartoonTermLabel(
-                                term: "Вход в Google в один клик",
-                                meaning: "Выбери готовый профиль ниже — вводить всё вручную не обязательно. Первый вход даёт +10 000 грн.",
+                                term: vm.googleAccount.isSignedIn ? "Ваш аккаунт активен" : "Регистрация и вход в Google",
+                                meaning: "Введите данные своего аккаунта вручную — готовые чужие адреса не подставляются.",
                                 palette: palette
                             )
                         }
                         .padding(16).background(palette.card).cornerRadius(18)
 
-                        ForEach(oneTapAccounts, id: \.email) { acc in
-                            Button {
-                                vm.saveRealGoogleAccount(email: acc.email, name: acc.name, nick: acc.nick)
-                                dismiss()
-                            } label: {
-                                HStack(spacing: 12) {
-                                    Circle().fill(acc.color).frame(width: 42, height: 42)
-                                        .overlay(Text(String(acc.name.prefix(1))).font(.headline.bold()).foregroundColor(.white))
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text(acc.name).font(.system(.subheadline, design: .rounded).weight(.black)).foregroundColor(palette.textPrimary)
-                                        Text(acc.email).font(.system(.caption, design: .rounded)).foregroundColor(palette.textSecondary)
-                                    }
-                                    Spacer()
-                                    Text("Войти")
-                                        .font(.system(.caption, design: .rounded).weight(.black))
-                                        .padding(.horizontal, 12).padding(.vertical, 8)
-                                        .background(palette.mint).foregroundColor(.black).cornerRadius(10)
-                                }
-                                .padding(14).background(palette.card).cornerRadius(16)
-                            }
-                            .buttonStyle(.plain)
+                        Picker("Действие", selection: $modeIsRegister) {
+                            Text("Войти").tag(false)
+                            Text("Регистрация").tag(true)
                         }
+                        .pickerStyle(.segmented)
 
-                        VStack(alignment: .leading, spacing: 10) {
-                            Text("Или укажи только почту").font(.system(.caption, design: .rounded).weight(.black)).foregroundColor(palette.textSecondary)
-                            HStack(spacing: 10) {
-                                TextField("name@gmail.com", text: $quickEmail)
-                                    .keyboardType(.emailAddress)
+                        VStack(alignment: .leading, spacing: 12) {
+                            Text("Почта Google").font(.system(.caption, design: .rounded).weight(.bold)).foregroundColor(palette.textSecondary)
+                            TextField("Введите вашу почту (например, имя@gmail.com)", text: $emailInput)
+                                .keyboardType(.emailAddress)
+                                .textInputAutocapitalization(.never)
+                                .autocorrectionDisabled()
+                                .foregroundColor(palette.textPrimary)
+                                .padding(12).background(palette.bg).cornerRadius(12)
+
+                            Text("Ваше имя").font(.system(.caption, design: .rounded).weight(.bold)).foregroundColor(palette.textSecondary)
+                            TextField("Введите ваше имя", text: $nameInput)
+                                .foregroundColor(palette.textPrimary)
+                                .padding(12).background(palette.bg).cornerRadius(12)
+
+                            if modeIsRegister {
+                                Text("Никнейм в игре").font(.system(.caption, design: .rounded).weight(.bold)).foregroundColor(palette.textSecondary)
+                                TextField("Придумайте никнейм", text: $nickInput)
                                     .textInputAutocapitalization(.never)
                                     .autocorrectionDisabled()
                                     .foregroundColor(palette.textPrimary)
                                     .padding(12).background(palette.bg).cornerRadius(12)
-
-                                Button("ОК") {
-                                    hideKeyboard()
-                                    let m = quickEmail.trimmingCharacters(in: .whitespacesAndNewlines)
-                                    guard m.contains("@"), m.contains(".") else {
-                                        errorMsg = "Укажи почту вида name@gmail.com"
-                                        return
-                                    }
-                                    errorMsg = nil
-                                    vm.saveRealGoogleAccount(email: m, name: "", nick: "")
-                                    dismiss()
-                                }
-                                .font(.system(.caption, design: .rounded).weight(.black))
-                                .padding(.horizontal, 16).padding(.vertical, 12)
-                                .background(palette.accent).foregroundColor(.white).cornerRadius(12)
                             }
+
                             if let err = errorMsg {
-                                Text(err).font(.system(.caption2, design: .rounded).weight(.bold)).foregroundColor(.red)
+                                Text(err).font(.system(.caption, design: .rounded).weight(.bold)).foregroundColor(.red)
+                            }
+
+                            Button {
+                                hideKeyboard()
+                                let trimmedMail = emailInput.trimmingCharacters(in: .whitespacesAndNewlines)
+                                guard trimmedMail.contains("@"), trimmedMail.contains(".") else {
+                                    errorMsg = "Введите корректный адрес электронной почты."
+                                    return
+                                }
+                                if modeIsRegister && nameInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                                    errorMsg = "При регистрации укажите ваше имя."
+                                    return
+                                }
+                                errorMsg = nil
+                                vm.registerOrSignInGoogle(email: trimmedMail, fullName: nameInput, nickname: nickInput)
+                                dismiss()
+                            } label: {
+                                Text(modeIsRegister ? "Зарегистрироваться через Google" : "Войти в свой аккаунт")
+                                    .font(.system(.subheadline, design: .rounded).weight(.black))
+                                    .frame(maxWidth: .infinity).padding(.vertical, 14)
+                                    .background(palette.accent).foregroundColor(.white).cornerRadius(12)
                             }
                         }
-                        .padding(14).background(palette.card).cornerRadius(16)
+                        .padding(16).background(palette.card).cornerRadius(18)
 
                         if vm.googleAccount.isSignedIn {
                             Button(role: .destructive) {
                                 vm.signOutGoogle()
                                 dismiss()
                             } label: {
-                                Text("Выйти из аккаунта")
+                                Text("Выйти из \(vm.googleAccount.email)")
                                     .font(.system(.caption, design: .rounded).weight(.bold))
                                     .frame(maxWidth: .infinity).padding(.vertical, 13)
                                     .background(palette.card).cornerRadius(12)
@@ -2935,6 +3275,7 @@ struct EasyGoogleSignInSheet: View {
                     }
                     .padding(18).padding(.bottom, 28)
                 }
+                .scrollDismissesKeyboard(.interactively)
             }
             .navigationTitle("Google-аккаунт")
             .navigationBarTitleDisplayMode(.inline)
@@ -2950,28 +3291,27 @@ struct GameOnlyAiSheetView: View {
     @State private var question: String = ""
 
     private let quickQuestions = [
-        "1200 + 850",
-        "Придумай шутку",
-        "Как лучше играть?",
-        "Кто ты?"
+        "Как пройти сюжет?",
+        "Как поднять деньги с мелочи?",
+        "1400 + 900",
+        "Придумай шутку"
     ]
 
     var body: some View {
         NavigationStack {
             ZStack {
-                BackgroundStripesView(palette: palette)
+                BackgroundStripesView(palette: palette, style: vm.backgroundStyle)
 
                 VStack(spacing: 0) {
                     VStack(alignment: .leading, spacing: 12) {
                         HStack(spacing: 10) {
                             ZStack {
-                                Circle().fill(palette.mint).frame(width: 38, height: 38)
-                                Image(systemName: "point.3.connected.trianglepath.dotted")
-                                    .font(.system(size: 16, weight: .black)).foregroundColor(.black)
+                                Circle().fill(palette.mint).frame(width: 36, height: 36)
+                                Text("AI").font(.system(size: 13, weight: .black, design: .rounded)).foregroundColor(.black)
                             }
                             CartoonTermLabel(
-                                term: "Нейросеть lvzh_AI",
-                                meaning: "Отвечает по игре и на свободные вопросы",
+                                term: "lvzh_AI",
+                                meaning: "Советы по сложной экономике, сюжету и общим вопросам",
                                 palette: palette
                             )
                             Spacer()
@@ -3053,7 +3393,7 @@ struct MarketTabView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                BackgroundStripesView(palette: palette)
+                BackgroundStripesView(palette: palette, style: vm.backgroundStyle)
 
                 VStack(spacing: 0) {
                     VStack(spacing: 12) {
@@ -3122,10 +3462,6 @@ struct MarketTabView: View {
                                 .font(.system(.caption2, design: .rounded).weight(.black))
                                 .padding(.horizontal, 9).padding(.vertical, 5)
                                 .background(palette.mint).foregroundColor(.black).cornerRadius(7)
-                            Button("+1 000") { vm.triggerFunTrick() }
-                                .font(.system(.caption2, design: .rounded).weight(.black))
-                                .padding(.horizontal, 9).padding(.vertical, 5)
-                                .background(palette.gold).foregroundColor(.black).cornerRadius(7)
                         }
 
                         HStack(spacing: 10) {
@@ -3182,7 +3518,7 @@ struct MarketTabView: View {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 10) {
                             Button { vm.openMysteryBox() } label: {
-                                Text("📦 Посылка (9 500)")
+                                Text("📦 Посылка (5 500)")
                                     .font(.system(.caption, design: .rounded).weight(.black))
                                     .padding(.horizontal, 12).padding(.vertical, 8)
                                     .background(palette.gold).foregroundColor(.black).cornerRadius(12)
@@ -3221,8 +3557,8 @@ struct MarketTabView: View {
                                     HStack(alignment: .top, spacing: 14) {
                                         StudioProductArtworkView(
                                             item: listing.item, condition: listing.condition, isNewItem: listing.isNewItem,
-                                            editionBadge: listing.editionBadge, hasGlareWrap: listing.isRareEdition,
-                                            palette: palette, width: 92, height: 108,
+                                            editionBadge: listing.editionBadge, hasGlareWrap: listing.isRareEdition || vm.glareStyle != .classic,
+                                            glareStyle: vm.glareStyle, palette: palette, width: 92, height: 108,
                                             phoneAnimationsEnabled: vm.phoneAnimationsEnabled
                                         )
 
@@ -3232,7 +3568,7 @@ struct MarketTabView: View {
                                                     .font(.system(.subheadline, design: .rounded).weight(.black))
                                                     .foregroundColor(palette.textPrimary).lineLimit(1).minimumScaleFactor(0.85)
                                                 if listing.isHotDeal {
-                                                    Text("ВЫГОДА")
+                                                    Text("ТОРГ")
                                                         .font(.system(size: 8.5, weight: .black, design: .rounded))
                                                         .padding(.horizontal, 6).padding(.vertical, 2)
                                                         .background(palette.gold).foregroundColor(.black).cornerRadius(5)
@@ -3270,7 +3606,14 @@ struct MarketTabView: View {
                                         Spacer(minLength: 0)
                                     }
                                     .padding(14).background(palette.card)
-                                    .overlay(RoundedRectangle(cornerRadius: 17).stroke(palette.border, lineWidth: 2))
+                                    .overlay(
+                                        ZStack {
+                                            RoundedRectangle(cornerRadius: 17).stroke(palette.border, lineWidth: 2)
+                                            if vm.glareStyle != .classic {
+                                                GlareHighlightOverlay(cornerRadius: 17, tint: palette.mint, intensity: 0.12, style: vm.glareStyle)
+                                            }
+                                        }
+                                    )
                                     .cornerRadius(17)
                                 }
                                 .buttonStyle(.plain)
@@ -3307,7 +3650,7 @@ struct FilterSheetView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                BackgroundStripesView(palette: palette)
+                BackgroundStripesView(palette: palette, style: vm.backgroundStyle)
 
                 ScrollView {
                     VStack(alignment: .leading, spacing: 18) {
@@ -3352,22 +3695,22 @@ struct ListingDetailSheet: View {
     let listing: MarketListing
     let palette: ThemePalette
     @Environment(\.dismiss) private var dismiss
-    @State private var zoomPhoto: Bool = false
 
     private var current: MarketListing { vm.listings.first(where: { $0.id == listing.id }) ?? listing }
 
     var body: some View {
         NavigationStack {
             ZStack {
-                BackgroundStripesView(palette: palette)
+                BackgroundStripesView(palette: palette, style: vm.backgroundStyle)
 
                 ScrollView {
                     VStack(alignment: .leading, spacing: 18) {
                         HStack(spacing: 14) {
                             StudioProductArtworkView(
                                 item: current.item, condition: current.condition, isNewItem: current.isNewItem,
-                                editionBadge: current.editionBadge, hasGlareWrap: true, palette: palette, width: 106, height: 122,
-                                zoomed: zoomPhoto, phoneAnimationsEnabled: vm.phoneAnimationsEnabled
+                                editionBadge: current.editionBadge, hasGlareWrap: true, glareStyle: vm.glareStyle,
+                                palette: palette, width: 106, height: 122, zoomed: true,
+                                phoneAnimationsEnabled: vm.phoneAnimationsEnabled
                             )
                             VStack(alignment: .leading, spacing: 7) {
                                 Text(current.item.title)
@@ -3394,7 +3737,7 @@ struct ListingDetailSheet: View {
                         .padding(16).frame(maxWidth: .infinity, alignment: .leading).background(palette.card).cornerRadius(16)
 
                         VStack(alignment: .leading, spacing: 10) {
-                            CartoonTermLabel(term: "Доставка (\(formatGrn(vm.currentDeliveryFee)))", meaning: "Куда привезти покупку", palette: palette)
+                            CartoonTermLabel(term: "Доставка (\(formatGrn(vm.currentDeliveryFee)))", meaning: "Учитывается при покупке", palette: palette)
                             Picker("Город", selection: $vm.selectedCity) {
                                 ForEach(vm.cities, id: \.self) { Text($0).tag($0) }
                             }.pickerStyle(.segmented)
@@ -3406,7 +3749,7 @@ struct ListingDetailSheet: View {
 
                         HStack(spacing: 12) {
                             Button { vm.inspectListing(current.id) } label: {
-                                Text(current.isChecked ? "Проверено ✓" : "Осмотр (250)")
+                                Text(current.isChecked ? "Проверено ✓" : "Осмотр (350)")
                                     .font(.system(.caption, design: .rounded).weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 14)
                                     .background(palette.gold).foregroundColor(.black).cornerRadius(12)
                             }
@@ -3443,7 +3786,7 @@ struct StockTabView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                BackgroundStripesView(palette: palette)
+                BackgroundStripesView(palette: palette, style: vm.backgroundStyle)
 
                 ScrollView {
                     VStack(spacing: 16) {
@@ -3456,7 +3799,7 @@ struct StockTabView: View {
                             }
                             Spacer()
                             Button { vm.upgradeWorkshop() } label: {
-                                Text("Апгрейд (\(formatGrn(vm.workshopLevel * 4000)))")
+                                Text("Апгрейд (\(formatGrn(vm.workshopLevel * 6500)))")
                                     .font(.system(.caption, design: .rounded).weight(.black))
                                     .padding(.horizontal, 12).padding(.vertical, 10)
                                     .background(palette.gold).foregroundColor(.black).cornerRadius(11)
@@ -3515,7 +3858,7 @@ struct StockLotCard: View {
                 StudioProductArtworkView(
                     item: lot.item, condition: lot.condition, isNewItem: lot.isNewItem,
                     editionBadge: lot.editionBadge, hasGlareWrap: lot.hasGlareWrap,
-                    palette: palette, width: 86, height: 100,
+                    glareStyle: vm.glareStyle, palette: palette, width: 86, height: 100,
                     phoneAnimationsEnabled: vm.phoneAnimationsEnabled
                 )
                 VStack(alignment: .leading, spacing: 5) {
@@ -3532,7 +3875,7 @@ struct StockLotCard: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 9) {
                     Button { vm.toggleGlareWrap(lot.id) } label: {
-                        Text(lot.hasGlareWrap ? "Блик ✓" : "Блик (350)")
+                        Text(lot.hasGlareWrap ? "Блик ✓" : "Блик (400)")
                             .font(.system(.caption, design: .rounded).weight(.black))
                             .padding(.horizontal, 12).padding(.vertical, 8)
                             .background(palette.mint).foregroundColor(.black).cornerRadius(10)
@@ -3545,12 +3888,12 @@ struct StockLotCard: View {
                     }
                     if !lot.hasBatterySwap {
                         Button { vm.swapBattery(lot.id) } label: {
-                            Text("Батарея (550)").font(.system(.caption, design: .rounded).weight(.black)).padding(.horizontal, 12).padding(.vertical, 8).background(palette.accent).foregroundColor(.white).cornerRadius(10)
+                            Text("Батарея (850)").font(.system(.caption, design: .rounded).weight(.black)).padding(.horizontal, 12).padding(.vertical, 8).background(palette.accent).foregroundColor(.white).cornerRadius(10)
                         }
                     }
                     if !lot.isPolished {
                         Button { vm.polishLot(lot.id) } label: {
-                            Text("Чистка (300)").font(.system(.caption, design: .rounded).weight(.black)).padding(.horizontal, 12).padding(.vertical, 8).background(Color.black).foregroundColor(palette.mint).cornerRadius(10)
+                            Text("Чистка (450)").font(.system(.caption, design: .rounded).weight(.black)).padding(.horizontal, 12).padding(.vertical, 8).background(Color.black).foregroundColor(palette.mint).cornerRadius(10)
                         }
                     }
                     Button { vm.quickFlipLot(lot.id) } label: {
@@ -3570,7 +3913,7 @@ struct StockLotCard: View {
                 Button("В чат на продажу") {
                     hideKeyboard()
                     let p = Int(priceText) ?? lot.currentValue
-                    vm.listLotForSale(lot.id, price: max(800, p))
+                    vm.listLotForSale(lot.id, price: max(600, p))
                 }
                 .font(.system(.caption, design: .rounded).weight(.black)).padding(.horizontal, 13).padding(.vertical, 12).background(palette.accent).foregroundColor(.white).cornerRadius(11)
             }
@@ -3579,7 +3922,7 @@ struct StockLotCard: View {
     }
 }
 
-// MARK: - Simplified Chats Tab
+// MARK: - Chats Tab
 
 struct ChatsTabView: View {
     @ObservedObject var vm: LvzhShopViewModel
@@ -3589,7 +3932,7 @@ struct ChatsTabView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                BackgroundStripesView(palette: palette)
+                BackgroundStripesView(palette: palette, style: vm.backgroundStyle)
 
                 ScrollView {
                     VStack(spacing: 12) {
@@ -3672,7 +4015,7 @@ struct ChatRoomView: View {
 
     var body: some View {
         ZStack {
-            BackgroundStripesView(palette: palette)
+            BackgroundStripesView(palette: palette, style: vm.backgroundStyle)
 
             VStack(spacing: 0) {
                 if let chat = chat {
@@ -3721,11 +4064,11 @@ struct ChatRoomView: View {
                     if !chat.isClosed {
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(spacing: 9) {
-                                ForEach(["-500 грн", "+500 грн", "Скидку?", "Состояние?", "Привет"], id: \.self) { label in
+                                ForEach(["-200 грн", "+200 грн", "Скидку?", "Состояние?", "Привет"], id: \.self) { label in
                                     Button {
                                         switch label {
-                                        case "-500 грн": vm.adjustOffer(in: chatId, delta: -500)
-                                        case "+500 грн": vm.adjustOffer(in: chatId, delta: 500)
+                                        case "-200 грн": vm.adjustOffer(in: chatId, delta: -200)
+                                        case "+200 грн": vm.adjustOffer(in: chatId, delta: 200)
                                         default: vm.sendMessage(in: chatId, text: label)
                                         }
                                     } label: {
@@ -3767,7 +4110,7 @@ struct ChatRoomView: View {
     }
 }
 
-// MARK: - Simplified Business & Leaders Tab
+// MARK: - Business, Storyline & Rich Leaderboard Tab
 
 struct BusinessTabView: View {
     @ObservedObject var vm: LvzhShopViewModel
@@ -3778,7 +4121,7 @@ struct BusinessTabView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                BackgroundStripesView(palette: palette)
+                BackgroundStripesView(palette: palette, style: vm.backgroundStyle)
 
                 ScrollView {
                     VStack(spacing: 16) {
@@ -3786,7 +4129,7 @@ struct BusinessTabView: View {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text("Касса: \(formatGrn(vm.businessPendingTotal))")
                                     .font(.system(.headline, design: .rounded).weight(.black)).foregroundColor(.white)
-                                Text(vm.marketEvent.rawValue)
+                                Text("Капитал: \(formatGrn(vm.netWorth))")
                                     .font(.system(.caption, design: .rounded)).foregroundColor(palette.mint)
                             }
                             Spacer()
@@ -3800,6 +4143,32 @@ struct BusinessTabView: View {
                         .padding(16)
                         .background(LinearGradient(colors: [palette.headerTop, palette.headerBottom], startPoint: .topLeading, endPoint: .bottomTrailing))
                         .cornerRadius(18)
+
+                        // Сюжетная линия
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("Сюжет lvzh_shop").font(.system(.subheadline, design: .rounded).weight(.black)).foregroundColor(palette.textPrimary)
+                            ForEach(vm.storyChapters) { ch in
+                                HStack(alignment: .top, spacing: 10) {
+                                    Image(systemName: ch.isClaimed ? "checkmark.circle.fill" : "flag.circle.fill")
+                                        .foregroundColor(ch.isClaimed ? palette.mint : palette.gold)
+                                        .font(.title3)
+                                    VStack(alignment: .leading, spacing: 3) {
+                                        Text(ch.chapterTitle)
+                                            .font(.system(.caption, design: .rounded).weight(.black))
+                                            .foregroundColor(palette.textPrimary)
+                                        Text(ch.goalDescription)
+                                            .font(.system(.caption2, design: .rounded))
+                                            .foregroundColor(palette.textSecondary)
+                                        Text("Награда: +\(formatGrn(ch.rewardCash))")
+                                            .font(.system(.caption2, design: .rounded).weight(.bold))
+                                            .foregroundColor(ch.isClaimed ? palette.mint : palette.accent)
+                                    }
+                                    Spacer()
+                                }
+                                .padding(11).background(palette.bg).cornerRadius(12)
+                            }
+                        }
+                        .padding(14).background(palette.card).cornerRadius(16)
 
                         ForEach(vm.businessBranches) { branch in
                             VStack(alignment: .leading, spacing: 10) {
@@ -3837,18 +4206,18 @@ struct BusinessTabView: View {
 
                                     HStack(spacing: 8) {
                                         Button { vm.upgradeBusinessBranch(branch.id) } label: {
-                                            Text("Ур. (\(branch.level * 7000))").font(.system(.caption2, design: .rounded).weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 9).background(palette.accent).foregroundColor(.white).cornerRadius(9)
+                                            Text("Ур. (\(branch.level * 11000))").font(.system(.caption2, design: .rounded).weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 9).background(palette.accent).foregroundColor(.white).cornerRadius(9)
                                         }
                                         Button { vm.hireBranchStaff(branch.id) } label: {
-                                            Text("Штат (3500)").font(.system(.caption2, design: .rounded).weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 9).background(palette.mint).foregroundColor(.black).cornerRadius(9)
+                                            Text("Штат (5500)").font(.system(.caption2, design: .rounded).weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 9).background(palette.mint).foregroundColor(.black).cornerRadius(9)
                                         }
                                         Button { vm.boostBranchAds(branch.id) } label: {
-                                            Text("Реклама (3000)").font(.system(.caption2, design: .rounded).weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 9).background(palette.gold).foregroundColor(.black).cornerRadius(9)
+                                            Text("Реклама (4800)").font(.system(.caption2, design: .rounded).weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 9).background(palette.gold).foregroundColor(.black).cornerRadius(9)
                                         }
                                     }
                                 } else {
                                     Button { vm.openBusinessBranch(branch.id) } label: {
-                                        Text("Открыть за 14 000 грн (+\(formatGrn(branch.dailyIncome))/день)")
+                                        Text("Открыть за 22 000 грн (+\(formatGrn(branch.dailyIncome))/день)")
                                             .font(.system(.caption, design: .rounded).weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 10).background(palette.gold).foregroundColor(.black).cornerRadius(9)
                                     }
                                 }
@@ -3861,15 +4230,15 @@ struct BusinessTabView: View {
                             Text("Сейф: \(formatGrn(vm.safeVault)) • Долг: \(formatGrn(vm.debtAmount))")
                                 .font(.system(.caption, design: .rounded)).foregroundColor(palette.textSecondary)
                             HStack(spacing: 8) {
-                                Button { vm.moveToSafe(amount: 5000) } label: {
-                                    Text("В сейф 5 000").font(.system(.caption2, design: .rounded).weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 10).background(palette.mint).foregroundColor(.black).cornerRadius(10)
+                                Button { vm.moveToSafe(amount: 1000) } label: {
+                                    Text("В сейф 1 000").font(.system(.caption2, design: .rounded).weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 10).background(palette.mint).foregroundColor(.black).cornerRadius(10)
                                 }
-                                Button { vm.withdrawFromSafe(amount: 5000) } label: {
-                                    Text("Снять 5 000").font(.system(.caption2, design: .rounded).weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 10).background(palette.bg).foregroundColor(palette.textPrimary).cornerRadius(10)
+                                Button { vm.withdrawFromSafe(amount: 1000) } label: {
+                                    Text("Снять 1 000").font(.system(.caption2, design: .rounded).weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 10).background(palette.bg).foregroundColor(palette.textPrimary).cornerRadius(10)
                                 }
                                 if vm.debtAmount == 0 {
                                     Button { vm.takeLoan() } label: {
-                                        Text("Займ 15 000").font(.system(.caption2, design: .rounded).weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 10).background(palette.gold).foregroundColor(.black).cornerRadius(10)
+                                        Text("Займ 8 000").font(.system(.caption2, design: .rounded).weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 10).background(palette.gold).foregroundColor(.black).cornerRadius(10)
                                     }
                                 } else {
                                     Button { vm.repayLoan() } label: {
@@ -3884,8 +4253,11 @@ struct BusinessTabView: View {
                             Text("Топ игроков").font(.system(.subheadline, design: .rounded).weight(.black)).foregroundColor(palette.textPrimary)
                             ForEach(vm.leaderboard) { entry in
                                 HStack {
-                                    Text("#\(entry.rank)").font(.system(.subheadline, design: .rounded).weight(.black)).foregroundColor(entry.rank <= 3 ? palette.gold : palette.textSecondary).frame(width: 28)
-                                    Text(entry.nickname).font(.system(.caption, design: .rounded).weight(.bold)).foregroundColor(entry.isPlayer ? palette.mint : palette.textPrimary)
+                                    Text("#\(entry.rank)").font(.system(.subheadline, design: .rounded).weight(.black)).foregroundColor(entry.rank <= 3 ? palette.gold : palette.textSecondary).frame(width: 30)
+                                    VStack(alignment: .leading, spacing: 1) {
+                                        Text(entry.nickname).font(.system(.caption, design: .rounded).weight(.bold)).foregroundColor(entry.isPlayer ? palette.mint : palette.textPrimary)
+                                        Text(entry.roleTitle).font(.system(size: 10, design: .rounded)).foregroundColor(palette.textSecondary)
+                                    }
                                     Spacer()
                                     Text(formatGrn(entry.capital)).font(.system(.caption, design: .rounded).weight(.black)).foregroundColor(palette.textPrimary)
                                 }
@@ -3935,7 +4307,7 @@ struct DailyRouletteTabView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                BackgroundStripesView(palette: palette)
+                BackgroundStripesView(palette: palette, style: vm.backgroundStyle)
 
                 ScrollView {
                     VStack(spacing: 16) {
@@ -3992,7 +4364,7 @@ struct DailyRouletteTabView: View {
                                     if canDaily {
                                         vm.dailyRouletteClaimedDay = vm.worldDay
                                         vm.rouletteStreak += 1
-                                        let res = vm.spinLuckyWheel(extraBonus: 2000, labelPrefix: "Ежедневный")
+                                        let res = vm.spinLuckyWheel(extraBonus: 1200, labelPrefix: "Ежедневный")
                                         resultTitle = res.title
                                         resultDesc = res.desc
                                     } else {
@@ -4025,7 +4397,7 @@ struct DailyRouletteTabView: View {
                         .padding(18).background(palette.card).overlay(RoundedRectangle(cornerRadius: 18).stroke(palette.border, lineWidth: 2)).cornerRadius(18)
 
                         VStack(alignment: .leading, spacing: 11) {
-                            CartoonTermLabel(term: "Фоновая мелодия", meaning: vm.musicTrack.hint, palette: palette)
+                            CartoonTermLabel(term: "Фоновая мелодия", meaning: "Выбор музыки в фоне", palette: palette)
                             Picker("Мелодия", selection: $vm.musicTrack) {
                                 ForEach(MusicTrack.allCases, id: \.self) { t in Text(t.rawValue).tag(t) }
                             }.pickerStyle(.segmented)
@@ -4057,7 +4429,7 @@ struct DailyRouletteTabView: View {
     }
 }
 
-// MARK: - Settings View
+// MARK: - Settings View (Glare Choice, Background Choice, Own Google Account)
 
 struct SettingsContentView: View {
     @ObservedObject var vm: LvzhShopViewModel
@@ -4067,7 +4439,7 @@ struct SettingsContentView: View {
 
     var body: some View {
         ZStack {
-            BackgroundStripesView(palette: palette)
+            BackgroundStripesView(palette: palette, style: vm.backgroundStyle)
 
             ScrollView {
                 VStack(spacing: 16) {
@@ -4075,8 +4447,8 @@ struct SettingsContentView: View {
                         HStack(spacing: 12) {
                             GameAppIconView(palette: palette, size: 46)
                             CartoonTermLabel(
-                                term: "Профиль и Google",
-                                meaning: "Быстрый вход в один клик и бонус +10 000 грн",
+                                term: "Аккаунт Google",
+                                meaning: "Войдите в свой аккаунт или зарегистрируйтесь вручную",
                                 palette: palette
                             )
                         }
@@ -4085,17 +4457,18 @@ struct SettingsContentView: View {
                                 .overlay(Text(vm.googleAccount.avatarInitials).font(.system(.subheadline, design: .rounded).weight(.black)).foregroundColor(.white))
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("@\(vm.activeDisplayName)").font(.system(.subheadline, design: .rounded).weight(.black)).foregroundColor(palette.textPrimary)
-                                Text(vm.googleAccount.email).font(.system(.caption, design: .rounded)).foregroundColor(palette.textSecondary)
+                                Text(vm.googleAccount.isSignedIn ? vm.googleAccount.email : "Не выполнено")
+                                    .font(.system(.caption, design: .rounded)).foregroundColor(palette.textSecondary)
                             }
                             Spacer()
-                            Button("Google") { showGoogleSheet = true }
+                            Button(vm.googleAccount.isSignedIn ? "Сменить" : "Войти") { showGoogleSheet = true }
                                 .font(.system(.caption, design: .rounded).weight(.black)).padding(.horizontal, 12).padding(.vertical, 8).background(palette.accent).foregroundColor(.white).cornerRadius(10)
                         }
 
                         Button { vm.toggleButtonBot() } label: {
                             HStack(spacing: 8) {
                                 Image(systemName: "hand.point.up.left.fill")
-                                Text(vm.buttonBotEnabled ? "Бот-указчик включён ✓" : "Включить бота на каждую кнопку")
+                                Text(vm.buttonBotEnabled ? "Подсказки по кнопкам включены ✓" : "Включить подсказки по кнопкам")
                             }
                             .font(.system(.caption, design: .rounded).weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 12)
                             .background(palette.gold).foregroundColor(.black).cornerRadius(12)
@@ -4103,7 +4476,7 @@ struct SettingsContentView: View {
 
                         Button { showGameAiSheet = true; CartoonSoundEngine.shared.playSfx(.ai) } label: {
                             HStack(spacing: 8) {
-                                Image(systemName: "point.3.connected.trianglepath.dotted")
+                                Text("AI").font(.system(size: 13, weight: .black, design: .rounded))
                                 Text("Открыть lvzh_AI")
                             }
                             .font(.system(.caption, design: .rounded).weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 12)
@@ -4112,14 +4485,28 @@ struct SettingsContentView: View {
                     }
                     .padding(16).background(palette.card).cornerRadius(18)
 
-                    VStack(alignment: .leading, spacing: 13) {
-                        CartoonTermLabel(term: "Яркость, цвета и звук", meaning: "Настрой тему, акценты и мелодии", palette: palette)
+                    VStack(alignment: .leading, spacing: 14) {
+                        CartoonTermLabel(term: "Фоны, блики, цвета и звук", meaning: "Настрой оформление под себя", palette: palette)
 
+                        Text("Фон").font(.system(.caption, design: .rounded).weight(.bold)).foregroundColor(palette.textSecondary)
+                        Picker("Фон", selection: $vm.backgroundStyle) {
+                            ForEach(BackgroundStripeStyle.allCases, id: \.self) { b in Text(b.rawValue).tag(b) }
+                        }.pickerStyle(.segmented)
+                        .onChange(of: vm.backgroundStyle) { _ in vm.persist() }
+
+                        Text("Блики").font(.system(.caption, design: .rounded).weight(.bold)).foregroundColor(palette.textSecondary)
+                        Picker("Блики", selection: $vm.glareStyle) {
+                            ForEach(GlareEffectStyle.allCases, id: \.self) { g in Text(g.rawValue).tag(g) }
+                        }.pickerStyle(.segmented)
+                        .onChange(of: vm.glareStyle) { _ in vm.persist() }
+
+                        Text("Карточки").font(.system(.caption, design: .rounded).weight(.bold)).foregroundColor(palette.textSecondary)
                         Picker("Режим дизайна", selection: $vm.designMode) {
                             ForEach(DesignStyleMode.allCases, id: \.self) { d in Text(d.rawValue).tag(d) }
                         }.pickerStyle(.segmented)
                         .onChange(of: vm.designMode) { _ in vm.persist() }
 
+                        Text("Тема").font(.system(.caption, design: .rounded).weight(.bold)).foregroundColor(palette.textSecondary)
                         Picker("Тема", selection: $vm.themeMode) {
                             ForEach(AppThemeMode.allCases, id: \.self) { m in Text(m.rawValue).tag(m) }
                         }.pickerStyle(.segmented)
@@ -4152,13 +4539,9 @@ struct SettingsContentView: View {
                             .font(.system(.caption, design: .rounded).weight(.bold)).foregroundColor(palette.textPrimary)
                             .onChange(of: vm.soundEffectsEnabled) { _ in vm.syncAudioSettings() }
 
-                        Toggle("Яркие экраны", isOn: $vm.phoneAnimationsEnabled)
-                            .font(.system(.caption, design: .rounded).weight(.bold)).foregroundColor(palette.textPrimary)
-                            .onChange(of: vm.phoneAnimationsEnabled) { _ in vm.persist() }
-
                         if !vm.bonusClaimed {
                             Button { vm.claimLvzhDrop() } label: {
-                                Text("Забрать бонус от lvzh (+8 000 грн)").font(.system(.caption, design: .rounded).weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 12).background(palette.gold).foregroundColor(.black).cornerRadius(12)
+                                Text("Забрать бонус от lvzh (+1 500 грн)").font(.system(.caption, design: .rounded).weight(.black)).frame(maxWidth: .infinity).padding(.vertical, 12).background(palette.gold).foregroundColor(.black).cornerRadius(12)
                             }
                         }
                     }
@@ -4167,7 +4550,7 @@ struct SettingsContentView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("О приложении").font(.system(.headline, design: .rounded).weight(.black)).foregroundColor(palette.textPrimary)
                         Text("Создатели: @\(vm.activeDisplayName) и Максим").font(.system(.subheadline, design: .rounded).weight(.bold)).foregroundColor(palette.accent)
-                        Text("Версия 1.1").font(.system(.caption, design: .rounded).weight(.semibold)).foregroundColor(palette.textSecondary)
+                        Text("Версия 1.2").font(.system(.caption, design: .rounded).weight(.semibold)).foregroundColor(palette.textSecondary)
                     }
                     .padding(16).frame(maxWidth: .infinity, alignment: .leading).background(palette.card).cornerRadius(18)
 
